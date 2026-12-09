@@ -898,6 +898,29 @@
   .grade { align-items: stretch; }
   .card > .detalhe > .legenda.poucos { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; text-align: center;
     margin: 8px 0 10px; padding: 14px; border: 1px dashed var(--linha); border-radius: 12px; background: #f7fafb; font-size: 13px; color: var(--suave); }
+
+  /* YACHT CLUB (Leonardo, 09/12/2026: "eu vou querer vender mais Yacht Club"): com Yacht Club o card tem 5 preços na mesma altura,
+     Interna, Externa e Varanda em cima (3 colunas) e Suíte e Yacht Club embaixo (2 colunas); o Yacht Club em azul-escuro e dourado.
+     ANTES: 4 preços em 2 x 2, com o Yacht Club escondido dentro de Suíte. */
+  .cabs.cinco { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cabs.cinco .cab:nth-child(-n+3) { grid-column: span 2; padding-left: 6px; padding-right: 4px; }
+  .cabs.cinco .cab:nth-child(n+4) { grid-column: span 3; }
+  .cabs.cinco .cab:nth-child(-n+3) small i { display: none; }
+  .cabs.cinco .cab:nth-child(-n+3) b { font-size: 17px; letter-spacing: -.5px; }
+  .cabs.cinco .cab:nth-child(-n+3) .cab-v span, .cabs.cinco .cab:nth-child(-n+3) .cab-fantasma { font-size: 12px; }
+  .cabs.cinco .cab.menor::before { left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; text-transform: none; letter-spacing: 0; padding-left: 3px; padding-right: 3px; }
+  .cab.yc { background: linear-gradient(135deg, #0f2733, #1d4152); border: 1px solid #c9a24a; box-shadow: inset 0 0 0 1px rgba(224,189,98,.25); }
+  .cab.yc small { color: #e8c871; font-weight: 700; letter-spacing: .2px; }
+  .cab.yc small i { color: #cdb98a; font-weight: 500; }
+  .cab.yc b { color: #fff; }
+  .cab.yc .cab-v span { color: #e6d6ad; }
+  .cab.yc .cab-inc { color: #9fe0b8; }
+  .detalhe .abas.cinco { gap: 3px; }
+  .detalhe .abas.cinco button { flex: 1 1 auto; font-size: 11.5px; padding: 5px 3px; letter-spacing: -.3px; }
+  .detalhe .abas button[data-cab="yc"]:not(.ativo) { border-color: #c9a24a; color: #8a6a1f; }
+  .detalhe .abas button[data-cab="yc"].ativo { background: #0f2733; border-color: #0f2733; color: #e8c871; }
+  @media (max-width: 459px) { .cabs.cinco .cab:nth-child(-n+3) b { font-size: 16px; } }   /* R$ 10.724 cabe no celular */
+  @media (max-width: 379px) { .cabs.cinco .cab.yc small i { display: none; } .cabs.cinco .cab:nth-child(-n+3) { padding-left: 4px; padding-right: 2px; } .cabs.cinco .cab:nth-child(-n+3) b { font-size: 15px; } }   /* 360 px: "Yacht Club · p/pessoa" não cabe */
 </style>
 </head>
 <body>
@@ -1056,7 +1079,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261123d"></script>  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="mv.js?v=20261209a"></script>  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -1351,6 +1374,10 @@
     // ANTES: o preço de cima seguia sempre a cabine da pesquisa e a aba só mudava o histórico.
     var troca = cabDetalhe[s.id] && cabs.indexOf(cabDetalhe[s.id]) < 0 ? cabDetalhe[s.id] : '';
     if (troca) cabs = [troca];
+    // Yacht Club (Leonardo, 09/12/2026: "quando for Suite e Yacht Club, mostrar os dois. Se não, mostra só os 3 preços"; escolheu
+    // Interna, Externa e Varanda em cima e Suíte e Yacht Club embaixo, com o Yacht Club em destaque): a saída sem Yacht Club
+    // (Costa, temático, MSC que não tem) não mostra a cabine; com ele, o card tem 5 preços na mesma altura (3 em cima, 2 embaixo).
+    if (cabs.length > 1 && !(o && ('yc' in o.cab))) cabs = cabs.filter(function (c) { return c !== 'yc'; });
     var menor = null;
     cabs.forEach(function (c) { var t = MV.total(s, a, c, f.b); if (typeof t === 'number' && (menor === null || t < MV.total(s, a, menor, f.b))) menor = c; });
     // Selo "Bebida inclusa" (22/11/2026): a cabine só vende com o pacote na tarifa; o nome do pacote vai na dica e na nota.
@@ -1367,7 +1394,7 @@
       // Nome e "por pessoa" em cima; valor e total lado a lado (Leonardo, 21/11/2026: "mais para cima, varanda... por pessoa.
       // O total pode ir para o lado e ficar um pouquinho maior... Tá tudo muito espaço em branco"). ANTES: nome, valor,
       // "por pessoa" e total um embaixo do outro.
-      return '<div class="cab' + esc1 + '"><small>' + NOME[c] + '<i> · ' + (cabs.length > 1 ? 'p/pessoa' : 'por pessoa') + '</i></small><div class="cab-v"><b' + (t / a >= 10000 || ate ? ' class="longo"' : '') + '>' + ate + reais(t / a) + '</b>' +
+      return '<div class="cab' + esc1 + (c === 'yc' ? ' yc' : '') + '"><small>' + NOME[c] + '<i> · ' + (cabs.length > 1 ? 'p/pessoa' : 'por pessoa') + '</i></small><div class="cab-v"><b' + (t / a >= 10000 || ate ? ' class="longo"' : '') + '>' + ate + reais(t / a) + '</b>' +
         (a === '1' ? '' : '<span>Total ' + ate + reais(t).replace('R$ ', '<i class="so-pc">R$ </i>') + '</span>') + '</div>' + selo(c) + '</div>';
     }).join('');
     var pk = MV.pacote(s, f.b);
@@ -1408,7 +1435,7 @@
         // "· volta dd/mm" em 13px ao lado das noites; o selo Temático saiu daqui e foi para a etiqueta de cima.
         '<span class="periodo"><span class="noites">' + s.noites + ' noites</span><span class="volta"><i>volta</i> ' + MV.diaDaSemana(vt) + ' ' + dm(vt) + '</span></span></div>' + linhaParadas(s) +
         '<button class="fav' + (favs[s.id] ? ' sim' : '') + '" data-fav="' + esc(s.id) + '" aria-label="Marcar como favorita">' + (favs[s.id] ? '★' : '☆') + '</button></div>' +
-      '<div class="cabs' + (troca ? ' troca' : cabs.length === 1 ? ' uma' : '') + '">' + celulas + '</div><p class="pp">' + nota + '</p>' +
+      '<div class="cabs' + (troca ? ' troca' : cabs.length === 1 ? ' uma' : cabs.length === 5 ? ' cinco' : '') + '">' + celulas + '</div><p class="pp">' + nota + '</p>' +
       (temCrianca() ? '<div class="cri"><b>Com criança pode sair menos.</b> O valor depende da idade de cada uma.' +
         '<a class="btn" href="' + esc(linkWhats(MV.msgIdades(s, f, menor || cabs[0]))) + '" target="_blank" rel="noopener">Valor exato com as idades</a></div>' : '') +
       detalhe(s) + seloVendido(s) + '</div>';
@@ -1487,7 +1514,8 @@
     // sempre ficar com aquele pacote premium extra bem ao lado... pode tirar a palavra pacote. Vai ficar só direto o nome
     // mesmo do pacote de bebidas com o seu preço"): "Premium Extra · R$ X/adulto", sem quebrar. ANTES: "pacote Premium Extra
     // · R$ X/adulto", que descia para a linha de baixo. No computador continua "com o pacote X".
-    return '<div class="detalhe"><h3>Histórico<span class="so-pc"> do preço do cruzeiro, por pessoa</span> <span class="sem-beb">' + (s.bebidas === 'a bordo' ? 'Bebidas <i class="longo">vendidas somente </i><i class="curto">só </i>a bordo' : comPk ? '<i class="so-pc">com o pacote </i>' + esc(comPk.nome) + '<i class="so-cel"> · ' + reais(comPk.v) + '/adulto</i>' : 'sem bebidas') + '</span></h3><div class="pilulas abas">' + abas + '</div>' + corpo +
+    var nAbas = MV.CABINES.filter(function (c) { return s.ocup[a] && (c in s.ocup[a].cab); }).length;
+    return '<div class="detalhe"><h3>Histórico<span class="so-pc"> do preço do cruzeiro, por pessoa</span> <span class="sem-beb">' + (s.bebidas === 'a bordo' ? 'Bebidas <i class="longo">vendidas somente </i><i class="curto">só </i>a bordo' : comPk ? '<i class="so-pc">com o pacote </i>' + esc(comPk.nome) + '<i class="so-cel"> · ' + reais(comPk.v) + '/adulto</i>' : 'sem bebidas') + '</span></h3><div class="pilulas abas' + (nAbas >= 5 ? ' cinco' : '') + '">' + abas + '</div>' + corpo +
       '<div class="termometro" hidden></div><div class="acoes">' + calcDaSaida(s) +
       (temCrianca() ? '' : '<button class="btn" style="margin-top:12px" data-quero="' + esc(s.id) + '" data-qcab="' + cab + '"><i class="so-pc">Quero esta saída</i><i class="so-cel">Quero esta</i></button>') + '</div></div>';
   }

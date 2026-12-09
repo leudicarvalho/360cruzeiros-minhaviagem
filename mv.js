@@ -113,8 +113,13 @@
     var iso = v.slice(0, 4) + "-" + v.slice(4, 6) + "-" + v.slice(6, 8), d = new Date(iso + "T12:00:00Z");
     return !isNaN(d) && d.toISOString().slice(0, 10) === iso ? iso : "";
   }
-  var CABINES = ["int", "ext", "var", "sui"];
-  var NOME_CABINE = { int: "Interna", ext: "Externa", var: "Varanda", sui: "Suíte" };
+  // Yacht Club à parte (Leonardo, 09/12/2026: "Vamos ver os preços do Yacht Club também... eu vou querer vender mais Yacht Club").
+  // Só as saídas MSC com Yacht Club têm "yc" no precos.json. ANTES: 4 tipos, com o Yacht Club dentro de Suíte.
+  // O FILTRO (k do link) continua com os 4 de antes: a trava do Entur (minhaviagem/trava_cabine.json) só aceita esses, e
+  // marcar "Suíte" já traz o Yacht Club junto (as duas são suíte). "Qualquer uma" = os 5.
+  var CABINES = ["int", "ext", "var", "sui", "yc"];
+  var FILTRO = ["int", "ext", "var", "sui"];
+  var NOME_CABINE = { int: "Interna", ext: "Externa", var: "Varanda", sui: "Suíte", yc: "Yacht Club" };
   var NOME_NIVEL = { sem: "sem pacote de bebidas", soft: "pacote sem álcool", basico: "pacote básico", premium: "pacote premium" };
 
   // Cabine com mais de uma escolha (Leonardo, 21/11/2026: "na pesquisa vai ter a possibilidade de selecionar mais de uma";
@@ -122,12 +127,18 @@
   // na ordem int, ext, var, sui ("int.var"). As 4 marcadas = todas. ANTES: um tipo só (int, ext, var ou todas), sem suíte.
   function lerCabines(v) {
     var ok = {};
-    String(v == null ? "" : v).trim().toLowerCase().split(".").forEach(function (x) { if (CABINES.indexOf(x) >= 0) ok[x] = 1; });
-    var r = CABINES.filter(function (c) { return ok[c]; });
-    return !r.length || r.length === CABINES.length ? "todas" : r.join(".");
+    String(v == null ? "" : v).trim().toLowerCase().split(".").forEach(function (x) { if (FILTRO.indexOf(x) >= 0) ok[x] = 1; });
+    var r = FILTRO.filter(function (c) { return ok[c]; });
+    return !r.length || r.length === FILTRO.length ? "todas" : r.join(".");
   }
-  // Os tipos da pesquisa: "todas" = os 4.
-  function cabinesDe(k) { var x = lerCabines(k); return x === "todas" ? CABINES.slice() : x.split("."); }
+  // Os tipos da pesquisa: "todas" = os 5 (o card tira o Yacht Club da saída que não tem).
+  function cabinesDe(k) {
+    var x = lerCabines(k);
+    if (x === "todas") return CABINES.slice();
+    var r = x.split(".");
+    if (r.indexOf("sui") >= 0) r.push("yc");   // Suíte marcada = Suíte e Yacht Club (09/12/2026)
+    return r;
+  }
   function lerPesquisa(busca) {
     var q = {};
     String(busca || "").replace(/^\?/, "").split("&").forEach(function (par) {
