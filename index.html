@@ -252,6 +252,10 @@
   .pilulas.opcoes.c3 { grid-template-columns: repeat(3, 1fr); }
   .pilulas.opcoes.c5 { grid-template-columns: repeat(5, 1fr); }
   .pilulas.opcoes .larga { grid-column: span 2; }
+  .pilulas.opcoes button.so-msc { opacity: .45; cursor: not-allowed; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+  .pilulas.opcoes button.so-msc small { font-size: 11px; font-weight: 600; }
+  .pilulas.opcoes button.duas { white-space: normal; line-height: 1.1; }   /* "Qualquer uma" em 2 linhas no botão de 1/3 (11/12/2026) */
+  .aviso-yc { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #0f2440; color: #f3d27a; font-size: 14px; font-weight: 600; text-align: center; }
   .pilulas.opcoes button { height: 40px; min-width: 0; padding: 0 6px; border: 1px solid #dbe4e8; border-radius: 11px; background: #fff; color: var(--texto); font: 700 14px var(--fonte);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: border-color .15s, box-shadow .15s, background .15s; }
   .pilulas.opcoes button:hover:not(.ativo) { border-color: var(--marca); }
@@ -974,7 +978,10 @@
         <button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div>
         <div class="idades" id="idades"></div></div>
       <div class="cartao"><div class="cartao-tit">Cabine <small class="varias">pode marcar mais de uma</small></div><div class="pilulas opcoes c3 multi" data-f="k">
-        <button data-v="int">Interna</button><button data-v="ext">Externa</button><button data-v="var">Varanda</button><button data-v="sui">Suíte</button><button data-v="todas" class="larga">Qualquer uma</button></div></div>
+        <button data-v="int">Interna</button><button data-v="ext">Externa</button><button data-v="var">Varanda</button><button data-v="sui">Suíte</button><button data-v="yc">Yacht Club</button><button data-v="todas" class="duas">Qualquer uma</button></div></div>
+      <!-- Yacht Club no filtro (Leonardo, 11/12/2026: "sim"; "tem que cuidar para quando for Costa"): 6 botões em 2 linhas;
+           com Costa ou Temáticos o botão fica apagado, com "só MSC" (marcar). ANTES: 4 cabines + "Qualquer uma" larga, e
+           "Suíte" trazia Suíte e Yacht Club juntos. -->
       <div class="cartao"><div class="cartao-tit">Bebidas</div><div class="pilulas opcoes c2" data-f="b">
         <button data-v="sem">Sem pacote</button><button data-v="soft">Sem álcool</button><button data-v="basico">Básico</button><button data-v="premium">Premium</button></div>
         <!-- Sem o link "Abrir a calculadora" (Leonardo, 21/11/2026: "só deixar clicar para calcular a bebida quando já tiver
@@ -1079,7 +1086,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261209a"></script>  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="mv.js?v=20261211a"></script>  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -1308,6 +1315,11 @@
       [].forEach.call(g.children, function (b) {
         var on = g.dataset.f === 'k' ? (e.k === 'todas' ? b.dataset.v === 'todas' : e.k.split('.').indexOf(b.dataset.v) >= 0) : b.dataset.v === String(e[g.dataset.f]);
         b.classList.toggle('ativo', on);
+        if (b.dataset.v === 'yc') {   // Costa e temáticos não têm Yacht Club (11/12/2026)
+          var semYc = e.cia === 'Costa' || e.cia === 'Temático';
+          b.disabled = semYc; b.classList.toggle('so-msc', semYc);
+          b.innerHTML = semYc ? 'Yacht Club<small>só MSC</small>' : 'Yacht Club';
+        }
       });
     });
     var pend = mudouPainel() && pesquisou;
@@ -1717,6 +1729,8 @@
       return;
     } else {
       $('titulo-lista').innerHTML = '<em>' + nLista + '</em> ' + (nLista === 1 ? 'saída' : 'saídas') + ' para você';
+      // Só Yacht Club marcado com todas as companhias (11/12/2026): a Costa some da lista; a linha explica por quê.
+      if (MV.soYachtClub(f.k) && (!f.cia || f.cia === 'todas')) aviso = '<p class="aviso-yc">Yacht Club é exclusivo da MSC: a Costa e os cruzeiros temáticos não têm.</p>';
     }
     // Sem paginação, celular e computador iguais (Leonardo, 21/11/2026: "vamos sumir com essa paginação e ter para rolar
     // até no computador. Daí vai padronizar e vai facilitar"): um carrossel só com TODAS as saídas; no computador, 3 à vista
@@ -1837,7 +1851,9 @@
       if (v === 'todas') ks = []; else if (ks.indexOf(v) >= 0) ks.splice(ks.indexOf(v), 1); else ks.push(v);
       e.k = MV.lerCabines(ks.join('.')); marcar(); return;
     }
-    if (grupo) { e[grupo] = b.dataset.v; if (grupo === 'c') e.i = MV.lerIdades(e.i, e.c); marcar(); return; }
+    if (grupo) { e[grupo] = b.dataset.v; if (grupo === 'c') e.i = MV.lerIdades(e.i, e.c);
+      if (grupo === 'cia' && (e.cia === 'Costa' || e.cia === 'Temático')) e.k = MV.semYachtClub(e.k);   // sem Yacht Club (11/12/2026)
+      marcar(); return; }
     if (b.dataset.quero) { abrirPerguntas(b.dataset.quero, b.dataset.qcab); return; }
     if (b.dataset.q) { clicarQuando(b.dataset.q); return; }
     if (b.dataset.temp) { trocarTemporada(b.dataset.temp); return; }

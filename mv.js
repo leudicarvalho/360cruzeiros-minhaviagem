@@ -12,7 +12,7 @@
     t: ["mini", "longo", "todos"],
     a: ["1", "2", "3", "4", "5"],
     c: ["0", "1", "2", "3", "4"],
-    k: ["int", "ext", "var", "sui", "todas"],
+    k: ["int", "ext", "var", "sui", "yc", "todas"],
     b: ["sem", "soft", "basico", "premium", "entender"],
   };
   var PADRAO = { t: "todos", p: "todas", a: "2", c: "0", k: "todas", b: "sem" };
@@ -115,16 +115,19 @@
   }
   // Yacht Club à parte (Leonardo, 09/12/2026: "Vamos ver os preços do Yacht Club também... eu vou querer vender mais Yacht Club").
   // Só as saídas MSC com Yacht Club têm "yc" no precos.json. ANTES: 4 tipos, com o Yacht Club dentro de Suíte.
-  // O FILTRO (k do link) continua com os 4 de antes: a trava do Entur (minhaviagem/trava_cabine.json) só aceita esses, e
-  // marcar "Suíte" já traz o Yacht Club junto (as duas são suíte). "Qualquer uma" = os 5.
+  // YACHT CLUB NO FILTRO (Leonardo, 11/12/2026: "sim", e "tem que cuidar para quando for Costa... que não tem Yacht Club"):
+  // o k do link ganhou "yc" e "Suíte" traz só a suíte. ANTES (09/12): o filtro tinha 4 tipos e "Suíte" trazia Suíte e Yacht
+  // Club juntos. Costa e temáticos não têm Yacht Club: a saída que não tem NENHUM dos tipos marcados sai da lista (não vira
+  // "sem o preço de hoje"); no painel, Costa ou Temáticos apagam o botão Yacht Club (index.html). Trava do Entur:
+  // minhaviagem/trava_cabine.json (31 valores). "Qualquer uma" = os 5.
   var CABINES = ["int", "ext", "var", "sui", "yc"];
-  var FILTRO = ["int", "ext", "var", "sui"];
+  var FILTRO = CABINES;
   var NOME_CABINE = { int: "Interna", ext: "Externa", var: "Varanda", sui: "Suíte", yc: "Yacht Club" };
   var NOME_NIVEL = { sem: "sem pacote de bebidas", soft: "pacote sem álcool", basico: "pacote básico", premium: "pacote premium" };
 
   // Cabine com mais de uma escolha (Leonardo, 21/11/2026: "na pesquisa vai ter a possibilidade de selecionar mais de uma";
   // "só vai aparecer as quatro se eles falarem qualquer uma"): k = "todas" (qualquer uma) ou tipos separados por ponto,
-  // na ordem int, ext, var, sui ("int.var"). As 4 marcadas = todas. ANTES: um tipo só (int, ext, var ou todas), sem suíte.
+  // na ordem int, ext, var, sui, yc ("int.var"). As 5 marcadas = todas. ANTES: um tipo só (int, ext, var ou todas), sem suíte.
   function lerCabines(v) {
     var ok = {};
     String(v == null ? "" : v).trim().toLowerCase().split(".").forEach(function (x) { if (FILTRO.indexOf(x) >= 0) ok[x] = 1; });
@@ -135,9 +138,21 @@
   function cabinesDe(k) {
     var x = lerCabines(k);
     if (x === "todas") return CABINES.slice();
-    var r = x.split(".");
-    if (r.indexOf("sui") >= 0) r.push("yc");   // Suíte marcada = Suíte e Yacht Club (09/12/2026)
-    return r;
+    return x.split(".");
+  }
+  // Só o Yacht Club marcado e a saída nunca teve Yacht Club (Costa, temático, MSC sem Yacht Club) = fora da lista (11/12/2026).
+  // Com outra cabine marcada vale o de antes: a que não foi lida vai para "sem o preço de hoje".
+  function temTipo(s, k) {
+    if (cabinesDe(k).some(function (c) { return c !== "yc"; })) return true;
+    var o = s.ocup || {};
+    return Object.keys(o).some(function (a) { return o[a] && o[a].cab && ("yc" in o[a].cab); });
+  }
+  // Só o Yacht Club marcado (o aviso "Yacht Club é exclusivo da MSC" aparece com a companhia Todas).
+  function soYachtClub(k) { return lerCabines(k) === "yc"; }
+  // Companhia sem Yacht Club (Costa e temáticos): tira o "yc" da pesquisa; nada sobrou = qualquer uma.
+  function semYachtClub(k) {
+    var x = lerCabines(k);
+    return x === "todas" ? x : lerCabines(x.split(".").filter(function (c) { return c !== "yc"; }).join("."));
   }
   function lerPesquisa(busca) {
     var q = {};
@@ -390,7 +405,8 @@
   function filtrar(saidas, f, hoje) {
     var base = saidas.filter(function (s) {
       return s.embarque > hoje && doTipo(s, f.t) && noPeriodo(s, f) && (!f.navio || s.navio === f.navio) &&
-        (!f.cia || f.cia === "todas" || s.cia === f.cia);   // companhia (Leonardo, 21/11/2026): MSC, Costa ou todas
+        (!f.cia || f.cia === "todas" || s.cia === f.cia) &&   // companhia (Leonardo, 21/11/2026): MSC, Costa ou todas
+        temTipo(s, f.k);   // sem nenhum dos tipos marcados (Costa com só Yacht Club) = fora da lista (11/12/2026)
     });
     var lista = [], esgotadas = [], semPreco = [];
     base.forEach(function (s) { (precoOrdem(s, f) !== null ? lista : esgotadaNa(s, f) ? esgotadas : semPreco).push(s); });
@@ -769,7 +785,7 @@
     return q.length ? "?" + q.join("&") : "";
   }
 
-  var api = { diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
+  var api = { diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, NOME_NIVEL: NOME_NIVEL,
