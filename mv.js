@@ -28,6 +28,13 @@
     carn27: { nome: "Carnaval 2027", de: "2027-02-06", ate: "2027-02-10", festa: "carnaval" },
     rev28: { nome: "Réveillon 2028", de: "2028-01-01", ate: "2027-12-31", festa: "reveillon" },
     carn28: { nome: "Carnaval 2028", de: "2028-02-26", ate: "2028-03-01", festa: "carnaval" },
+    // NATAL A BORDO (Leonardo, 11/12/2026, formulário do Minha Viagem: "não podemos descartar dezembro ainda... o Réveillon,
+    // o Natal"): entra a saída que está no navio na noite de 24 para 25/12 (embarca até 24/12 e volta a partir de 25/12),
+    // sem limite de dias de trabalho. Mesma conta do Réveillon, por isso "de" é 25/12 e "ate" é 24/12. ANTES: só o feriadão
+    // de Natal (fe261225), que é "sem gastar férias" e em 2026 trazia só a saída de 26/12 (depois do Natal); as de 19, 20 e
+    // 21/12, que passam o Natal no mar, ficavam de fora.
+    nat26: { nome: "Natal 2026", de: "2026-12-25", ate: "2026-12-24", festa: "natal", temp: "2027" },
+    nat27: { nome: "Natal 2027", de: "2027-12-25", ate: "2027-12-24", festa: "natal", temp: "2028" },
   };
   // SEM GASTAR FÉRIAS (Leonardo, 23/11/2026: "cruzeiros em finais de semana e feriados... quando as pessoas não têm férias
   // para tirar... feriados segunda, terça, quinta e sexta. Sábados também. Só não faz diferença alguma quando o feriado é
@@ -62,7 +69,8 @@
     var j = JANELA_FERIADO[diaSemana(d)];
     if (!FERIADOS[d] || !j) return;
     var a = +d.slice(0, 4), m = +d.slice(5, 7);
-    CARNAVAL["fe" + d.slice(2, 4) + d.slice(5, 7) + d.slice(8, 10)] = { nome: FERIADOS[d] + " " + a, curto: FERIADOS[d],
+    CARNAVAL["fe" + d.slice(2, 4) + d.slice(5, 7) + d.slice(8, 10)] = { nome: FERIADOS[d] + " " + a,
+      curto: FERIADOS[d] === "Natal" ? "Feriadão de Natal" : FERIADOS[d],   // 11/12/2026: não repetir o botão "Natal" (nat26)
       dia: DIA_CURTO[diaSemana(d)] + " " + d.slice(8, 10) + "/" + d.slice(5, 7), de: addDias(d, j[0]), ate: addDias(d, j[1]),
       festa: "feriado", folga: true, temp: String(m >= 7 ? a + 1 : a) };
   });

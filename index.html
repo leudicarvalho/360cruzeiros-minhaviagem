@@ -235,6 +235,7 @@
      tudo lá na mesma linha e não precisa pôr sem gastar férias... E deixe no mesmo padrão"). ANTES: quadro "Sem gastar férias"
      abaixo, com título e botões quadrados. Ordem: Fins de semana e depois pela data (Natal, Réveillon, Carnaval, Páscoa). */
   .festas button.fds { background: linear-gradient(135deg, #e3f5ea, #f4fbf0); color: #14532d; border-color: #bfe3cf; }
+  .festas button.natal:not(.ativo) { background: linear-gradient(135deg, #fde8e8, #e6f4ea); color: #7a1f1f; border-color: #efc9c9; }   /* Natal a bordo, 11/12/2026 */
   .festas button.feriado { background: linear-gradient(135deg, #e4f2f6, #f3f8ee); color: #0f4c5c; border-color: #c3dde4; }
   @media (max-width: 699px) {
     .festas { flex-wrap: wrap; }
@@ -1206,7 +1207,7 @@
     Object.keys(MV.CARNAVAL).forEach(function (k) {
       var n = contarSaidas(k), x = MV.CARNAVAL[k];
       if (!n || MV.temporada(k) !== temporadaAberta) return;
-      var ordem = x.festa === 'fds' ? '' : x.festa === 'reveillon' ? x.ate : x.de;
+      var ordem = x.festa === 'fds' ? '' : x.festa === 'reveillon' || x.festa === 'natal' ? x.ate : x.de;   // natal: 11/12/2026
       festas.push([ordem, '<button data-q="' + k + '" class="' + x.festa + '"' + (x.folga ? ' title="No máximo 2 dias de trabalho"' : '') + '><span>' +
         (x.folga ? x.curto : x.nome) + '<small>' + (x.dia ? x.dia + ' · ' : '') + n + (n === 1 ? ' saída' : ' saídas') + '</small></span></button>']);
     });
