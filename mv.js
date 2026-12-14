@@ -326,7 +326,10 @@
   // inclusas"; conferido no site da MSC). ANTES: o histórico dizia "sem bebidas" e o site somava o pacote por cima.
   var YC_INCLUSO = { nivel: "premium", nome: "Premium Extra" };
   function incluso(s, a, cab) {
-    if (cab === "yc") return YC_INCLUSO;
+    // Temático: o Yacht Club do fretamento não traz o Premium Extra; bebida comprada da produtora ou a bordo (Leonardo,
+    // 14/12/2026, texto colado: "nos fretamentos, a tarifa da cabine (mesmo nas suítes do Yacht Club) costuma não incluir o
+    // pacote Premium Extra"). ANTES (14/12, mesmo dia): todo Yacht Club, temático inclusive, saía "Premium Extra incluso".
+    if (cab === "yc") return s.bebidas === "a bordo" ? null : YC_INCLUSO;
     var o = (s.ocup || {})[String(a)];
     return o && o.inc && o.inc[cab] ? o.inc[cab] : null;
   }
