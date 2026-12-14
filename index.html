@@ -1092,7 +1092,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261211a"></script>  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="mv.js?v=20261214a"></script>  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -1399,7 +1399,8 @@
     var menor = null;
     cabs.forEach(function (c) { var t = MV.total(s, a, c, f.b); if (typeof t === 'number' && (menor === null || t < MV.total(s, a, menor, f.b))) menor = c; });
     // Selo "Bebida inclusa" (22/11/2026): a cabine só vende com o pacote na tarifa; o nome do pacote vai na dica e na nota.
-    var selo = function (c) { var x = MV.incluso(s, a, c); return x ? '<em class="cab-inc" title="Pacote ' + esc(x.nome) + ' incluso na tarifa">Bebida inclusa</em>' : ''; };
+    // Yacht Club sem o selo no card (14/12/2026): o selo passava do teto de altura; a bebida aparece na linha cinza e no histórico.
+    var selo = function (c) { var x = c !== 'yc' && MV.incluso(s, a, c); return x ? '<em class="cab-inc" title="Pacote ' + esc(x.nome) + ' incluso na tarifa">Bebida inclusa</em>' : ''; };
     var celulas = cabs.map(function (c) {
       var t = MV.total(s, a, c, f.b), esc1 = c === menor && cabs.length > 1 ? ' menor' : '';
       var fantasma = a === '1' ? '' : '<span class="cab-fantasma" aria-hidden="true">Total</span>';   // guarda a linha do Total
@@ -1519,7 +1520,7 @@
       // pacote atual nos dias antigos sem leitura, o pacote cobre o 1º dia em 91% das cabines. Sem pacote, temático
       // (bebida só a bordo) ou poucos dias com pacote: sem bebidas. ANTES (21/11, até esta mudança): sempre sem bebidas,
       // com o pacote numa linha à parte; e antes disso com pacote, mas o histórico encurtava.
-      var pk = (f.b === 'soft' || f.b === 'basico' || f.b === 'premium') ? MV.pacote(s, f.b) : null;
+      var pk = !MV.incluso(s, a, cab) && (f.b === 'soft' || f.b === 'basico' || f.b === 'premium') ? MV.pacote(s, f.b) : null;   // bebida inclusa (Yacht Club): nunca soma pacote (14/12/2026)
       var porPessoa = function (p) { return [p[0], p[1] === null ? null : Math.round(p[1] / a), p[2], p[3]]; };   // p[3] = dia só com bebida inclusa (22/11/2026)
       var pts = pk && !pk.aBordo ? MV.linhaDoTempo(hist, s.id, a, cab, f.b).map(porPessoa) : [];
       if (pts.length >= 2) comPk = pk;
@@ -1533,7 +1534,7 @@
     // mesmo do pacote de bebidas com o seu preço"): "Premium Extra · R$ X/adulto", sem quebrar. ANTES: "pacote Premium Extra
     // · R$ X/adulto", que descia para a linha de baixo. No computador continua "com o pacote X".
     var nAbas = MV.CABINES.filter(function (c) { return s.ocup[a] && (c in s.ocup[a].cab); }).length;
-    return '<div class="detalhe"><h3>Histórico<span class="so-pc"> do preço do cruzeiro, por pessoa</span> <span class="sem-beb">' + (s.bebidas === 'a bordo' ? 'Bebidas <i class="longo">vendidas somente </i><i class="curto">só </i>a bordo' : comPk ? '<i class="so-pc">com o pacote </i>' + esc(comPk.nome) + '<i class="so-cel"> · ' + reais(comPk.v) + '/adulto</i>' : 'sem bebidas') + '</span></h3><div class="pilulas abas' + (nAbas >= 5 ? ' cinco' : '') + '">' + abas + '</div>' + corpo +
+    return '<div class="detalhe"><h3>Histórico<span class="so-pc"> do preço do cruzeiro, por pessoa</span> <span class="sem-beb">' + (s.bebidas === 'a bordo' ? 'Bebidas <i class="longo">vendidas somente </i><i class="curto">só </i>a bordo' : comPk ? '<i class="so-pc">com o pacote </i>' + esc(comPk.nome) + '<i class="so-cel"> · ' + reais(comPk.v) + '/adulto</i>' : MV.incluso(s, a, cab) ? esc(MV.incluso(s, a, cab).nome) + ' incluso' : 'sem bebidas') + '</span></h3><div class="pilulas abas' + (nAbas >= 5 ? ' cinco' : '') + '">' + abas + '</div>' + corpo +
       '<div class="termometro" hidden></div><div class="acoes">' + calcDaSaida(s) +
       (temCrianca() ? '' : '<button class="btn" style="margin-top:12px" data-quero="' + esc(s.id) + '" data-qcab="' + cab + '"><i class="so-pc">Quero esta saída</i><i class="so-cel">Quero esta</i></button>') + '</div></div>';
   }

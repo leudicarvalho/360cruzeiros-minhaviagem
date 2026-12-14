@@ -322,7 +322,11 @@
 
   var NIVEL_ORDEM = { soft: 1, basico: 2, premium: 3 };
   // Pacote que já vem na tarifa da cabine ({nivel, nome}) ou null (22/11/2026).
+  // Yacht Club sempre com o Premium Extra na tarifa (Leonardo, 14/12/2026: "o Yacht Club sempre tem bebidas premium
+  // inclusas"; conferido no site da MSC). ANTES: o histórico dizia "sem bebidas" e o site somava o pacote por cima.
+  var YC_INCLUSO = { nivel: "premium", nome: "Premium Extra" };
   function incluso(s, a, cab) {
+    if (cab === "yc") return YC_INCLUSO;
     var o = (s.ocup || {})[String(a)];
     return o && o.inc && o.inc[cab] ? o.inc[cab] : null;
   }
@@ -571,7 +575,7 @@
   function linhaDoTempo(hist, id, a, cab, b) {
     var h = hist && hist.saidas && hist.saidas[id] && hist.saidas[id][String(a)];
     if (!h || !h[cab]) return [];
-    var pk = (b === "soft" || b === "basico" || b === "premium") ? (h["pk_" + b] || []) : null;
+    var pk = (cab !== "yc" && (b === "soft" || b === "basico" || b === "premium")) ? (h["pk_" + b] || []) : null;   // Yacht Club: bebida já no preço (14/12/2026)
     var out = [];
     h[cab].forEach(function (p) {
       var dia = hist.dias[p[0]], v = p[1], extra = 0;
