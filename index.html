@@ -926,6 +926,9 @@
   .cab.yc .cab-v span { color: #e6d6ad; }
   .cab.yc .cab-inc { color: #9fe0b8; }
   .detalhe .abas.cinco { gap: 3px; }
+  /* Abas da mesma altura com 4 ou 5 cabines (14/12/2026, teto do card): com 4 abas (fonte 13px) a linha tinha 29 px e o card
+     ia a 636 no computador (teto 634); com 5 (11,5px), 27. ANTES: altura pela fonte. */
+  .detalhe .abas button { height: 27px; line-height: 15px; }
   .detalhe .abas.cinco button { flex: 1 1 auto; font-size: 11.5px; padding: 5px 3px; letter-spacing: -.3px; }
   .detalhe .abas button[data-cab="yc"]:not(.ativo) { border-color: #c9a24a; color: #8a6a1f; }
   .detalhe .abas button[data-cab="yc"].ativo { background: #0f2733; border-color: #0f2733; color: #e8c871; }
