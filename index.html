@@ -989,7 +989,7 @@
       <div class="cartao"><div class="cartao-tit">Cabine <small class="varias">pode marcar mais de uma</small></div><div class="pilulas opcoes c3 multi" data-f="k">
         <button data-v="int">Interna</button><button data-v="ext">Externa</button><button data-v="var">Varanda</button><button data-v="sui">Suíte</button><button data-v="yc">Yacht Club</button><button data-v="todas" class="duas">Qualquer uma</button></div></div>
       <!-- Yacht Club no filtro (Leonardo, 11/12/2026: "sim"; "tem que cuidar para quando for Costa"): 6 botões em 2 linhas;
-           com Costa ou Temáticos o botão fica apagado, com "só MSC" (marcar). ANTES: 4 cabines + "Qualquer uma" larga, e
+           com Costa o botão fica apagado, com "só MSC" (marcar; temáticos liberados em 14/12/2026). ANTES: 4 cabines + "Qualquer uma" larga, e
            "Suíte" trazia Suíte e Yacht Club juntos. -->
       <div class="cartao"><div class="cartao-tit">Bebidas</div><div class="pilulas opcoes c2" data-f="b">
         <button data-v="sem">Sem pacote</button><button data-v="soft">Sem álcool</button><button data-v="basico">Básico</button><button data-v="premium">Premium</button></div>
@@ -1324,8 +1324,8 @@
       [].forEach.call(g.children, function (b) {
         var on = g.dataset.f === 'k' ? (e.k === 'todas' ? b.dataset.v === 'todas' : e.k.split('.').indexOf(b.dataset.v) >= 0) : b.dataset.v === String(e[g.dataset.f]);
         b.classList.toggle('ativo', on);
-        if (b.dataset.v === 'yc') {   // Costa e temáticos não têm Yacht Club (11/12/2026)
-          var semYc = e.cia === 'Costa' || e.cia === 'Temático';
+        if (b.dataset.v === 'yc') {   // a Costa não tem Yacht Club (11/12/2026; temáticos liberados em 14/12/2026)
+          var semYc = e.cia === 'Costa';   // temáticos são MSC e vendem Yacht Club (Leonardo, 14/12/2026). ANTES: Costa ou Temático
           b.disabled = semYc; b.classList.toggle('so-msc', semYc);
           b.innerHTML = semYc ? 'Yacht Club<small>só MSC</small>' : 'Yacht Club';
         }
@@ -1862,7 +1862,7 @@
       e.k = MV.lerCabines(ks.join('.')); marcar(); return;
     }
     if (grupo) { e[grupo] = b.dataset.v; if (grupo === 'c') e.i = MV.lerIdades(e.i, e.c);
-      if (grupo === 'cia' && (e.cia === 'Costa' || e.cia === 'Temático')) e.k = MV.semYachtClub(e.k);   // sem Yacht Club (11/12/2026)
+      if (grupo === 'cia' && e.cia === 'Costa') e.k = MV.semYachtClub(e.k);   // sem Yacht Club (11/12/2026); temáticos têm desde 14/12/2026
       marcar(); return; }
     if (b.dataset.quero) { abrirPerguntas(b.dataset.quero, b.dataset.qcab); return; }
     if (b.dataset.q) { clicarQuando(b.dataset.q); return; }

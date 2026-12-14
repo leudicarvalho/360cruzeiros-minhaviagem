@@ -125,8 +125,8 @@
   // Só as saídas MSC com Yacht Club têm "yc" no precos.json. ANTES: 4 tipos, com o Yacht Club dentro de Suíte.
   // YACHT CLUB NO FILTRO (Leonardo, 11/12/2026: "sim", e "tem que cuidar para quando for Costa... que não tem Yacht Club"):
   // o k do link ganhou "yc" e "Suíte" traz só a suíte. ANTES (09/12): o filtro tinha 4 tipos e "Suíte" trazia Suíte e Yacht
-  // Club juntos. Costa e temáticos não têm Yacht Club: a saída que não tem NENHUM dos tipos marcados sai da lista (não vira
-  // "sem o preço de hoje"); no painel, Costa ou Temáticos apagam o botão Yacht Club (index.html). Trava do Entur:
+  // Club juntos. A Costa não tem Yacht Club: a saída que não tem NENHUM dos tipos marcados sai da lista (não vira
+  // "sem o preço de hoje"); no painel, a Costa apaga o botão Yacht Club (index.html; temáticos vendem desde 14/12/2026). Trava do Entur:
   // minhaviagem/trava_cabine.json (31 valores). "Qualquer uma" = os 5.
   var CABINES = ["int", "ext", "var", "sui", "yc"];
   var FILTRO = CABINES;
