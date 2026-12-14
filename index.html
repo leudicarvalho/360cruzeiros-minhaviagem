@@ -1740,7 +1740,7 @@
     } else {
       $('titulo-lista').innerHTML = '<em>' + nLista + '</em> ' + (nLista === 1 ? 'saída' : 'saídas') + ' para você';
       // Só Yacht Club marcado com todas as companhias (11/12/2026): a Costa some da lista; a linha explica por quê.
-      if (MV.soYachtClub(f.k) && (!f.cia || f.cia === 'todas')) aviso = '<p class="aviso-yc">Yacht Club é exclusivo da MSC: a Costa e os cruzeiros temáticos não têm.</p>';
+      if (MV.soYachtClub(f.k) && (!f.cia || f.cia === 'todas')) aviso = '<p class="aviso-yc">Yacht Club é exclusivo da MSC: a Costa não tem.</p>';   // Leonardo, 14/12/2026: "os temáticos são da MSC". ANTES: "a Costa e os cruzeiros temáticos não têm"
     }
     // Sem paginação, celular e computador iguais (Leonardo, 21/11/2026: "vamos sumir com essa paginação e ter para rolar
     // até no computador. Daí vai padronizar e vai facilitar"): um carrossel só com TODAS as saídas; no computador, 3 à vista
