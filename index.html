@@ -577,6 +577,8 @@
   .cabs.troca { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-auto-rows: auto; }
   .cabs.troca .cab .cab-fantasma, .cabs.troca .cab small i { display: none; }
   .cabs.troca .cab small { color: var(--ouro-texto); font-weight: 700; }
+  /* "Visualizando <cabine>" quebra em 2 linhas no lugar de cortar com "..." (15/12/2026): o painel dos 2 botões ao lado já é mais alto. */
+  .cabs.troca .cab small { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.15; }
   .troca-painel { background: var(--ouro-claro); border: 1px solid #f0cf8a; border-radius: 12px; padding: 5px 6px; display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; }
   .troca-bts { display: flex; flex-direction: column; gap: 4px; }
   .troca-bt { flex: 1 1 auto; border-radius: 8px; padding: 5px 8px; font: 700 13px var(--fonte); line-height: 1.2; cursor: pointer; white-space: nowrap; border: 1.5px solid var(--marca); }
@@ -1442,7 +1444,8 @@
     // à direita do preço com os botões Voltar e "Todas em <cabine>". A linha cinza volta a ser a de sempre.
     // ANTES: "Vendo <cabine> · Voltar · Ver todas em <cabine>" como links sublinhados no lugar da linha cinza.
     // O "Vendo <cabine>" vai no título do preço e o painel leva só os 2 botões, para o card não crescer (mesma altura dos outros).
-    if (troca) celulas = celulas.replace('<small>' + NOME[troca], '<small>Vendo ' + NOME[troca]) +
+    // "Visualizando", não "Vendo" (Leonardo, 15/12/2026: "Vendo pode confundir a pessoa... Parece que está vendendo a varanda").
+    if (troca) celulas = celulas.replace('<small>' + NOME[troca], '<small>Visualizando ' + NOME[troca]) +
       '<div class="troca-painel"><div class="troca-bts">' +
       '<button class="troca-bt volta" data-volta="' + esc(s.id) + '">Desfazer</button>' +
       '<button class="troca-bt todas" data-todas="' + troca + '">Todas em ' + NOME[troca] + '</button></div></div>';
@@ -1523,14 +1526,11 @@
       // pacote atual nos dias antigos sem leitura, o pacote cobre o 1º dia em 91% das cabines. Sem pacote, temático
       // (bebida só a bordo) ou poucos dias com pacote: sem bebidas. ANTES (21/11, até esta mudança): sempre sem bebidas,
       // com o pacote numa linha à parte; e antes disso com pacote, mas o histórico encurtava.
-      var pk = !MV.incluso(s, a, cab) && (f.b === 'soft' || f.b === 'basico' || f.b === 'premium') ? MV.pacote(s, f.b) : null;   // bebida inclusa (Yacht Club): nunca soma pacote (14/12/2026)
-      var porPessoa = function (p) { return [p[0], p[1] === null ? null : Math.round(p[1] / a), p[2], p[3]]; };   // p[3] = dia só com bebida inclusa (22/11/2026)
-      var pts = pk && !pk.aBordo ? MV.linhaDoTempo(hist, s.id, a, cab, f.b).map(porPessoa) : [];
-      if (pts.length >= 2) comPk = pk;
-      else pts = MV.linhaDoTempo(hist, s.id, a, cab, 'sem').map(porPessoa);
+      var lt = pontosCab(s, a, cab), pts = lt.pts;
+      comPk = lt.pk;
       var fx = MV.faixaPreco(pts);
       if (fx) fx.desde = pts[0][0];
-      corpo = (!fx ? '<p class="legenda poucos">Ainda temos poucos dias de preço desta cabine para mostrar o histórico.</p>' : faixa(fx) + grafico(MV.escolherDias(pts, 20), fx, MV.temAlerta(fx))) + (comPk || MV.incluso(s, a, cab) ? '' : linhaPacote(s, a));   // cabine com bebida inclusa: sem a linha do pacote (22/11/2026)
+      corpo = (!fx ? '<p class="legenda poucos">Ainda temos poucos dias de preço desta cabine para mostrar o histórico.</p>' : faixa(fx) + grafico(MV.escolherDias(pts, 20), fx, MV.temAlerta(fx), reguaComum(s, a, cab))) + (comPk || MV.incluso(s, a, cab) ? '' : linhaPacote(s, a));   // cabine com bebida inclusa: sem a linha do pacote (22/11/2026)
     }
     // Selo do pacote ao lado de "Histórico" e sem a palavra "pacote" no celular (Leonardo, 21/11/2026: "o histórico pode
     // sempre ficar com aquele pacote premium extra bem ao lado... pode tirar a palavra pacote. Vai ficar só direto o nome
@@ -1540,6 +1540,33 @@
     return '<div class="detalhe"><h3>Histórico<span class="so-pc"> do preço do cruzeiro, por pessoa</span> <span class="sem-beb">' + (s.bebidas === 'a bordo' ? 'Bebidas <i class="longo">vendidas somente </i><i class="curto">só </i>a bordo' : comPk ? '<i class="so-pc">com o pacote </i>' + esc(comPk.nome) + '<i class="so-cel"> · ' + reais(comPk.v) + '/adulto</i>' : MV.incluso(s, a, cab) ? esc(MV.incluso(s, a, cab).nome) + ' incluso' : 'sem bebidas') + '</span></h3><div class="pilulas abas' + (nAbas >= 5 ? ' cinco' : '') + '">' + abas + '</div>' + corpo +
       '<div class="termometro" hidden></div><div class="acoes">' + calcDaSaida(s) +
       (temCrianca() ? '' : '<button class="btn" style="margin-top:12px" data-quero="' + esc(s.id) + '" data-qcab="' + cab + '"><i class="so-pc">Quero esta saída</i><i class="so-cel">Quero esta</i></button>') + '</div></div>';
+  }
+
+  // Pontos do histórico de uma cabine, por pessoa: com o pacote escolhido somado quando há ao menos 2 dias com ele.
+  function pontosCab(s, a, cab) {
+    var pk = !MV.incluso(s, a, cab) && (f.b === 'soft' || f.b === 'basico' || f.b === 'premium') ? MV.pacote(s, f.b) : null;   // bebida inclusa (Yacht Club): nunca soma pacote (14/12/2026)
+    var porPessoa = function (p) { return [p[0], p[1] === null ? null : Math.round(p[1] / a), p[2], p[3]]; };   // p[3] = dia só com bebida inclusa (22/11/2026)
+    var pts = pk && !pk.aBordo ? MV.linhaDoTempo(hist, s.id, a, cab, f.b).map(porPessoa) : [];
+    if (pts.length >= 2) return { pts: pts, pk: pk };
+    return { pts: MV.linhaDoTempo(hist, s.id, a, cab, 'sem').map(porPessoa), pk: null };
+  }
+  // Régua comum do gráfico (Leonardo, 15/12/2026: "Quando eu fico trocando de interna, externa, varanda, os valores mudam,
+  // mas o gráfico não muda nada. Deveria mudar"; escolheu a régua comum): Interna, Externa e Varanda da mesma saída usam a
+  // mesma escala (menor e maior entre as 3), então a cabine mais cara tem barras mais altas. Suíte e Yacht Club, bem mais
+  // caras, ficam na régua delas (achatariam as outras). ANTES: cada cabine na própria régua (barra mais alta = maior preço
+  // dela): Interna R$ 2.488 e Varanda R$ 2.968 saíam com o mesmo desenho (28 de 162 saídas idênticas em 15/12).
+  function reguaComum(s, a, cab) {
+    if (['int', 'ext', 'var'].indexOf(cab) < 0) return null;
+    var lo = null, hi = null;
+    ['int', 'ext', 'var'].forEach(function (c) {
+      if (!s.ocup[a] || !(c in s.ocup[a].cab)) return;
+      MV.escolherDias(pontosCab(s, a, c).pts, 20).forEach(function (p) {
+        if (p[1] === null || p[3]) return;
+        if (lo === null || p[1] < lo) lo = p[1];
+        if (hi === null || p[1] > hi) hi = p[1];
+      });
+    });
+    return lo !== null && hi > lo ? { min: lo, max: hi } : null;
   }
 
   // Na saída aberta: a calculadora com o preço do pacote DESTA saída (quem escolheu pacote ou marcou "Quero entender").
@@ -1633,7 +1660,7 @@
   // "Esgotada" em vermelho. Valor em cima só no menor e no maior; data no menor, maior e hoje (até 7 dias, todas),
   // sem encostar. As barras começam em 85% do menor preço (do zero, R$ 100 de diferença nem apareceria). Toque/mouse na
   // coluna mostra o balão com o preço do dia. ANTES: linha arredondada com bolinhas e o "×" nos dias esgotados.
-  function grafico(pts, fx, semLegenda) {
+  function grafico(pts, fx, semLegenda, regua) {
     // Barras ~17 px mais baixas para o card caber com os botões (Leonardo, 23/11/2026: "Os botões têm que aparecer, tem que
     // ficar mais curto"). ANTES: H 92.
     var W = 320, H = 72, e = 6, d = 6, t = 8, b = 20;   // t 8 desde 21/11/2026, sem os números em cima (ANTES: 24)   // ~1/3 mais baixo (opção B, 21/11/2026); computador igual ao celular desde 21/11/2026 (ANTES: 124 no computador)
@@ -1644,10 +1671,13 @@
     // Hoje esgotada não tem a faixa colorida em cima: as barras ganham o lugar dela, para o card ter a mesma altura dos outros
     // (Leonardo, 23/11/2026: "Quebrou o layout quando está esgotada hoje"). ANTES: card mais baixo (ou mais alto, com 3 linhas).
     if (fx.pos === null) H += 37;
-    var mn = fx.min.v, mx = fx.max.v, igual = mn === mx, base = mn * (igual ? 0.8 : 0.85);
+    var mn = fx.min.v, mx = fx.max.v, igual = mn === mx;
+    // Altura pela régua comum da saída (15/12/2026, ver reguaComum); as cores continuam pelo menor/maior da própria cabine.
+    var rMin = regua ? Math.min(regua.min, mn) : mn, rMax = regua ? Math.max(regua.max, mx) : mx, rIgual = rMin === rMax;
+    var base = rMin * (rIgual ? 0.8 : 0.85);
     var n = pts.length, slot = (W - e - d) / n, bw = Math.max(3, Math.min(10.5, slot * 0.7))   /* barras do mesmo tamanho e mais próximas, opção B (Leonardo, 25/11/2026); ANTES: Math.min(34, slot * 0.72) */, hoje = n - 1;
     function X(i) { return e + slot * (i + 0.5); }
-    function y(v) { return t + (H - t - b) * (1 - (v - base) / (mx - base)); }
+    function y(v) { return t + (H - t - b) * (1 - (v - base) / (rMax - base)); }
     // Todos os dias com o menor preço em verde e todos com o maior em vermelho (Leonardo, 21/11/2026, opção B). ANTES: só
     // o último dia de cada um ficava colorido.
     function cor(i) { var v = pts[i][1]; return !igual && v === mx ? '#d64535' : !igual && v === mn ? '#1fa855' : i === hoje ? '#10252e' : '#f2c230'; }   // meio em amarelo, a cor do "na média" da faixa (Leonardo, 23/11/2026: "Trocar no gráfico de barras o cinza por amarelo"; ANTES: azul acinzentado #9cc3cc)
