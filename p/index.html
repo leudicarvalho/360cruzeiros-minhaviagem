@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Minha Viagem · 360cruzeiros</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="360cruzeiros">
+<meta property="og:title" content="Sua página de cruzeiro · 360cruzeiros">
+<meta property="og:description" content="Os preços de hoje dos cruzeiros saindo de Santos, separados para a sua pesquisa. Agência autorizada CVC.">
+<meta property="og:image" content="https://minhaviagem.360cruzeiros.com.br/navio.jpg">
+<meta property="og:image:secure_url" content="https://minhaviagem.360cruzeiros.com.br/navio.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 40px 20px; text-align: center; color: #12303d; }
+  p { font-size: 16px; line-height: 1.5; max-width: 420px; margin: 0 auto 18px; }
+  a.btn { display: inline-block; background: #15803d; color: #fff; padding: 12px 20px; border-radius: 10px; text-decoration: none; font-weight: 700; }
+</style>
+<script src="curto.js?v=20261215b"></script>
+</head><body>
+<p id="msg">Abrindo a sua página de cruzeiro...</p>
+<p id="falhou" hidden><a class="btn" id="abrir" href="../">Abrir a página de cruzeiros</a></p>
+<script>
+(function () {
+  var c = Curto.lerCurto(location.search);
+  function falhar() {
+    document.getElementById('msg').textContent = 'Não consegui abrir a sua pesquisa agora. Toque abaixo para ver os cruzeiros saindo de Santos.';
+    document.getElementById('falhou').hidden = false;
+  }
+  if (!c) { location.replace('../'); return; }
+  var tentativas = 0;
+  function tentar() {
+    tentativas++;
+    fetch(Curto.urlArquivo(c.gist), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (t) {
+        var busca = Curto.montarBusca(t);
+        if (!busca) throw new Error('arquivo');
+        location.replace('../' + busca);
+      })
+      .catch(function () { if (tentativas < 3) setTimeout(tentar, 1500); else falhar(); });
+  }
+  tentar();
+})();
+</script>
+</body></html>
