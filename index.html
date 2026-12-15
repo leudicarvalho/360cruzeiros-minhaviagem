@@ -1672,6 +1672,7 @@
   // sem encostar. As barras começam em 85% do menor preço (do zero, R$ 100 de diferença nem apareceria). Toque/mouse na
   // coluna mostra o balão com o preço do dia. ANTES: linha arredondada com bolinhas e o "×" nos dias esgotados.
   function grafico(pts, fx, semLegenda, regua) {
+    var PESO_COMUM = 0.5, PISO_GRAF = 0.25;   // régua suave (15/12/2026, ver fr() abaixo)
     // Barras ~17 px mais baixas para o card caber com os botões (Leonardo, 23/11/2026: "Os botões têm que aparecer, tem que
     // ficar mais curto"). ANTES: H 92.
     var W = 320, H = 72, e = 6, d = 6, t = 8, b = 20;   // t 8 desde 21/11/2026, sem os números em cima (ANTES: 24)   // ~1/3 mais baixo (opção B, 21/11/2026); computador igual ao celular desde 21/11/2026 (ANTES: 124 no computador)
@@ -1685,10 +1686,19 @@
     var mn = fx.min.v, mx = fx.max.v, igual = mn === mx;
     // Altura pela régua comum da saída (15/12/2026, ver reguaComum); as cores continuam pelo menor/maior da própria cabine.
     var rMin = regua ? Math.min(regua.min, mn) : mn, rMax = regua ? Math.max(regua.max, mx) : mx, rIgual = rMin === rMax;
-    var base = rMin * (rIgual ? 0.8 : 0.85);
+    var base = rMin * (rIgual ? 0.8 : 0.85), baseP = mn * (igual ? 0.8 : 0.85);
+    // Régua comum SUAVE (Leonardo, 15/12/2026: "deixar um pouquinho menos proporcional para não ficar tão discrepante... Eu
+    // não quero que tenham gráficos tão pequenininhos, com um cotoco lá embaixo só. Mas eu quero sim que mostre a diferença
+    // dos valores"): altura = metade pela régua da própria cabine + metade pela régua comum da saída, com piso de 25% da
+    // altura. A cabine mais cara continua mais alta, mas nenhuma vira cotoco. ANTES (só nesta manhã): 100% régua comum.
+    function fr(v) {
+      var propria = (v - baseP) / (mx - baseP);
+      if (!regua) return propria;
+      return PISO_GRAF + (1 - PISO_GRAF) * (PESO_COMUM * (v - base) / (rMax - base) + (1 - PESO_COMUM) * propria);
+    }
     var n = pts.length, slot = (W - e - d) / n, bw = Math.max(3, Math.min(10.5, slot * 0.7))   /* barras do mesmo tamanho e mais próximas, opção B (Leonardo, 25/11/2026); ANTES: Math.min(34, slot * 0.72) */, hoje = n - 1;
     function X(i) { return e + slot * (i + 0.5); }
-    function y(v) { return t + (H - t - b) * (1 - (v - base) / (rMax - base)); }
+    function y(v) { return t + (H - t - b) * (1 - fr(v)); }
     // Todos os dias com o menor preço em verde e todos com o maior em vermelho (Leonardo, 21/11/2026, opção B). ANTES: só
     // o último dia de cada um ficava colorido.
     function cor(i) { var v = pts[i][1]; return !igual && v === mx ? '#d64535' : !igual && v === mn ? '#1fa855' : i === hoje ? '#10252e' : '#f2c230'; }   // meio em amarelo, a cor do "na média" da faixa (Leonardo, 23/11/2026: "Trocar no gráfico de barras o cinza por amarelo"; ANTES: azul acinzentado #9cc3cc)
