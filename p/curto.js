@@ -1,7 +1,9 @@
 // LINK CURTO DA 1ª MENSAGEM (Leonardo, 15/12/2026: "Eu quero que o link curto fique para não parecer que tá estranho,
 // que é um golpe"; "Telefone sai"). O fluxo do Entur "Minha Viagem: chamou no WhatsApp" cria, a cada 1ª mensagem, um gist
 // SECRETO do GitHub (um por mensagem) com um arquivo p.txt que guarda a pesquisa do contato (campos mv_*, SEM o telefone),
-// e manda minhaviagem.360cruzeiros.com.br/p/?<id do gist, 32 letras e números>. Esta página (p/index.html) mostra a
+// e manda minhaviagem.360cruzeiros.com.br/p/?<id do gist, 32 letras e números>.
+// AGORA (Leonardo, 15/12/2026: "Ficou muito grande esse link"): o fluxo grava a pesquisa no guarda-pesquisas da Cloudflare
+// (minhaviagem/guarda_pesquisas/worker.js) e o link é /p/?<6 letras e números>. Os links de gist já enviados continuam abrindo. Esta página (p/index.html) mostra a
 // prévia com a foto, lê o p.txt na hora e abre o site com a pesquisa. ANTES: o link inteiro ?t=..&p=..&id=..&w=<telefone>.
 // Um gist por mensagem (revisão independente, 15/12/2026): num gist único, quem lesse o id (público neste arquivo) veria a
 // lista de todas as pesquisas; o id de cada gist secreto não se adivinha e não há lista pública.
@@ -9,15 +11,20 @@
 (function (raiz) {
   "use strict";
   var DONO = "leudicarvalho";
+  var GUARDA = "https://mv-pesquisas.360cruzeiros.workers.dev/c/";
   var CHAVES = ["t", "p", "de", "ate", "a", "c", "k", "b", "i", "id"];
 
-  // "?0123abcd...(32)" -> { gist: "0123abcd..." }; qualquer outra coisa = null
+  // "?k3F9x2" -> { codigo: "k3F9x2" } (guarda-pesquisas); "?0123abcd...(32)" -> { gist: "0123abcd..." }; outra coisa = null
   function lerCurto(busca) {
-    var m = /^\??([0-9a-f]{20,40})$/.exec(String(busca || "").trim());
+    var t = String(busca || "").trim(), m = /^\??([A-Za-z0-9]{6})$/.exec(t);
+    if (m) return { codigo: m[1] };
+    m = /^\??([0-9a-f]{20,40})$/.exec(t);
     return m ? { gist: m[1] } : null;
   }
-  function urlArquivo(gist) {
-    return "https://gist.githubusercontent.com/" + DONO + "/" + gist + "/raw/p.txt";
+  function urlArquivo(c) {
+    if (typeof c === "string") c = { gist: c };
+    if (c.codigo) return GUARDA + c.codigo;
+    return "https://gist.githubusercontent.com/" + DONO + "/" + c.gist + "/raw/p.txt";
   }
   // Conteúdo do p.txt ("t=mini&p=m2701&...&id=353146") -> "?t=mini&...&id=353146" (só as chaves conhecidas, na ordem
   // de CHAVES, valores só com letras, números, ponto, _ e -; o que faltar o site completa com o padrão). Sem id = null.
