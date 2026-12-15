@@ -357,6 +357,12 @@
   .vend.vm { background: #c62828; animation: vpulsa 1.6s ease-in-out infinite; }
   @keyframes vpulsa { 0%, 100% { box-shadow: 0 0 0 0 rgba(198,40,40,.55); } 50% { box-shadow: 0 0 0 6px rgba(198,40,40,0); } }
   @media (prefers-reduced-motion: reduce) { .vend.vm { animation: none; } }
+  /* CRÉDITO A BORDO (Leonardo, 15/12/2026): selo verde em cima da borda de BAIXO do card (metade para fora), centralizado, sem
+     mudar a altura do card (634/622). Dourado (destaque da casa), para não se confundir com o botão verde "Quero esta". A grade
+     ganha 16 px embaixo (ANTES 10) para o selo não ser cortado pela rolagem do carrossel. */
+  .credito { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); z-index: 3; border-radius: 999px; padding: 0 11px;
+    line-height: 20px; font: 800 12px var(--fonte); white-space: nowrap; color: #10252e; background: linear-gradient(135deg, var(--ouro), var(--ouro-escuro)); box-shadow: 0 2px 6px rgba(16,37,46,.2); }
+  .grade { padding-bottom: 16px !important; }
   .dia-bloco { flex: none; align-self: flex-start; width: 64px; border-radius: 12px; background: var(--marca); color: #fff; text-align: center; padding: 6px 0 7px; line-height: 1; }
   .dia-bloco small { display: block; font-size: 12.5px; font-weight: 500; text-transform: uppercase; letter-spacing: .5px; opacity: .85; }
   .dia-bloco b { display: block; font-size: 26px; font-weight: 800; margin: 3px 0 2px; }
@@ -1474,7 +1480,20 @@
       '<div class="cabs' + (troca ? ' troca' : cabs.length === 1 ? ' uma' : cabs.length === 5 ? ' cinco' : '') + '"' + (troca && alturaCabs[s.id] ? ' style="height:' + alturaCabs[s.id] + 'px"' : '') + '>' + celulas + '</div><p class="pp">' + nota + '</p>' +
       (temCrianca() ? '<div class="cri"><b>Com criança pode sair menos.</b> O valor depende da idade de cada uma.' +
         '<a class="btn" href="' + esc(linkWhats(MV.msgIdades(s, f, menor || cabs[0]))) + '" target="_blank" rel="noopener">Valor exato com as idades</a></div>' : '') +
-      detalhe(s) + seloVendido(s) + '</div>';
+      detalhe(s) + seloVendido(s) + seloCredito(s, a, cabs, menor) + '</div>';
+  }
+
+  // CRÉDITO A BORDO (Leonardo, 15/12/2026, "sim"; Costa Summer Sale): ocup[N].ob = {cab: R$ por pessoa} vem do gerar_dados.py,
+  // só nas cabines em que a leitura de hoje trouxe o crédito incluído no Visual Tour (liga e desliga sozinho a cada leitura).
+  // Selo verde em cima da borda de baixo do card (metade para fora), como o % vendido em cima: não muda a altura (634/622).
+  function seloCredito(s, a, cabs, menor) {
+    var o = s.ocup[a], ob = o && o.ob;
+    if (!ob) return '';
+    var com = cabs.filter(function (c) { return ob[c] && o.cab[c] !== null && o.cab[c] !== undefined; });
+    if (!com.length) return '';
+    var v = ob[menor] || ob[com[0]];
+    var dica = com.length < cabs.length ? ' title="Crédito incluso na tarifa de: ' + com.map(function (c) { return NOME[c]; }).join(', ') + '"' : ' title="Crédito a bordo incluso na tarifa"';
+    return '<span class="credito"' + dica + '>+ ' + reais(v) + ' por pessoa de crédito a bordo</span>';
   }
 
   // % VENDIDO (Leonardo, 07/12/2026): s.vend vem do gerar_dados.py (contagem de cabines livres; só 50% ou mais, de 5 em 5).
