@@ -949,8 +949,19 @@
      ia a 636 no computador (teto 634); com 5 (11,5px), 27. ANTES: altura pela fonte. */
   .detalhe .abas button { height: 27px; line-height: 15px; }
   .detalhe .abas.cinco button { flex: 1 1 auto; font-size: 11.5px; padding: 5px 3px; letter-spacing: -.3px; }
-  .detalhe .abas button[data-cab="yc"]:not(.ativo) { border-color: #c9a24a; color: #8a6a1f; }
-  .detalhe .abas button[data-cab="yc"].ativo { background: #0f2733; border-color: #0f2733; color: #e8c871; }
+  .detalhe .abas button[data-cab^="yc"]:not(.ativo) { border-color: #c9a24a; color: #8a6a1f; }
+  .detalhe .abas button[data-cab^="yc"].ativo { background: #0f2733; border-color: #0f2733; color: #e8c871; }
+  .cab.yc small i.ycn { color: #f3dfa6; font-weight: 700; }
+  /* TETO DE 600 PX NO COMPUTADOR (Leonardo, 16/12/2026: "Vamos tentar com 600 pixels. Ajustando onde eu falei ali"; notebook novo,
+     tela mais baixa): no máximo 4 preços (Yacht Club só com Varanda e Suíte), cabines mais baixas (selo "Melhor preço" pequeno no
+     meio da borda, como era o do card de 5 preços, menos espaço em cima e embaixo do número) e gráfico do histórico mais baixo.
+     ANTES: 634 px no computador (célula de 69 px, selo em maiúsculas, gráfico 72 + 40 px). */
+  .card .cabs:not(.uma):not(.troca) { row-gap: 12px; padding-top: 12px; padding-bottom: 0; }
+  .card .cabs:not(.uma):not(.troca) .cab.cab { min-height: 56px; padding: 4px 8px 4px; }
+  .card .cabs:not(.uma) .cab small { line-height: 15px; }
+  .card .cabs:not(.uma) .cab .cab-v { line-height: 1.05; }
+  .card .cab.menor::before { left: 50%; transform: translateX(-50%); top: -12px; line-height: 15px; padding-top: 0; padding-bottom: 0; white-space: nowrap; font-size: 11px; text-transform: none; letter-spacing: 0; padding-left: 6px; padding-right: 6px; }
+  .card .cabs .cab.esgotada { min-height: 56px; }
   @media (max-width: 459px) { .cabs.cinco .cab:nth-child(-n+3) b { font-size: 16px; } }   /* R$ 10.724 cabe no celular */
   @media (max-width: 379px) { .cabs.cinco .cab.yc small i { display: none; } .cabs.cinco .cab:nth-child(-n+3) { padding-left: 4px; padding-right: 2px; } .cabs.cinco .cab:nth-child(-n+3) b { font-size: 15px; } }   /* 360 px: "Yacht Club · p/pessoa" não cabe */
 </style>
@@ -1114,7 +1125,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261214b"></script>  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="mv.js?v=20261216a"></script>  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -1417,12 +1428,14 @@
     // Yacht Club (Leonardo, 09/12/2026: "quando for Suite e Yacht Club, mostrar os dois. Se não, mostra só os 3 preços"; escolheu
     // Interna, Externa e Varanda em cima e Suíte e Yacht Club embaixo, com o Yacht Club em destaque): a saída sem Yacht Club
     // (Costa, temático, MSC que não tem) não mostra a cabine; com ele, o card tem 5 preços na mesma altura (3 em cima, 2 embaixo).
-    if (cabs.length > 1 && !(o && ('yc' in o.cab))) cabs = cabs.filter(function (c) { return c !== 'yc'; });
+    if (cabs.length > 1 && !(o && ('yc' in o.cab))) cabs = cabs.filter(function (c) { return c !== 'yc' && c !== 'yc2'; });
+    // 2ª categoria do Yacht Club só quando a saída tem (16/12/2026): sem ela, o Yacht Club fica com 1 preço.
+    if (!(o && ('yc2' in o.cab))) cabs = cabs.filter(function (c) { return c !== 'yc2'; });
     var menor = null;
     cabs.forEach(function (c) { var t = MV.total(s, a, c, f.b); if (typeof t === 'number' && (menor === null || t < MV.total(s, a, menor, f.b))) menor = c; });
     // Selo "Bebida inclusa" (22/11/2026): a cabine só vende com o pacote na tarifa; o nome do pacote vai na dica e na nota.
     // Yacht Club sem o selo no card (14/12/2026): o selo passava do teto de altura; a bebida aparece na linha cinza e no histórico.
-    var selo = function (c) { var x = c !== 'yc' && MV.incluso(s, a, c); return x ? '<em class="cab-inc" title="Pacote ' + esc(x.nome) + ' incluso na tarifa">Bebida inclusa</em>' : ''; };
+    var selo = function (c) { var x = c !== 'yc' && c !== 'yc2' && MV.incluso(s, a, c); return x ? '<em class="cab-inc" title="Pacote ' + esc(x.nome) + ' incluso na tarifa">Bebida inclusa</em>' : ''; };
     var celulas = cabs.map(function (c) {
       var t = MV.total(s, a, c, f.b), esc1 = c === menor && cabs.length > 1 ? ' menor' : '';
       var fantasma = a === '1' ? '' : '<span class="cab-fantasma" aria-hidden="true">Total</span>';   // guarda a linha do Total
@@ -1435,7 +1448,9 @@
       // Nome e "por pessoa" em cima; valor e total lado a lado (Leonardo, 21/11/2026: "mais para cima, varanda... por pessoa.
       // O total pode ir para o lado e ficar um pouquinho maior... Tá tudo muito espaço em branco"). ANTES: nome, valor,
       // "por pessoa" e total um embaixo do outro.
-      return '<div class="cab' + esc1 + (c === 'yc' ? ' yc' : '') + '"><small>' + NOME[c] + '<i> · ' + (cabs.length > 1 ? 'p/pessoa' : 'por pessoa') + '</i></small><div class="cab-v"><b' + (t / a >= 10000 || ate ? ' class="longo"' : '') + '>' + ate + reais(t / a) + '</b>' +
+      // Yacht Club com a categoria no lugar do "p/pessoa" ("Yacht Club · Interna"; nome inteiro ao passar o mouse; 16/12/2026).
+      var ycn = (c === 'yc' || c === 'yc2') && o && o.ycn && o.ycn[c];
+      return '<div class="cab' + esc1 + (c === 'yc' || c === 'yc2' ? ' yc' : '') + '"' + (ycn ? ' title="' + esc(MV.nomeCab(s, a, c)) + '"' : '') + '><small>' + NOME[c] + (ycn ? '<i class="ycn"> · ' + esc(ycn) + '</i>' : '<i> · ' + (cabs.length > 1 ? 'p/pessoa' : 'por pessoa') + '</i>') + '</small><div class="cab-v"><b' + (t / a >= 10000 || ate ? ' class="longo"' : '') + '>' + ate + reais(t / a) + '</b>' +
         (a === '1' ? '' : '<span>Total ' + ate + reais(t).replace('R$ ', '<i class="so-pc">R$ </i>') + '</span>') + '</div>' + selo(c) + '</div>';
     }).join('');
     var pk = MV.pacote(s, f.b);
@@ -1546,8 +1561,9 @@
   // Linha do tempo (abre ao tocar na saída): o preço de cada dia da cabine, para os adultos e o pacote escolhidos.
   function detalhe(s) {
     var a = adultos(), cab = cabDetalhe[s.id] || menorCabine(s);
-    var abas = MV.CABINES.filter(function (c) { return s.ocup[a] && (c in s.ocup[a].cab); }).map(function (c) {
-      return '<button data-cab="' + c + '" data-s="' + esc(s.id) + '"' + (c === cab ? ' class="ativo"' : '') + '>' + NOME[c] + '</button>';
+    var abas = abasDe(s, a).map(function (c) {
+      var n = c === 'yc' || c === 'yc2' ? 'YC' + (s.ocup[a].ycn && s.ocup[a].ycn[c] ? ' ' + s.ocup[a].ycn[c] : c === 'yc2' ? ' 2' : '') : NOME[c];
+      return '<button data-cab="' + c + '" data-s="' + esc(s.id) + '"' + (c === cab ? ' class="ativo"' : '') + (c === 'yc' || c === 'yc2' ? ' title="' + esc(MV.nomeCab(s, a, c)) + '"' : '') + '>' + esc(n) + '</button>';
     }).join('');
     var corpo, comPk = null;
     if (!hist) corpo = '<p class="legenda">Carregando o histórico do preço...</p>';
@@ -1566,12 +1582,19 @@
     // sempre ficar com aquele pacote premium extra bem ao lado... pode tirar a palavra pacote. Vai ficar só direto o nome
     // mesmo do pacote de bebidas com o seu preço"): "Premium Extra · R$ X/adulto", sem quebrar. ANTES: "pacote Premium Extra
     // · R$ X/adulto", que descia para a linha de baixo. No computador continua "com o pacote X".
-    var nAbas = MV.CABINES.filter(function (c) { return s.ocup[a] && (c in s.ocup[a].cab); }).length;
+    var nAbas = abasDe(s, a).length;
     return '<div class="detalhe"><h3>Histórico<span class="so-pc"> do preço do cruzeiro, por pessoa</span> <span class="sem-beb">' + (s.bebidas === 'a bordo' ? 'Bebidas <i class="longo">vendidas somente </i><i class="curto">só </i>a bordo' : comPk ? '<i class="so-pc">com o pacote </i>' + esc(comPk.nome) + '<i class="so-cel"> · ' + reais(comPk.v) + '/adulto</i>' : MV.incluso(s, a, cab) ? esc(MV.incluso(s, a, cab).nome) + ' incluso' : 'sem bebidas') + '</span></h3><div class="pilulas abas' + (nAbas >= 5 ? ' cinco' : '') + '">' + abas + '</div>' + corpo +
       '<div class="termometro" hidden></div><div class="acoes">' + calcDaSaida(s) +
       (temCrianca() ? '' : '<button class="btn" style="margin-top:12px" data-quero="' + esc(s.id) + '" data-qcab="' + cab + '"><i class="so-pc">Quero esta saída</i><i class="so-cel">Quero esta</i></button>') + '</div></div>';
   }
 
+  // Abas do histórico (Leonardo, 16/12/2026: no máximo 4 preços; Yacht Club só junto de Varanda e Suíte): pesquisa com Yacht
+  // Club = Varanda, Suíte e as 2 categorias do Yacht Club; sem ele = Interna, Externa, Varanda e Suíte. Só as que a saída tem.
+  // ANTES: as 5 (Interna, Externa, Varanda, Suíte e Yacht Club).
+  function abasDe(s, a) {
+    var o = s.ocup[a], comYc = MV.cabinesDe(f.k).indexOf('yc') >= 0 && o && ('yc' in o.cab);
+    return (comYc ? ['var', 'sui', 'yc', 'yc2'] : ['int', 'ext', 'var', 'sui']).filter(function (c) { return o && (c in o.cab); });
+  }
   // Pontos do histórico de uma cabine, por pessoa: com o pacote escolhido somado quando há ao menos 2 dias com ele.
   function pontosCab(s, a, cab) {
     var pk = !MV.incluso(s, a, cab) && (f.b === 'soft' || f.b === 'basico' || f.b === 'premium') ? MV.pacote(s, f.b) : null;   // bebida inclusa (Yacht Club): nunca soma pacote (14/12/2026)
@@ -1694,11 +1717,11 @@
     var PESO_COMUM = 0.5, PISO_GRAF = 0.25;   // régua suave (15/12/2026, ver fr() abaixo)
     // Barras ~17 px mais baixas para o card caber com os botões (Leonardo, 23/11/2026: "Os botões têm que aparecer, tem que
     // ficar mais curto"). ANTES: H 92.
-    var W = 320, H = 72, e = 6, d = 6, t = 8, b = 20;   // t 8 desde 21/11/2026, sem os números em cima (ANTES: 24)   // ~1/3 mais baixo (opção B, 21/11/2026); computador igual ao celular desde 21/11/2026 (ANTES: 124 no computador)
+    var W = 320, H = 56, e = 6, d = 6, t = 8, b = 20;   // t 8 desde 21/11/2026, sem os números em cima (ANTES: 24)   // ~1/3 mais baixo (opção B, 21/11/2026); computador igual ao celular desde 21/11/2026 (ANTES: 124 no computador)
     // Sem o selo de menor/maior preço, as barras ganham o lugar dele (Leonardo, 21/11/2026: "quando não tem menor preço do
     // histórico ou maior preço do histórico, as barras do gráfico podem ficar um pouco maiores"): +40 na altura (~34 px na
     // tela, o tamanho do selo), e o card fica da mesma altura dos outros. ANTES: um selo invisível guardava o lugar.
-    if (!semLegenda) H += 40;
+    if (!semLegenda) H += 32;   // 16/12/2026, teto de 600 px: gráfico 56 + 32 (ANTES 72 + 40)
     // Hoje esgotada não tem a faixa colorida em cima: as barras ganham o lugar dela, para o card ter a mesma altura dos outros
     // (Leonardo, 23/11/2026: "Quebrou o layout quando está esgotada hoje"). ANTES: card mais baixo (ou mais alto, com 3 linhas).
     if (fx.pos === null) H += 37;
@@ -1929,6 +1952,10 @@
     if (grupo === 'k') {   // várias cabines: marca e desmarca; "Qualquer uma" limpa; nenhuma marcada = qualquer uma
       var ks = e.k === 'todas' ? [] : e.k.split('.'), v = b.dataset.v;
       if (v === 'todas') ks = []; else if (ks.indexOf(v) >= 0) ks.splice(ks.indexOf(v), 1); else ks.push(v);
+      // Yacht Club só com Varanda e Suíte (Leonardo, 16/12/2026: "Não vai dar para selecionar interna com vista e o Yacht Club"):
+      // marcar o Yacht Club desmarca Interna e Externa; marcar uma delas desmarca o Yacht Club.
+      if (ks.indexOf(v) >= 0 && v === 'yc') ks = ks.filter(function (c) { return c !== 'int' && c !== 'ext'; });
+      if (ks.indexOf(v) >= 0 && (v === 'int' || v === 'ext')) ks = ks.filter(function (c) { return c !== 'yc'; });
       e.k = MV.lerCabines(ks.join('.')); marcar(); return;
     }
     if (grupo) { e[grupo] = b.dataset.v; if (grupo === 'c') e.i = MV.lerIdades(e.i, e.c);

@@ -128,9 +128,16 @@
   // Club juntos. A Costa não tem Yacht Club: a saída que não tem NENHUM dos tipos marcados sai da lista (não vira
   // "sem o preço de hoje"); no painel, a Costa apaga o botão Yacht Club (index.html; temáticos vendem desde 14/12/2026). Trava do Entur:
   // minhaviagem/trava_cabine.json (31 valores). "Qualquer uma" = os 5.
-  var CABINES = ["int", "ext", "var", "sui", "yc"];
-  var FILTRO = CABINES;
-  var NOME_CABINE = { int: "Interna", ext: "Externa", var: "Varanda", sui: "Suíte", yc: "Yacht Club" };
+  // YACHT CLUB SÓ COM SUÍTE E VARANDA (Leonardo, 16/12/2026: "quando a pessoa seleciona Yacht Club na pesquisa, pode selecionar
+  // só... suíte e varanda... Não vai dar para selecionar interna com vista e o Yacht Club. Porque são categorias totalmente
+  // diferentes"; "fiquem sempre no máximo 4 preços para cada saída"): "Qualquer uma" = Interna, Externa, Varanda e Suíte; o
+  // Yacht Club entra só marcado, e vira 2 preços (yc e yc2, as 2 categorias mais baratas). Link ou pesquisa salva antiga com
+  // Yacht Club junto de Interna ou Externa fica sem o Yacht Club (a pesquisa continua valendo). ANTES (09 a 15/12): "Qualquer
+  // uma" = os 5 tipos e o card chegava a 5 preços.
+  var CABINES = ["int", "ext", "var", "sui", "yc", "yc2"];
+  var FILTRO = ["int", "ext", "var", "sui", "yc"];
+  var TODAS = ["int", "ext", "var", "sui"];
+  var NOME_CABINE = { int: "Interna", ext: "Externa", var: "Varanda", sui: "Suíte", yc: "Yacht Club", yc2: "Yacht Club" };
   var NOME_NIVEL = { sem: "sem pacote de bebidas", soft: "pacote sem álcool", basico: "pacote básico", premium: "pacote premium" };
 
   // Cabine com mais de uma escolha (Leonardo, 21/11/2026: "na pesquisa vai ter a possibilidade de selecionar mais de uma";
@@ -139,19 +146,22 @@
   function lerCabines(v) {
     var ok = {};
     String(v == null ? "" : v).trim().toLowerCase().split(".").forEach(function (x) { if (FILTRO.indexOf(x) >= 0) ok[x] = 1; });
+    if (ok.yc && (ok.int || ok.ext)) delete ok.yc;   // Yacht Club não vai com Interna nem Externa (16/12/2026)
     var r = FILTRO.filter(function (c) { return ok[c]; });
-    return !r.length || r.length === FILTRO.length ? "todas" : r.join(".");
+    return !r.length || r.join(".") === TODAS.join(".") ? "todas" : r.join(".");
   }
   // Os tipos da pesquisa: "todas" = os 5 (o card tira o Yacht Club da saída que não tem).
   function cabinesDe(k) {
     var x = lerCabines(k);
-    if (x === "todas") return CABINES.slice();
-    return x.split(".");
+    if (x === "todas") return TODAS.slice();
+    var r = [];
+    x.split(".").forEach(function (c) { r.push(c); if (c === "yc") r.push("yc2"); });   // Yacht Club = as 2 categorias
+    return r;
   }
   // Só o Yacht Club marcado e a saída nunca teve Yacht Club (Costa, temático, MSC sem Yacht Club) = fora da lista (11/12/2026).
   // Com outra cabine marcada vale o de antes: a que não foi lida vai para "sem o preço de hoje".
   function temTipo(s, k) {
-    if (cabinesDe(k).some(function (c) { return c !== "yc"; })) return true;
+    if (cabinesDe(k).some(function (c) { return c !== "yc" && c !== "yc2"; })) return true;
     var o = s.ocup || {};
     return Object.keys(o).some(function (a) { return o[a] && o[a].cab && ("yc" in o[a].cab); });
   }
@@ -277,8 +287,13 @@
   // sem perguntar de novo. ANTES: "quero o preço exato com as idades das crianças", sem saída, cabine nem idade.
   function msgIdades(s, f, cab) {
     return "Oi, Leonardo! Vi na minha página o " + s.navio + ", de " + diaMes(s.embarque) + " a " + diaMes(volta(s)) + ", " + s.noites +
-      " noites, cabine " + (NOME_CABINE[cab] || "").toLowerCase() + ", para " + gente(f) + ". Quero o valor exato com as idades." +
+      " noites, cabine " + nomeCab(s, f.a, cab).toLowerCase() + ", para " + gente(f) + ". Quero o valor exato com as idades." +
       (textoIdades(lerIdades(f.i, f.c)) ? "" : (String(f.c) === "1" ? " Já te passo a idade da criança." : " Já te passo a idade de cada criança."));
+  }
+  // Nome da cabine com a categoria do Yacht Club ("Yacht Club Interna"; 16/12/2026). Sem categoria (temático): "Yacht Club".
+  function nomeCab(s, a, cab) {
+    var o = s && (s.ocup || {})[String(a)], n = o && o.ycn && o.ycn[cab];
+    return (NOME_CABINE[cab] || cab || "") + (n ? " " + n : "");
   }
   function diaMes(iso) { return iso.slice(8, 10) + "/" + iso.slice(5, 7); }
 
@@ -308,7 +323,7 @@
       "🚢 " + s.navio + " | " + s.noites + " noites | " + rotaTexto(s.roteiro),
       "📅 Embarque: " + diaMes(s.embarque) + "/" + s.embarque.slice(0, 4) + " | Desembarque: " + diaMes(volta(s)) + "/" + volta(s).slice(0, 4),
       "🥤 *" + beb + "*", "",
-      "🛏️ " + (NOME_CABINE[cab] || cab) + " (" + gente(f) + ")"];
+      "🛏️ " + nomeCab(s, a, cab) + " (" + gente(f) + ")"];
     if (typeof v !== "number") l.push("💰 " + (v === null ? "Esgotada nesta cabine" : "Preço a confirmar"));
     else if (inc && NIVEL_ORDEM[f.b] > NIVEL_ORDEM[inc.nivel]) l.push("💰 " + pp(v) + " com o " + inc.nome + " (o pacote que escolhi: preço a confirmar)");
     else if (pk && pk.v) {
@@ -329,7 +344,7 @@
     // Temático: o Yacht Club do fretamento não traz o Premium Extra; bebida comprada da produtora ou a bordo (Leonardo,
     // 14/12/2026, texto colado: "nos fretamentos, a tarifa da cabine (mesmo nas suítes do Yacht Club) costuma não incluir o
     // pacote Premium Extra"). ANTES (14/12, mesmo dia): todo Yacht Club, temático inclusive, saía "Premium Extra incluso".
-    if (cab === "yc") return s.bebidas === "a bordo" ? null : YC_INCLUSO;
+    if (cab === "yc" || cab === "yc2") return s.bebidas === "a bordo" ? null : YC_INCLUSO;
     var o = (s.ocup || {})[String(a)];
     return o && o.inc && o.inc[cab] ? o.inc[cab] : null;
   }
@@ -578,7 +593,7 @@
   function linhaDoTempo(hist, id, a, cab, b) {
     var h = hist && hist.saidas && hist.saidas[id] && hist.saidas[id][String(a)];
     if (!h || !h[cab]) return [];
-    var pk = (cab !== "yc" && (b === "soft" || b === "basico" || b === "premium")) ? (h["pk_" + b] || []) : null;   // Yacht Club: bebida já no preço (14/12/2026)
+    var pk = (cab !== "yc" && cab !== "yc2" && (b === "soft" || b === "basico" || b === "premium")) ? (h["pk_" + b] || []) : null;   // Yacht Club: bebida já no preço (14/12/2026)
     var out = [];
     h[cab].forEach(function (p) {
       var dia = hist.dias[p[0]], v = p[1], extra = 0;
@@ -803,7 +818,7 @@
   var api = { diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
-    nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, NOME_NIVEL: NOME_NIVEL,
+    nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL,
     lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
     incluso: incluso,
