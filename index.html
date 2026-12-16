@@ -943,6 +943,10 @@
   .cab.yc small i { color: #cdb98a; font-weight: 500; }
   .cab.yc b { color: #fff; }
   .cab.yc .cab-v span { color: #e6d6ad; }
+  /* Total do Yacht Club sozinho (Leonardo, 16/12/2026: "o total como ficou horrível, não dá para ler"): a regra de uma cabine
+     só (.cabs.uma ... color: var(--texto)) pintava o Total de azul-escuro sobre o fundo azul-escuro (contraste 1,0).
+     ANTES: sem esta linha. Agora o dourado claro, como no card com várias cabines. */
+  .cabs.uma .cab.yc .cab-v span { color: #e6d6ad; }
   .cab.yc .cab-inc { color: #9fe0b8; }
   .detalhe .abas.cinco { gap: 3px; }
   /* Abas da mesma altura com 4 ou 5 cabines (14/12/2026, teto do card): com 4 abas (fonte 13px) a linha tinha 29 px e o card
