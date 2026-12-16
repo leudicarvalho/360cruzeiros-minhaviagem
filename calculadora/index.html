@@ -354,10 +354,12 @@
     <div id="final"></div>
   </section>
 
-  <!-- Marcas de cada pacote, só na MSC (16/12/2026): cardápio oficial dos bares MSC Brasil 25/26 (docs/bebidas/PRECOS-AVULSOS.md). -->
+  <!-- Marcas de cada pacote (16/12/2026). MSC: cardápio oficial dos bares MSC Brasil 25/26 (docs/bebidas/PRECOS-AVULSOS.md).
+       Costa: PDF oficial de pacotes Costa 2023 (Europa) + guia da Agência dos Cruzeiros 2026. Cada bloco aparece só com a sua companhia. -->
   <section id="sec-marcas" hidden>
     <details class="marcas">
       <summary>Ver as marcas de cada pacote</summary>
+      <div id="marcas-msc">
       <h3>Easy</h3>
       <p>Chope Stella Artois, Amstel em lata, vinho e espumante da casa, coquetéis clássicos (caipirinha, mojito, piña colada, daiquiri, margarita e cosmopolitan), refrigerante, suco e água.</p>
       <h3>Premium Extra</h3>
@@ -371,6 +373,27 @@
         <li>🍹 Drinks: Negroni, Aperol Spritz, Long Island, Coco Loco, Mai-Tai e Martini de Hendrick's ou Grey Goose</li>
       </ul>
       <span class="nota">Pelo cardápio oficial dos bares da MSC no Brasil. As marcas podem mudar de um navio para outro.</span>
+      </div>
+      <div id="marcas-costa">
+      <h3>My Drinks</h3>
+      <p>Chope Carlsberg, cervejas nacionais (Brahma, Skol ou similar), vinho da casa em taça (branco, tinto e rosé), refrigerante, suco, água e cafés.</p>
+      <ul>
+        <li>🥃 Whisky: Johnnie Walker Red, J&amp;B, Ballantine's, Jameson, Jim Beam, Dewar's e Crown Royal</li>
+        <li>🌿 Gin: Beefeater e Gordon's</li>
+        <li>🍸 Vodka: Skyy e Stolichnaya</li>
+        <li>🍹 Rum, tequila e aperitivos: Bacardi, José Cuervo, Aperol e Martini</li>
+        <li>🍹 Drinks: caipirinha, caipiroska, mojito, piña colada, margarita, mai tai, negroni, aperol spritz, cuba libre e gin tônica</li>
+      </ul>
+      <h3>My Drinks Plus</h3>
+      <p>Tudo do My Drinks e mais: qualquer bebida do cardápio até US$ 10, rótulos premium, cerveja e água em garrafa e o minibar da cabine.</p>
+      <ul>
+        <li>🥃 Whisky: Johnnie Walker Black</li>
+        <li>🌿 Gin: Bombay</li>
+        <li>🍺 Cervejas: Corona, Beck's, Paulaner e Weissbier</li>
+        <li>🍹 Drinks premium e coquetéis moleculares</li>
+      </ul>
+      <span class="nota">Pelos materiais oficiais da Costa e de agências no Brasil. As marcas podem mudar de um navio para outro.</span>
+      </div>
     </details>
   </section>
   </div>
@@ -1052,8 +1075,10 @@
     }
 
     function atualizar() {
-      // Marcas de cada pacote: só com a MSC escolhida (16/12/2026; a Costa não tem cardápio com marca por pacote).
-      document.getElementById("sec-marcas").hidden = cia !== "msc";
+      // Marcas de cada pacote: o bloco da companhia escolhida (MSC e Costa, 16/12/2026); sem companhia, nada.
+      document.getElementById("sec-marcas").hidden = cia !== "msc" && cia !== "costa";
+      document.getElementById("marcas-msc").hidden = cia !== "msc";
+      document.getElementById("marcas-costa").hidden = cia !== "costa";
       if (!cia) return;
       mostrarFoco(); // adultos, "bebem parecido" e o álcool de cada um mudam se a pergunta aparece
       var rs = cias.map(function (ciaId) {
