@@ -307,7 +307,8 @@
   // fazer... só clicar"; escolheu parcelar, desconto à vista e "tudo incluso", que puxa o seguro).
   // 3 perguntas (Leonardo, 21/11/2026: "se der só três perguntas, pode tirar dois"; saiu "Esse preço ainda está valendo?").
   var PERGUNTAS_SAIDA = ["Em quantas vezes dá para parcelar?",
-    "Esse valor já é com tudo incluso? Não tem nenhuma taxa a mais?", "Tem desconto pagando à vista?"];
+    "Esse valor já é com tudo incluso? Não tem nenhuma taxa a mais?"];
+  // 16/12/2026, Leonardo: "retire o desconto a vista". ANTES: 3ª pergunta "Tem desconto pagando à vista?".
   // Formato das cotações do Leonardo (Leonardo, 21/11/2026: "deixar no padrão das minhas cotações... com a pergunta
   // destacada no fim em negrito"; modelo da habilidade cotacao-krooze-360cruzeiros). ANTES: uma linha "Navio:", "Datas:"...
   // Sem a linha "12x": quem parcela e em quantas vezes é o Leonardo quem diz (é uma das perguntas).
