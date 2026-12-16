@@ -311,9 +311,11 @@
   // em cada companhia (nivelPor) e, com uma companhia só, o nome dela (marcas).
   function itensDoFoco(cias, foco) {
     return ITENS.filter(function (it) {
-      if (!it.alcool || foco !== "economia" && foco !== "qualidade") return true;
-      var alvo = foco === "qualidade" ? "premium" : "basico";
-      return cias.some(function (c) { return CIAS[c].itens[it.id].nivel === alvo; });
+      // "qualidade" mostra TODOS os itens com álcool: o premium cobre também chope, drink clássico e vinho da casa
+      // (Leonardo, 16/12/2026: "Chope, caipirinha e vinho da casa... teria que deixar para a pessoa informar se vai beber
+      // isso"). ANTES: só os itens do premium, com o aviso "Chope, caipirinha e vinho da casa também estão inclusos".
+      if (!it.alcool || foco !== "economia") return true;
+      return cias.some(function (c) { return CIAS[c].itens[it.id].nivel === "basico"; });
     }).map(function (it) {
       var por = {};
       if (it.alcool) cias.forEach(function (c) { por[c] = CIAS[c].itens[it.id].nivel; });

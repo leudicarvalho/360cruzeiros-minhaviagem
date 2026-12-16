@@ -403,7 +403,7 @@
 </main>
 
 <script src="../mv.js?v=20261122a"></script>
-<script src="calc.js?v=20261216a"></script>
+<script src="calc.js?v=20261216b"></script>
 <script>
 (function () {
   "use strict";
@@ -584,10 +584,12 @@
       if (!p.alcool) return;
       var com = itens.filter(function (it) { return it.alcool; });
       if (!cia) return;
-      if (estado.foco === "economia" || estado.foco === "qualidade") {
-        caixa.appendChild(el("div", { "class": "grupo", texto: "Com álcool · " + (estado.foco === "economia" ? "pacote " + nomesNivel("basico") : "pacote " + nomesNivel("premium")) }));
+      // Premium (16/12/2026): todos os itens com álcool, nos mesmos blocos do "todos" (inclusos no básico e no premium /
+      // só no premium), para a pessoa dizer também quanto chope, caipirinha e vinho da casa vai beber. ANTES: só os itens
+      // do premium, com o aviso "Chope, caipirinha e vinho da casa também estão inclusos".
+      if (estado.foco === "economia") {
+        caixa.appendChild(el("div", { "class": "grupo", texto: "Com álcool · pacote " + nomesNivel("basico") }));
         com.forEach(function (it) { caixa.appendChild(linhaItem(it, p)); });
-        if (estado.foco === "qualidade") caixa.appendChild(el("p", { "class": "aviso-foco", texto: "Chope, caipirinha e vinho da casa também estão inclusos no " + nomesNivel("premium") + "." }));
         return;
       }
       var titulos = cias.length > 1 ? {
