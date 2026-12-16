@@ -955,6 +955,11 @@
      ia a 636 no computador (teto 634); com 5 (11,5px), 27. ANTES: altura pela fonte. */
   .detalhe .abas button { height: 27px; line-height: 15px; }
   .detalhe .abas.cinco button { flex: 1 1 auto; font-size: 11.5px; padding: 5px 3px; letter-spacing: -.3px; }
+  /* Abas com Yacht Club cabendo inteiras (Leonardo, 16/12/2026: "Não está cabendo direito a descrição ali nos botões no Yacht
+     Club"): largura pelo texto (Suíte estreita, "YC Grand Suíte" larga) e fonte 12px. ANTES: 4 abas de largura igual (1/4 cada)
+     com 13px, e "YC Grand Suíte"/"YC Familiar" saíam cortados. Pior caso medido: Varanda + Suíte + YC Familiar + YC Grand Suíte
+     = 268 px de texto+bordas, cabe na linha de ~300 px do card. */
+  .detalhe .abas.comyc button { flex: 1 1 auto; font-size: 12px; padding: 5px 4px; letter-spacing: -.2px; }
   .detalhe .abas button[data-cab^="yc"]:not(.ativo) { border-color: #c9a24a; color: #8a6a1f; }
   .detalhe .abas button[data-cab^="yc"].ativo { background: #0f2733; border-color: #0f2733; color: #e8c871; }
   .cab.yc small i.ycn { color: #f3dfa6; font-weight: 700; }
@@ -1588,8 +1593,8 @@
     // sempre ficar com aquele pacote premium extra bem ao lado... pode tirar a palavra pacote. Vai ficar só direto o nome
     // mesmo do pacote de bebidas com o seu preço"): "Premium Extra · R$ X/adulto", sem quebrar. ANTES: "pacote Premium Extra
     // · R$ X/adulto", que descia para a linha de baixo. No computador continua "com o pacote X".
-    var nAbas = abasDe(s, a).length;
-    return '<div class="detalhe"><h3>Histórico<span class="so-pc"> do preço do cruzeiro, por pessoa</span> <span class="sem-beb">' + (s.bebidas === 'a bordo' ? 'Bebidas <i class="longo">vendidas somente </i><i class="curto">só </i>a bordo' : comPk ? '<i class="so-pc">com o pacote </i>' + esc(comPk.nome) + '<i class="so-cel"> · ' + reais(comPk.v) + '/adulto</i>' : MV.incluso(s, a, cab) ? esc(MV.incluso(s, a, cab).nome) + ' incluso' : 'sem bebidas') + '</span></h3><div class="pilulas abas' + (nAbas >= 5 ? ' cinco' : '') + '">' + abas + '</div>' + corpo +
+    var nAbas = abasDe(s, a).length, comYc = abasDe(s, a).indexOf('yc') >= 0;
+    return '<div class="detalhe"><h3>Histórico<span class="so-pc"> do preço do cruzeiro, por pessoa</span> <span class="sem-beb">' + (s.bebidas === 'a bordo' ? 'Bebidas <i class="longo">vendidas somente </i><i class="curto">só </i>a bordo' : comPk ? '<i class="so-pc">com o pacote </i>' + esc(comPk.nome) + '<i class="so-cel"> · ' + reais(comPk.v) + '/adulto</i>' : MV.incluso(s, a, cab) ? esc(MV.incluso(s, a, cab).nome) + ' incluso' : 'sem bebidas') + '</span></h3><div class="pilulas abas' + (nAbas >= 5 ? ' cinco' : '') + (comYc ? ' comyc' : '') + '">' + abas + '</div>' + corpo +
       '<div class="termometro" hidden></div><div class="acoes">' + calcDaSaida(s) +
       (temCrianca() ? '' : '<button class="btn" style="margin-top:12px" data-quero="' + esc(s.id) + '" data-qcab="' + cab + '"><i class="so-pc">Quero esta saída</i><i class="so-cel">Quero esta</i></button>') + '</div></div>';
   }
