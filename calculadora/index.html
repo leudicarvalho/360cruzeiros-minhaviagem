@@ -166,6 +166,16 @@
   .aviso-taxa b { color: var(--marca); }
   .res-taxa { font-size: 12.5px; color: var(--suave); margin: -4px 0 10px; }
   .aviso-cabine b { color: #3d2c00; }
+  /* Marcas de cada pacote MSC (Leonardo, 16/12/2026: "faça e depois qualquer coisa eu troco"), fechado até o cliente abrir. */
+  .marcas summary { cursor: pointer; font-weight: 800; font-size: 15px; color: var(--marca); list-style: none; }
+  .marcas summary::-webkit-details-marker { display: none; }
+  .marcas summary::before { content: "▸ "; }
+  .marcas[open] summary::before { content: "▾ "; }
+  .marcas h3 { font-size: 15px; font-weight: 800; margin: 14px 0 4px; }
+  .marcas p, .marcas li { font-size: 14px; line-height: 1.45; }
+  .marcas ul { list-style: none; margin: 4px 0 0; }
+  .marcas li { margin: 3px 0; }
+  .marcas .nota { display: block; margin-top: 12px; font-size: 12.5px; }
   .foco-nota { font-size: 13px; color: var(--suave); margin: -4px 0 10px; }
   .colunas { display: grid; gap: 14px; }
   /* Celular (Leonardo, 21/11/2026: "no celular tá muito ruim, principalmente a seção do drink premium ou destilado. Fica
@@ -342,6 +352,26 @@
 
   <section id="sec-final" class="oculto">
     <div id="final"></div>
+  </section>
+
+  <!-- Marcas de cada pacote, só na MSC (16/12/2026): cardápio oficial dos bares MSC Brasil 25/26 (docs/bebidas/PRECOS-AVULSOS.md). -->
+  <section id="sec-marcas" hidden>
+    <details class="marcas">
+      <summary>Ver as marcas de cada pacote</summary>
+      <h3>Easy</h3>
+      <p>Chope Stella Artois, Amstel em lata, vinho e espumante da casa, coquetéis clássicos (caipirinha, mojito, piña colada, daiquiri, margarita e cosmopolitan), refrigerante, suco e água.</p>
+      <h3>Premium Extra</h3>
+      <p>Tudo do Easy e mais:</p>
+      <ul>
+        <li>🍺 Cervejas long neck: Brahma, Heineken, Budweiser, Stella Artois e Corona, além das cervejas artesanais</li>
+        <li>🥃 Whisky: Johnnie Walker Red e Black, Chivas 12, Jack Daniel's, Jameson, Glenlivet e Woodford Reserve</li>
+        <li>🍸 Vodka: Absolut, Grey Goose e Belvedere</li>
+        <li>🌿 Gin: Beefeater, Bombay Sapphire, Hendrick's, Gin Mare e Malfy</li>
+        <li>🍹 Rum, tequila e outros: Bacardí, Mount Gay, Brugal 1888, tequila Espolòn e Patrón, conhaque Rémy Martin e Hennessy, cachaça Sagatiba, Aperol, Campari e Martini</li>
+        <li>🍹 Drinks: Negroni, Aperol Spritz, Long Island, Coco Loco, Mai-Tai e Martini de Hendrick's ou Grey Goose</li>
+      </ul>
+      <span class="nota">Pelo cardápio oficial dos bares da MSC no Brasil. As marcas podem mudar de um navio para outro.</span>
+    </details>
   </section>
   </div>
   </div>
@@ -1022,6 +1052,8 @@
     }
 
     function atualizar() {
+      // Marcas de cada pacote: só com a MSC escolhida (16/12/2026; a Costa não tem cardápio com marca por pacote).
+      document.getElementById("sec-marcas").hidden = cia !== "msc";
       if (!cia) return;
       mostrarFoco(); // adultos, "bebem parecido" e o álcool de cada um mudam se a pergunta aparece
       var rs = cias.map(function (ciaId) {
