@@ -591,13 +591,23 @@
      cards. Não pode acontecer isso"): o bloco da troca fica com a altura exata que tinha antes (style height, alturaCabs) e o
      conteúdo foi apertado para caber no menor bloco (uma cabine, 80,7 px). ANTES: crescia 3 a 10 px (e encolhia com 2 linhas de cabines). */
   .cabs.troca { box-sizing: border-box; align-content: stretch; }
-  .cabs.troca .cab.cab { min-height: 0; padding: 4px 8px; display: flex; flex-direction: column; justify-content: center; }
+  /* .card na frente para vencer o ".cabs:not(.uma) .cab.cab { min-height: 69px }" mais abaixo (Leonardo, 16/12/2026: "fica escondida a
+     descrição taxas inclusas"): com o corte para 600 px o bloco ficou com 70,8 px e a célula de 69 px vazava 10 px sobre a linha
+     cinza. ANTES: ".cabs.troca .cab.cab", que perdia para o 69 px. */
+  .card .cabs.troca .cab.cab { min-height: 0; padding: 4px 8px; display: flex; flex-direction: column; justify-content: center; }
   .cabs.troca .cab small { font-size: 11px; line-height: 12px; }
   .cabs.troca .cab .cab-v b { line-height: 17px; }
   .cabs.troca .cab .cab-v span { line-height: 14px; }
   .cabs.troca .troca-painel { padding: 4px 6px; gap: 3px; }
   .cabs.troca .troca-bts { gap: 3px; }
   .cabs.troca .troca-bt { padding: 3px 6px; }
+  /* Celular: "Visualizando <cabine>" quebra em 2 linhas e o Total vazava 2 px sobre a linha cinza (16/12/2026); entrelinhas mais justas. */
+  @media (max-width: 699px) {
+    .card .cabs.troca .cab.cab { padding: 2px 8px; }
+    .card .cabs.troca .cab.cab small { line-height: 11px; }
+    .card .cabs.troca .cab.cab .cab-v b { line-height: 16px; }
+    .card .cabs.troca .cab.cab .cab-v span { line-height: 13px; }
+  }
   .troca-painel { background: var(--ouro-claro); border: 1px solid #f0cf8a; border-radius: 12px; padding: 5px 6px; display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; }
   .troca-bts { display: flex; flex-direction: column; gap: 4px; }
   .troca-bt { flex: 1 1 auto; border-radius: 8px; padding: 5px 8px; font: 700 13px var(--fonte); line-height: 1.2; cursor: pointer; white-space: nowrap; border: 1.5px solid var(--marca); }
