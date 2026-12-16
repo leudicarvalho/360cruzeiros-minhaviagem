@@ -353,7 +353,9 @@
     border-radius: 999px; padding: 0 11px; line-height: 20px; font: 800 12px var(--fonte); white-space: nowrap; color: #fff; box-shadow: 0 2px 6px rgba(16,37,46,.2); }
   .vend i { display: inline-block; width: 34px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.35); overflow: hidden; }
   .vend i b { display: block; height: 100%; background: #fff; }
-  .vend.am { background: #d9822b; }
+  /* Laranja mais escuro (Leonardo, 16/12/2026: "Sim, pode escurecer o selo vendido"): letra branca com contraste 4,6.
+     ANTES: #d9822b, contraste 2,9 (difícil de ler). */
+  .vend.am { background: #b45f15; }
   .vend.vm { background: #c62828; animation: vpulsa 1.6s ease-in-out infinite; }
   @keyframes vpulsa { 0%, 100% { box-shadow: 0 0 0 0 rgba(198,40,40,.55); } 50% { box-shadow: 0 0 0 6px rgba(198,40,40,0); } }
   @media (prefers-reduced-motion: reduce) { .vend.vm { animation: none; } }
