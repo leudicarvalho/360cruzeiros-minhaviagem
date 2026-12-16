@@ -359,6 +359,8 @@
   // Webhook 54 "pacote calculado (calculadora)", fluxo 1425 do Entur (docs/ideias/minha-viagem-4.md, seção 2).
   // Fluxo em rascunho = o Entur recusa e a calculadora cai no botão do WhatsApp (21/11/2026).
   var WEBHOOK_PACOTE = 'https://mkt.enturos.com/api/automations/hooks/FNaWyWa2zK4-BbagQIRvzapo';
+  // Guarda-pesquisas (Cloudflare): recebe a escolha com o código do número (n) do link da Fila (16/12/2026).
+  var GUARDA_USAR = 'https://mv-pesquisas.360cruzeiros.workers.dev/usar';
   function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function ler(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function linkWhats(texto) { return 'https://wa.me/' + WHATS + '?text=' + encodeURIComponent(texto); }
@@ -964,10 +966,12 @@
     }
     // POST com tempo limite (8 s) e 1 nova tentativa.
     function postar(corpo) {
+      // Com o código do número (n): vai ao guarda-pesquisas, que troca o código pelo WhatsApp e repassa ao webhook 54.
+      var destino = corpo.n ? GUARDA_USAR : WEBHOOK_PACOTE;
       function uma() {
         var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
         var t = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
-        return fetch(WEBHOOK_PACOTE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo), signal: ctl ? ctl.signal : undefined })
+        return fetch(destino, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo), signal: ctl ? ctl.signal : undefined })
           .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error(r.status); });
       }
       return uma().catch(function () { return uma(); });
@@ -979,11 +983,12 @@
       p.b = C.NIVEL_PARA_B[nivel];
       return p;
     }
-    function enviar(nivel, ciaId, w, hp) {
+    function enviar(nivel, ciaId, w, hp, n) {
       var final = document.getElementById("final");
       var pesquisa = pesquisaDoEnvio(nivel), id = link.codigo || "site";
       var corpo = pesquisa ? MV.montarEnvio(pesquisa, id, w, hp) : { telefone: "+" + w, id: id, b: C.NIVEL_PARA_B[nivel], hp: hp || "" };
       corpo.r = resumoEscolha(nivel, ciaId);
+      if (n) { delete corpo.telefone; corpo.n = n; }  // o número fica só no guarda-pesquisas
       var aguarde = el("p", { "class": "dica", texto: "Guardando sua escolha..." });
       final.appendChild(aguarde);
       postar(corpo).then(function () {
@@ -1010,6 +1015,8 @@
     }
     function usar(nivel, ciaId) {
       var w = wLink || MV.conferirWhats(ler("mv_whats") || "").num;
+      // Link da Fila com o código do número (n): manda pelo guarda-pesquisas, sem pedir o WhatsApp (16/12/2026).
+      if (!w && link.n) { enviar(nivel, ciaId, "", "", link.n); return; }
       if (!w) { pedirWhats(nivel, ciaId); return; }
       enviar(nivel, ciaId, w, "");
     }

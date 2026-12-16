@@ -594,6 +594,10 @@
       whats: /^\{\{.*\}\}$/.test(String(p.w || "")) ? "" : String(p.w || "").replace(/\D/g, "").slice(0, 15),
       // Pesquisa da tela quando veio de uma saída do site (MV.linkCalc, 5º argumento): "?t=...". Vazio = abriu por fora.
       pesquisa: /^t=/.test(String(p.pesq || "")) ? "?" + String(p.pesq).slice(0, 400) : "",
+      // Código do número (n, 6 letras e números) no link que a Fila manda (Leonardo, 16/12/2026, opção "c": "sem o
+      // número aparecer"). O guarda-pesquisas troca o código pelo WhatsApp e repassa a escolha ao Entur; a calculadora
+      // não pede o número. ANTES (desde 15/12, "Telefone sai"): sem w, pedia o WhatsApp numa janela.
+      n: /^[A-Za-z0-9]{6}$/.test(String(p.n || "")) ? String(p.n) : "",
     };
   }
 
