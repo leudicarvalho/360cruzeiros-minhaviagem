@@ -346,11 +346,11 @@
   </div>
   </div>
 
-  <p class="rodape">Valores aproximados: preços avulsos com o dólar a R$ 5,20 (setembro/2026); a bordo, dependem da cotação do dólar no dia. Os preços avulsos já incluem a taxa de serviço de 15%. Todos da mesma cabine precisam ter o mesmo pacote (com pacote alcoólico, menores de 18 ficam com o sem álcool).</p>
+  <p class="rodape">Valores aproximados: preços avulsos com o dólar a <span id="rodape-dolar">R$ 5,20</span>; a bordo, dependem da cotação do dólar no dia. Os preços avulsos já incluem a taxa de serviço de 15%. Todos da mesma cabine precisam ter o mesmo pacote (com pacote alcoólico, menores de 18 ficam com o sem álcool).</p>
 </main>
 
 <script src="../mv.js?v=20261122a"></script>
-<script src="calc.js?v=20261122f"></script>
+<script src="calc.js?v=20261216a"></script>
 <script>
 (function () {
   "use strict";
@@ -419,6 +419,7 @@
       var sd = document.getElementById("selo-dolar");
       sd.innerHTML = "";
       sd.appendChild(document.createTextNode("Dólar base da calculadora:"));
+      var rd = document.getElementById("rodape-dolar"); if (rd) rd.textContent = dolar();
       sd.appendChild(el("b", { texto: dolar() }));
       // Sem a data do dólar (Leonardo, 22/11/2026: "nem coloque a data, só deixa o dólar"). ANTES: "(setembro/2026) · ...".
       sd.appendChild(document.createTextNode("· preços já com a taxa de 15%"));
@@ -1104,8 +1105,15 @@
   }
 
   // Pacotes do dia: o mesmo arquivo da página. Sem a saída no link (ou sem o arquivo), a conta usa o preço médio por dia.
-  if (link.saida) fetch('../dados/precos.json').then(function (r) { return r.json(); }).then(iniciar).catch(function () { iniciar(null); });
-  else iniciar(null);
+  // Dólar do dia (Leonardo, 16/12/2026): dados/dolar.json, gravado pela atualização de preços; sem o arquivo, fica o base
+  // (R$ 5,20). Vem antes de tudo, porque muda os preços avulsos da tela.
+  function comPrecos() {
+    if (link.saida) fetch('../dados/precos.json').then(function (r) { return r.json(); }).then(iniciar).catch(function () { iniciar(null); });
+    else iniciar(null);
+  }
+  fetch('../dados/dolar.json', { cache: "no-store" }).then(function (r) { return r.json(); })
+    .then(function (d) { if (d && d.valor) C.aplicarCambio(d.valor, d.dia); })
+    .catch(function () {}).then(comPrecos);
 })();
 </script>
 </body>

@@ -59,7 +59,13 @@
   // Dólar dos preços avulsos (habilidade precos-bebidas-msc-costa-2026: "US$ x 1,15 x câmbio", câmbio de referência
   // R$ 5,20, setembro/2026). Mudou o câmbio na habilidade, mude aqui e os preços avulsos (22/11/2026, Leonardo: "temos
   // que ter quanto o dólar foi baseado. Isso é bem importante").
-  var CAMBIO = { valor: 5.20, quando: "setembro/2026" };
+  // DÓLAR DO DIA (Leonardo, 16/12/2026: "Cada vez que fizer a atualização dos preços do site, pode ver qual é a cotação do
+  // dólar do dia e atualizar os preços conforme isso"): a atualização de preços (rotina termometro-precos) grava
+  // dados/dolar.json e a página chama aplicarCambio. Os preços avulsos abaixo continuam escritos no dólar BASE (R$ 5,20) e
+  // a conta é preço base x dólar do dia / 5,20, arredondado ao real (preço com centavos fica com centavos).
+  // ANTES: dólar fixo em R$ 5,20 (setembro/2026) até alguém mudar à mão.
+  var CAMBIO_BASE = 5.20;
+  var CAMBIO = { valor: CAMBIO_BASE, quando: "setembro/2026" };
 
   // CRIANÇAS (Leonardo, 22/11/2026: "Pode fazer"; preços da conversa da pesquisa geral, teste na API do Visual Tour em
   // 22/11/2026, docs/monitoramento/PARA-PLANO-AUDITORIA.md "Resposta: crianças nos pacotes de bebida"): de 2 a 17 anos
@@ -260,9 +266,38 @@
     marcas.forEach(function (m) { t += precoMarca(m); });
     return Math.round(t / marcas.length);
   }
-  Object.keys(CIAS).forEach(function (c) {
-    Object.keys(CIAS[c].itens).forEach(function (id) { CIAS[c].avulso[id] = mediaMarcas(CIAS[c].itens[id].marcas); });
-  });
+  // Preços avulsos com o dólar do dia. FIXO (não muda com o dólar): os preços amarrados a um pacote em reais do Visual
+  // Tour, para o avulso nunca sair mais barato que o pacote (Costa: chope = Pacote de Cerveja, água = Pacote de Água; regra
+  // do Leonardo de 23/11/2026). Guarda o preço base na 1ª vez (m.base), então pode ser chamada de novo sem acumular.
+  var FIXO = { costa: { cerveja: true, agua: true } };
+  function comDolar(base, fator) {
+    if (fator === 1) return base;
+    return Math.round(base) === base ? Math.round(base * fator) : centavos(base * fator);
+  }
+  function aplicarCambio(valor, quando) {
+    var v = Number(valor);
+    if (!(isFinite(v) && v > 3 && v < 15)) v = CAMBIO_BASE; // valor estranho = fica o base
+    CAMBIO.valor = v;
+    CAMBIO.quando = v === CAMBIO_BASE && !quando ? "setembro/2026" : String(quando || "");
+    var fator = v / CAMBIO_BASE;
+    Object.keys(CIAS).forEach(function (c) {
+      var fixo = FIXO[c] || {}, cia = CIAS[c];
+      if (!cia.avulsoBase) cia.avulsoBase = Object.assign({}, cia.avulso);
+      Object.keys(cia.avulsoBase).forEach(function (k) {
+        if (!cia.itens[k]) cia.avulso[k] = fixo[k] ? cia.avulsoBase[k] : comDolar(cia.avulsoBase[k], fator);
+      });
+      Object.keys(cia.itens).forEach(function (id) {
+        cia.itens[id].marcas.forEach(function (m) {
+          if (m.base === undefined) { m.base = m.v; if (isFinite(m.de)) m.deBase = m.de; }
+          m.v = fixo[id] ? m.base : comDolar(m.base, fator);
+          if (isFinite(m.deBase)) m.de = fixo[id] ? m.deBase : comDolar(m.deBase, fator);
+        });
+        cia.avulso[id] = mediaMarcas(cia.itens[id].marcas);
+      });
+    });
+    return CAMBIO;
+  }
+  aplicarCambio(CAMBIO_BASE);
 
   var NIVEIS = ["sem_pacote", "sem_alcool", "basico", "premium"];
   var FAIXA = 0.35; // regra dos 35% (venda consultiva)
@@ -562,7 +597,7 @@
     };
   }
 
-  var api = { GOSTOS: GOSTOS, SEQ_GOSTO: SEQ_GOSTO, SEQ: SEQ, montarDia: montarDia, precoChave: precoChave, chaveMarca: chaveMarca, comMarcas: comMarcas, mudarMarca: mudarMarca, CAMBIO: CAMBIO, CRIANCA: CRIANCA, diaMinimoCrianca: diaMinimoCrianca, ITENS: ITENS, FOCOS: FOCOS, itensDoFoco: itensDoFoco, blocoDoItem: blocoDoItem, niveisDoFoco: niveisDoFoco,
+  var api = { GOSTOS: GOSTOS, SEQ_GOSTO: SEQ_GOSTO, SEQ: SEQ, montarDia: montarDia, precoChave: precoChave, chaveMarca: chaveMarca, comMarcas: comMarcas, mudarMarca: mudarMarca, CAMBIO: CAMBIO, CAMBIO_BASE: CAMBIO_BASE, aplicarCambio: aplicarCambio, CRIANCA: CRIANCA, diaMinimoCrianca: diaMinimoCrianca, ITENS: ITENS, FOCOS: FOCOS, itensDoFoco: itensDoFoco, blocoDoItem: blocoDoItem, niveisDoFoco: niveisDoFoco,
     soDoFoco: soDoFoco, precoMarca: precoMarca, mediaMarcas: mediaMarcas, focoDaPesquisa: focoDaPesquisa, noitesDaPesquisa: noitesDaPesquisa, diaMinimo: diaMinimo, CIAS: CIAS, NIVEIS: NIVEIS, FAIXA: FAIXA, PERTO: PERTO,
     avulsoDia: avulsoDia, precoPacote: precoPacote, calcular: calcular, decidir: decidir, pacoteDividir: pacoteDividir,
     nivelDasDuas: nivelDasDuas, NIVEL_PARA_B: NIVEL_PARA_B, montarEnvio: montarEnvio, saidaDoDia: saidaDoDia, lerLink: lerLink };
