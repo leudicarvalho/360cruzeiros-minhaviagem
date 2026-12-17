@@ -502,6 +502,12 @@
   .navio.apertado .etiq i, .etiq.tem.apertado i { padding-left: 5px; letter-spacing: -.4px; text-overflow: clip; }
   .card .c-topo .c-info > .navio.evento.medindo, .card .c-topo .c-info > .navio.evento.apertado { display: block; white-space: nowrap; overflow: hidden; text-overflow: clip; }
   .card .c-topo .c-info > .navio.evento.apertado { letter-spacing: -.4px; }
+  /* iPhone (Safari), achado no print do Leonardo em 17/12/2026: "MSC | Divina..." com espaço sobrando. O Safari arredonda a
+     largura do nome e cortava em "..." mesmo cabendo. AGORA o nome nunca ganha "...": ocupa a largura inteira dele (flex: none),
+     o selo fica numa linha sem line-clamp e ajustarNomes() mede com getBoundingClientRect (fração de pixel). ANTES: o nome
+     encolhia no flex com text-overflow: ellipsis e o .navio tinha -webkit-line-clamp 1. */
+  .card .c-topo .c-info > .navio:not(.evento) { display: block; -webkit-line-clamp: unset; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  .card .c-topo .c-info > .navio .etiq i, .card .c-topo .c-info > .etiq.tem i { flex: none; text-overflow: clip; }
   /* Temático com a mesma altura dos outros no computador (Leonardo, 23/11/2026: "O a definir tá deixando o card um pouquinho
      maior do que os outros. Deixa alinhado"). O bloco do temático tem 3 linhas (etiqueta, evento, noites | volta) e ficava 9 px
      mais alto, descendo as paradas e os preços. ANTES: mesmo espaçamento interno dos outros. */
@@ -1936,6 +1942,11 @@
   // Mede só na largura: o nome fica numa linha (nowrap) e cabe ou não. ANTES (1ª versão de hoje) medir a altura dava falso
   // "não cabe" (Diadema encolhia sem precisar).
   function corta(el) { return el.scrollWidth > el.clientWidth + 0.5; }
+  function passa(dentro, caixa) {
+    var a = dentro.getBoundingClientRect(), b = caixa.getBoundingClientRect(), cs = getComputedStyle(caixa);
+    return a.right > b.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth) + 0.1 ||
+      a.left < b.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth) - 0.1;
+  }
   function ajustarNomes() {
     var selos = document.querySelectorAll('#grade .c-info > .navio, #grade .c-info > .etiq.tem');
     for (var i = 0; i < selos.length; i++) {
@@ -1944,7 +1955,9 @@
       n.classList.remove('apertado'); nome.style.fontSize = ''; n.style.fontSize = '';
       if (evento) n.classList.add('medindo');   // uma linha só, para medir na largura
       // A etiqueta do temático também é medida inteira (o "MSC Divina" passava por baixo da estrela a 320 px).
-      var cortou = function () { return corta(nome) || (!evento && corta(n)); };
+      // Medida em fração de pixel (iPhone, 17/12/2026): o selo não pode passar da caixa do .navio nem o nome do selo.
+      var selo = evento ? null : n.classList.contains('tem') ? n : n.querySelector('.etiq');
+      var cortou = function () { return corta(nome) || (!evento && corta(n)) || (selo && (passa(nome, selo) || (selo !== n && passa(selo, n)))); };
       if (!cortou()) { n.classList.remove('medindo'); continue; }
       n.classList.add('apertado');
       var t = parseFloat(getComputedStyle(nome).fontSize), min = evento ? 9 : 10;
