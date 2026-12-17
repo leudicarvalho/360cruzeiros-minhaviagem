@@ -318,7 +318,7 @@
     var pp = function (n) { return na > 1 ? rs(n) + " total (" + rs(n / na) + "/pessoa)" : rs(n); };
     var b = f.b, pk = pacote(s, b), beb, inc = incluso(s, a, cab);
     if (inc) { beb = "Pacote " + inc.nome + " incluso na tarifa"; pk = null; }   // 22/11/2026: bebida já está no preço
-    else if (s.bebidas === "a bordo") beb = "Bebidas vendidas somente a bordo";
+    else if (s.bebidas === "a bordo") beb = "Bebidas vendidas a bordo";
     else if (b === "sem" || !b) beb = salvaB === "entender" ? "Ainda não decidi o pacote de bebidas" : "Sem pacote de bebidas";
     else beb = pk ? "Pacote " + pk.nome : "Pacote " + NOME_NIVEL[b].replace(/^pacote /, "") + " (preço a confirmar)";
     var l = ["Oi, Leonardo! Quero esta saída que vi na minha página:", "",
@@ -354,7 +354,7 @@
   // EXPERIENCE DO TEMÁTICO (Leonardo, 16/12/2026: "sim"): com pacote de bebidas escolhido, a Varanda do temático vira a
   // Varanda Experience (ocup[N].exp.var, All Inclusive de bebidas no preço, selo "Bebida inclusa"); sem pacote fica a
   // Varanda comum. A Suíte do temático já vem com bebida (inc.sui) nos dados. Devolve uma cópia; s não muda.
-  var EXPERIENCE = { nivel: "premium", nome: "Experience All Inclusive" };
+  var EXPERIENCE = { nivel: "premium", nome: "All Inclusive" };
   function comExperience(s, b) {
     if (!s || s.bebidas !== "a bordo" || (b !== "soft" && b !== "basico" && b !== "premium")) return s;
     var ocup = {}, mudou = false;
