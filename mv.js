@@ -351,6 +351,23 @@
     return o && o.inc && o.inc[cab] ? o.inc[cab] : null;
   }
 
+  // EXPERIENCE DO TEMÁTICO (Leonardo, 16/12/2026: "sim"): com pacote de bebidas escolhido, a Varanda do temático vira a
+  // Varanda Experience (ocup[N].exp.var, All Inclusive de bebidas no preço, selo "Bebida inclusa"); sem pacote fica a
+  // Varanda comum. A Suíte do temático já vem com bebida (inc.sui) nos dados. Devolve uma cópia; s não muda.
+  var EXPERIENCE = { nivel: "premium", nome: "Experience All Inclusive" };
+  function comExperience(s, b) {
+    if (!s || s.bebidas !== "a bordo" || (b !== "soft" && b !== "basico" && b !== "premium")) return s;
+    var ocup = {}, mudou = false;
+    Object.keys(s.ocup || {}).forEach(function (a) {
+      var o = s.ocup[a];
+      if (!o.exp || typeof o.exp.var !== "number") { ocup[a] = o; return; }
+      mudou = true;
+      ocup[a] = Object.assign({}, o, { cab: Object.assign({}, o.cab, { var: o.exp.var }),
+        inc: Object.assign({}, o.inc, { var: EXPERIENCE }), ycn: Object.assign({}, o.ycn, { var: "Experience" }), comExp: true });
+    });
+    return mudou ? Object.assign({}, s, { ocup: ocup }) : s;
+  }
+
   function pacote(s, b) {
     if (b !== "soft" && b !== "basico" && b !== "premium") return { v: 0, nome: "" };
     // Temático (Leonardo, 21/11/2026: "Bebidas do cruzeiro temático, elas são vendidas somente a bordo"): sem pacote para
@@ -435,6 +452,7 @@
   // semPreco: cabem nos filtros mas sem preço de hoje para esses adultos }.
   // Esgotadas à parte (Leonardo, 21/11/2026, "Mostrar como Esgotada"). ANTES: iam para "sem o preço de hoje".
   function filtrar(saidas, f, hoje) {
+    saidas = saidas.map(function (s) { return comExperience(s, f.b); });   // Varanda Experience do temático (16/12/2026)
     var base = saidas.filter(function (s) {
       return s.embarque > hoje && doTipo(s, f.t) && noPeriodo(s, f) && (!f.navio || s.navio === f.navio) &&
         (!f.cia || f.cia === "todas" || s.cia === f.cia) &&   // companhia (Leonardo, 21/11/2026): MSC, Costa ou todas
@@ -595,7 +613,9 @@
   function linhaDoTempo(hist, id, a, cab, b) {
     var h = hist && hist.saidas && hist.saidas[id] && hist.saidas[id][String(a)];
     if (!h || !h[cab]) return [];
-    var pk = (cab !== "yc" && cab !== "yc2" && (b === "soft" || b === "basico" || b === "premium")) ? (h["pk_" + b] || []) : null;   // Yacht Club: bebida já no preço (14/12/2026)
+    // Varanda Experience do temático com pacote escolhido (16/12/2026): a série dela ("vex", marca 2), não a da Varanda comum.
+    if (cab === "var" && h.vex && (b === "soft" || b === "basico" || b === "premium")) cab = "vex";
+    var pk =(cab !== "yc" && cab !== "yc2" && (b === "soft" || b === "basico" || b === "premium")) ? (h["pk_" + b] || []) : null;   // Yacht Club: bebida já no preço (14/12/2026)
     var out = [];
     h[cab].forEach(function (p) {
       var dia = hist.dias[p[0]], v = p[1], extra = 0;
@@ -823,7 +843,7 @@
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL,
     lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
-    incluso: incluso,
+    incluso: incluso, comExperience: comExperience,
     filtrar: filtrar, esgotadaNa: esgotadaNa, outraComPreco: outraComPreco, maisProximas: maisProximas, pesquisaDe: pesquisaDe, mesmaPesquisa: mesmaPesquisa, montarEnvio: montarEnvio,
     linkPesquisa: linkPesquisa, resumo: resumo, resumoBarra: resumoBarra, conferirWhats: conferirWhats, linhaDoTempo: linhaDoTempo };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

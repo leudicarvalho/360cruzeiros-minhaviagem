@@ -530,6 +530,9 @@
   .cab.menor { border-color: var(--verde); background: #eefaf2; }
   /* Selo da cabine que só vende com bebida (Leonardo, 22/11/2026: "Com selo bebida inclusa"; ex.: Suíte MSC com Premium Extra) */
   .cab .cab-inc { display: block; font-style: normal; font-size: 11.5px; font-weight: 700; color: #1f6f43; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Na borda de cima, à direita, sem linha a mais (17/12/2026, Experience dos temáticos: o selo numa linha a mais levava o card
+     de 596 para 615 px, teto 600). ANTES: linha própria embaixo do Total. A cabine "Melhor preço" (selo à esquerda) continua assim. */
+  .cabs .cab:not(.menor) > .cab-inc { position: absolute; top: -9px; right: 8px; margin: 0; padding: 0 6px; font-size: 11px; line-height: 16px; background: #e6f4ea; border: 1px solid #bfe3cb; border-radius: 8px; max-width: calc(100% - 16px); }
   .cab.menor::before { content: 'Melhor preço'; position: absolute; top: -10px; left: 8px; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
     padding: 2px 7px; border-radius: 999px; background: var(--verde-btn); color: #fff; }
 
@@ -1149,7 +1152,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261216a"></script>  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="mv.js?v=20261217a"></script>  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -1607,7 +1610,7 @@
     // mesmo do pacote de bebidas com o seu preço"): "Premium Extra · R$ X/adulto", sem quebrar. ANTES: "pacote Premium Extra
     // · R$ X/adulto", que descia para a linha de baixo. No computador continua "com o pacote X".
     var nAbas = abasDe(s, a).length, comYc = abasDe(s, a).indexOf('yc') >= 0;
-    return '<div class="detalhe"><h3>Histórico<span class="so-pc"> do preço do cruzeiro, por pessoa</span> <span class="sem-beb">' + (s.bebidas === 'a bordo' ? 'Bebidas <i class="longo">vendidas somente </i><i class="curto">só </i>a bordo' : comPk ? '<i class="so-pc">com o pacote </i>' + esc(comPk.nome) + '<i class="so-cel"> · ' + reais(comPk.v) + '/adulto</i>' : MV.incluso(s, a, cab) ? esc(MV.incluso(s, a, cab).nome) + ' incluso' : 'sem bebidas') + '</span></h3><div class="pilulas abas' + (nAbas >= 5 ? ' cinco' : '') + (comYc ? ' comyc' : '') + '">' + abas + '</div>' + corpo +
+    return '<div class="detalhe"><h3>Histórico<span class="so-pc"> do preço do cruzeiro, por pessoa</span> <span class="sem-beb">' + (s.bebidas === 'a bordo' && !MV.incluso(s, a, cab) ? 'Bebidas <i class="longo">vendidas somente </i><i class="curto">só </i>a bordo' : comPk ? '<i class="so-pc">com o pacote </i>' + esc(comPk.nome) + '<i class="so-cel"> · ' + reais(comPk.v) + '/adulto</i>' : MV.incluso(s, a, cab) ? esc(MV.incluso(s, a, cab).nome) + ' incluso' : 'sem bebidas') + '</span></h3><div class="pilulas abas' + (nAbas >= 5 ? ' cinco' : '') + (comYc ? ' comyc' : '') + '">' + abas + '</div>' + corpo +
       '<div class="termometro" hidden></div><div class="acoes">' + calcDaSaida(s) +
       (temCrianca() ? '' : '<button class="btn" style="margin-top:12px" data-quero="' + esc(s.id) + '" data-qcab="' + cab + '"><i class="so-pc">Quero esta saída</i><i class="so-cel">Quero esta</i></button>') + '</div></div>';
   }
@@ -2090,7 +2093,7 @@
   };
   $('j-whats').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('j-salvar').onclick(); });
   function abrirPerguntas(id, cab) {
-    var s = dados.saidas.filter(function (x) { return x.id === id; })[0]; if (!s) return;
+    var s = MV.comExperience(dados.saidas.filter(function (x) { return x.id === id; })[0], f.b); if (!s) return;   // Varanda Experience (16/12/2026)
     $('q-lista').innerHTML = MV.PERGUNTAS_SAIDA.map(function (q) {
       return '<a class="btn contorno" href="' + esc(linkWhats(MV.msgSaida(s, f, cab, salva.b, q))) + '" target="_blank" rel="noopener">' + esc(q) + '</a>';
     }).join('');
