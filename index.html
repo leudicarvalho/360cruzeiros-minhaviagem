@@ -1039,6 +1039,15 @@
     .card > .detalhe { padding-bottom: 6px; }
     .card .acoes .btn { padding-top: 7px; padding-bottom: 7px; }
     .card .detalhe > .alerta-preco { margin-top: 4px; }
+    /* 2ª rodada (Leonardo, 17/12/2026: "Não ficou ok ainda... quero que fique menor para que caiba nesse meu notebook"):
+       barra da pesquisa numa linha só, topo do card mais justo, gráfico mais baixo e "Hoje" 2 px mais perto. */
+    .filtros:not(.aberto) .mudar .m-txt span#m-resumo { flex-direction: row; align-items: baseline; gap: 8px; }
+    .filtros:not(.aberto) .mudar .m-resto { flex: 1 1 auto; min-width: 0; }
+    .filtros:not(.aberto) .mudar .m-bt { padding-top: 5px; padding-bottom: 5px; }
+    .card .c-topo .c-info { min-height: 0; }
+    .card .c-topo .c-info .periodo { margin-top: 3px; padding-top: 3px; }
+    .card .dia-bloco b { font-size: 24px; margin: 2px 0 1px; }
+    .card .faixa { margin-top: 24px; }
   }
 </style>
 </head>
@@ -1828,8 +1837,8 @@
     // Sem o selo de menor/maior preço, as barras ganham o lugar dele (Leonardo, 21/11/2026: "quando não tem menor preço do
     // histórico ou maior preço do histórico, as barras do gráfico podem ficar um pouco maiores"): +40 na altura (~34 px na
     // tela, o tamanho do selo), e o card fica da mesma altura dos outros. ANTES: um selo invisível guardava o lugar.
-    if (TELA_BAIXA()) H -= 8;   // notebook de tela baixa (17/12/2026): ver "TELA BAIXA DE NOTEBOOK" no CSS; ANTES 56 em todo computador
-    if (!semLegenda) H += TELA_BAIXA() ? 26 : 32;   // 16/12/2026, teto de 600 px: gráfico 56 + 32 (ANTES 72 + 40)
+    if (TELA_BAIXA()) H -= 12;   // notebook de tela baixa (17/12/2026): ver "TELA BAIXA DE NOTEBOOK" no CSS; ANTES 56 em todo computador
+    if (!semLegenda) H += TELA_BAIXA() ? 22 : 32;   // 16/12/2026, teto de 600 px: gráfico 56 + 32 (ANTES 72 + 40)
     // Hoje esgotada não tem a faixa colorida em cima: as barras ganham o lugar dela, para o card ter a mesma altura dos outros
     // (Leonardo, 23/11/2026: "Quebrou o layout quando está esgotada hoje"). ANTES: card mais baixo (ou mais alto, com 3 linhas).
     if (fx.pos === null) H += 37;
