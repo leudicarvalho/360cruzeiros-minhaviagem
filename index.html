@@ -1430,7 +1430,8 @@
     $('legenda-pacote').textContent = e.b === 'sem' ? '' : 'Básico = Easy na MSC e My Drinks na Costa. Premium = Premium Extra na MSC e My Drinks Plus na Costa. Sem álcool = Não Alcoólico na MSC e My Soft Drinks na Costa.';
     var calc = MV.conviteCalc(salva.b, f.b);
     if (calc) {
-      $('calc-txt').innerHTML = '<b>' + esc(calc.titulo) + '</b> Abra uma saída e toque em “' + esc(calc.botao) + '”: em 1 minuto você vê qual vale mais a pena.';
+      // Botão "Bebidas" (Leonardo, 17/12/2026: "Agora o botão é só bebidas"). ANTES: citava calc.botao ("Descobrir o pacote de bebidas ideal").
+      $('calc-txt').innerHTML = '<b>' + esc(calc.titulo) + '</b> Abra uma saída e toque em “Bebidas”: em 1 minuto você vê qual vale mais a pena.';
     }
     montarIdades();
   }
