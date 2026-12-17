@@ -214,6 +214,7 @@
   .pacotes { display: grid; gap: 14px; margin: 0 0 12px; }
   .pac { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 1.5px solid var(--linha); border-radius: 14px; padding: 14px 16px; background: #fff; }
   .pac-nome { font-size: 16px; font-weight: 800; color: var(--texto); }
+  .pac-nome small, .marcas h3 small { font-size: 12px; font-weight: 500; color: var(--suave); }
   .pac-valor { font-size: 22px; font-weight: 900; color: var(--marca); white-space: nowrap; letter-spacing: -.01em; }
   .melhor { border: 2px solid var(--verde); background: #effaf3; box-shadow: 0 6px 18px rgba(31,168,85,.15); }
   .melhor .pac-valor, .melhor .res-valor { color: var(--verde-escuro); }
@@ -361,10 +362,10 @@
     <details class="marcas">
       <summary>Ver as marcas de cada pacote</summary>
       <div id="marcas-msc">
-      <h3>Easy</h3>
+      <h3>Com álcool <small>(Easy)</small></h3>
       <p>Chope Stella Artois, Amstel em lata, vinho e espumante da casa, coquetéis clássicos (caipirinha, mojito, piña colada, daiquiri, margarita e cosmopolitan), refrigerante, suco e água.</p>
-      <h3>Premium Extra</h3>
-      <p>Tudo do Easy e mais:</p>
+      <h3>Álcool premium <small>(Premium Extra)</small></h3>
+      <p>Tudo do pacote com álcool e mais:</p>
       <ul>
         <li>🍺 Cervejas long neck: Brahma, Heineken, Budweiser, Stella Artois e Corona, além das cervejas artesanais</li>
         <li>🥃 Whisky: Johnnie Walker Red e Black, Chivas 12, Jack Daniel's, Jameson, Glenlivet e Woodford Reserve</li>
@@ -376,7 +377,7 @@
       <span class="nota">Pelo cardápio oficial dos bares da MSC no Brasil. As marcas podem mudar de um navio para outro.</span>
       </div>
       <div id="marcas-costa">
-      <h3>My Drinks</h3>
+      <h3>Com álcool <small>(My Drinks)</small></h3>
       <p>Chope Carlsberg, cervejas nacionais (Brahma, Skol ou similar), vinho da casa em taça (branco, tinto e rosé), refrigerante, suco, água e cafés.</p>
       <ul>
         <li>🥃 Whisky: Johnnie Walker Red, J&amp;B, Ballantine's, Jameson, Jim Beam, Dewar's e Crown Royal</li>
@@ -385,8 +386,8 @@
         <li>🍹 Rum, tequila e aperitivos: Bacardi, José Cuervo, Aperol e Martini</li>
         <li>🍹 Drinks: caipirinha, caipiroska, mojito, piña colada, margarita, mai tai, negroni, aperol spritz, cuba libre e gin tônica</li>
       </ul>
-      <h3>My Drinks Plus</h3>
-      <p>Tudo do My Drinks e mais: qualquer bebida do cardápio até US$ 10, rótulos premium, cerveja e água em garrafa e o minibar da cabine.</p>
+      <h3>Álcool premium <small>(My Drinks Plus)</small></h3>
+      <p>Tudo do pacote com álcool e mais: qualquer bebida do cardápio até US$ 10, rótulos premium, cerveja e água em garrafa e o minibar da cabine.</p>
       <ul>
         <li>🥃 Whisky: Johnnie Walker Black</li>
         <li>🌿 Gin: Bombay</li>
@@ -404,7 +405,7 @@
 </main>
 
 <script src="../mv.js?v=20261122a"></script>
-<script src="calc.js?v=20261216b"></script>
+<script src="calc.js?v=20261217a"></script>
 <script>
 (function () {
   "use strict";
@@ -589,18 +590,15 @@
       // só no premium), para a pessoa dizer também quanto chope, caipirinha e vinho da casa vai beber. ANTES: só os itens
       // do premium, com o aviso "Chope, caipirinha e vinho da casa também estão inclusos".
       if (estado.foco === "economia") {
-        caixa.appendChild(el("div", { "class": "grupo", texto: "Com álcool · pacote " + nomesNivel("basico") }));
+        caixa.appendChild(el("div", { "class": "grupo", texto: "Com álcool · inclusos no pacote" }));
         com.forEach(function (it) { caixa.appendChild(linhaItem(it, p)); });
         return;
       }
-      var titulos = cias.length > 1 ? {
-        basico: "Inclusos no básico (" + nomesNivel("basico") + ") e no premium",
+      // Nomes iguais nas duas companhias (17/12/2026). ANTES: "Inclusos no Easy e no Premium Extra" / "Inclusos no básico (Easy / My Drinks)".
+      var titulos = {
+        basico: "Inclusos nos pacotes com álcool e álcool premium",
         muda: "Muda de uma companhia para a outra",
-        premium: "Só no premium (" + nomesNivel("premium") + ")",
-      } : {
-        basico: "Inclusos no " + nomesNivel("basico") + " e no " + nomesNivel("premium"),
-        muda: "Muda de uma companhia para a outra",
-        premium: "Só no " + nomesNivel("premium"),
+        premium: "Só no pacote álcool premium",
       };
       ["basico", "muda", "premium"].forEach(function (b) {
         var lista = com.filter(function (it) { return C.blocoDoItem(it) === b; });
@@ -644,7 +642,7 @@
       var dia = function (v) { return Math.round(v / n); };
       var dados = {
         economia: [reais(dia(bas)), reais(bas) + " na viagem de " + n + " noites", false],
-        qualidade: [reais(dia(pre)), reais(dia(pre) - dia(bas)) + " a mais por dia que o básico", true],
+        qualidade: [reais(dia(pre)), reais(dia(pre) - dia(bas)) + " a mais por dia que o com álcool", true],
         // Espaço que não quebra dentro de cada valor: a faixa quebra no "a", nunca entre o R$ e o número.
         todos: [reais(dia(bas)).replace(" ", " ") + " a " + reais(dia(pre)).replace(" ", " "), "", false],
       };
@@ -680,8 +678,8 @@
       caixa.innerHTML = "";
       if (!cia) return;
       // Cartões com preço (21/11/2026, ver o CSS .opcoes.foco). Preço e total entram em precosFoco(), a cada atualizar().
-      [["economia", "$ Mais em conta", "Pacote básico", nomesNivel("basico"), "O que inclui: " + incluiNivel("basico") + "."],
-       ["qualidade", "$$$ Marcas top", "Pacote premium", nomesNivel("premium"), "Tudo do básico + " + incluiNivel("premium") + "."]].forEach(function (o) {
+      [["economia", "$ Mais em conta", "Com álcool", nomesNivel("basico"), "O que inclui: " + incluiNivel("basico") + "."],
+       ["qualidade", "$$$ Marcas top", "Álcool premium", nomesNivel("premium"), "Tudo do pacote com álcool + " + incluiNivel("premium") + "."]].forEach(function (o) {
       // Só básico OU premium, nunca os dois juntos (Leonardo, 21/11/2026: "Não misture os dois, porque vai ficar muito
       // difícil indicar alguma coisa"). ANTES: terceiro cartão "Na dúvida / Comparar os dois" (foco "todos").
         var b = el("button", { type: "button", "data-v": o[0], "aria-pressed": String(estado.foco === o[0]) }, [
@@ -810,11 +808,14 @@
 
     function rotulo(ciaId, nivel) {
       if (nivel === "sem_pacote") return "Sem pacote";
-      return C.CIAS[ciaId].niveis[nivel].pacote;
+      return C.ROTULO_NIVEL[nivel];
     }
+    function minusc(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
+    // "pacote com álcool" no meio da frase (17/12/2026). ANTES: o nome oficial ("o Easy").
+    function noTexto(nivel) { return "pacote " + minusc(C.ROTULO_NIVEL[nivel]); }
 
     function textoSugestao(r) {
-      var nome = r.melhor.pacote;
+      var nome = noTexto(r.melhor.nivel);
       if (r.faixa === "pacote" && Math.round(r.valor) === 0) return ["Com o que você bebe, o " + nome + " custa o mesmo que comprar avulso. Com o pacote, você não precisa fazer conta a cada pedido."];
       if (r.faixa === "pacote") return ["Com o que você bebe, o " + nome + " sai " + reais(r.valor) + " mais barato que comprar avulso."];
       if (r.faixa === "sem_pacote") return ["Pelo que você bebe, sem pacote sai mais em conta: você economiza " + reais(r.valor) + " comprando avulso."];
@@ -851,8 +852,8 @@
       // Quanto sai a menos que o pacote por dia mais em conta (o cartão só aparece quando é mais barato).
       var dif = Math.round(r.melhor.total - d.total);
       // Gosto cerveja ou vinho: o cartão aparece mesmo mais caro, então diz quanto a mais (23/11/2026).
-      var chip = dif > 0 ? el("div", {}, [el("span", { "class": "chip menos", texto: reais(dif) + " a menos que o " + r.melhor.pacote })])
-        : dif < 0 ? el("div", {}, [el("span", { "class": "chip mais", texto: reais(-dif) + " a mais que o " + r.melhor.pacote })]) : null;
+      var chip = dif > 0 ? el("div", {}, [el("span", { "class": "chip menos", texto: reais(dif) + " a menos que o " + noTexto(r.melhor.nivel) })])
+        : dif < 0 ? el("div", {}, [el("span", { "class": "chip mais", texto: reais(-dif) + " a mais que o " + noTexto(r.melhor.nivel) })]) : null;
       return el("div", { "class": "dividir" }, [
         el("div", { "class": "res-titulo", texto: "Pacote para dividir · viagem toda" }),
         el("div", { "class": "pac" }, [
@@ -882,7 +883,7 @@
         var dasCriancas = p.criancas ? el("div", { "class": "nota", texto: "Inclui " + (p.criancas === 1 ? "1 criança" : p.criancas + " crianças") + " no " + C.CRIANCA[r.cia].pacote + ": " + reais(p.pacoteCriancas) }) : null;
         return el("div", { "class": "pac" + (melhor ? " melhor" : "") }, [
           melhor ? el("span", { "class": "selo", texto: "Mais em conta" }) : null,
-          el("div", {}, [el("div", { "class": "pac-nome", texto: p.pacote }), chip ? el("div", {}, [chip]) : null, extra, dasCriancas]),
+          el("div", {}, [el("div", { "class": "pac-nome" }, [p.rotulo + " ", el("small", { texto: "(" + p.pacote + ")" })]), chip ? el("div", {}, [chip]) : null, extra, dasCriancas]),
           el("div", { "class": "pac-valor", texto: reais(p.total) }),
         ]);
       });
@@ -919,8 +920,7 @@
 
     function nomeEscolha(nivel, ciaId) {
       if (nivel === "sem_pacote") return "a opção sem pacote";
-      if (ciaId) return "o " + rotulo(ciaId, nivel);
-      return "o " + rotulo("msc", nivel) + " (MSC) ou " + rotulo("costa", nivel) + " (Costa)";
+      return "o " + noTexto(nivel);
     }
 
     // Nome do que foi escolhido (o pacote para dividir leva os nomes dos pacotes de quantidade).
@@ -930,7 +930,12 @@
         var r = (estado.ultimo || []).filter(function (x) { return x.cia === c && x.dividir; })[0];
         return "Pacote para dividir" + (r ? " (" + r.dividir.pacotes.map(function (p) { return p.nome; }).join(", ") + ")" : "");
       }
-      return C.CIAS[c].niveis[nivel].pacote;
+      return noTexto(nivel);
+    }
+    // Nome oficial e companhia entre parênteses, para a mensagem ao Leonardo: " (Easy, MSC)".
+    function parenCia(nivel, c) {
+      var n = C.CIAS[c] && C.CIAS[c].niveis[nivel];
+      return " (" + (n ? n.pacote + ", " : "") + nomeCia(c) + ")";
     }
     function botaoUsar(nivel, ciaId, pequeno) {
       var b = el("button", { type: "button", "class": "btn" + (pequeno ? " pequeno" : ""),
@@ -951,7 +956,7 @@
     function resumoEscolha(nivel, ciaId) {
       var r = (estado.ultimo || [])[0], c = ciaId || (r && r.cia) || cia;
       var pac = nomePac(nivel, c);
-      var partes = [pac + " (" + nomeCia(c) + ")"];
+      var partes = [pac + parenCia(nivel, c)];
       var saida = C.saidaDoDia(precosDia, link.saida);
       if (saida && saida.navio) partes.push("Navio " + saida.navio + ", " + saida.embarque.slice(8, 10) + "/" + saida.embarque.slice(5, 7));
       partes.push(estado.noites + " noites");
@@ -966,7 +971,7 @@
     function textoWhats(nivel, ciaId) {
       var r = (estado.ultimo || [])[0], c = ciaId || (r && r.cia) || cia;
       var pac = nivel === "sem_pacote" ? "ficar sem pacote" : "o " + nomePac(nivel, c);
-      var linhas =["Calculadora 360: escolhi " + pac + " (" + nomeCia(c) + ")."];
+      var linhas =["Calculadora 360: escolhi " + pac + parenCia(nivel, c) + "."];
       var det = resumoEscolha(nivel, ciaId).split(" · ").slice(1).join(", ");
       if (det) linhas.push(det + ".");
       if (link.codigo) linhas.push("Cód. " + link.codigo);
@@ -1100,7 +1105,7 @@
       if (algumBebe() && !estado.foco) {
         caixa.innerHTML = "";
         // Diz o que falta (revisão Opus, 22/11/2026; ANTES o resultado sumia sem aviso).
-        caixa.appendChild(el("p", { "class": "aviso-foco espera", texto: "Para ver o resultado, escolha acima o pacote básico ou o premium." }));
+        caixa.appendChild(el("p", { "class": "aviso-foco espera", texto: "Para ver o resultado, escolha acima o pacote com álcool ou o álcool premium." }));
         document.getElementById("sec-final").classList.add("oculto");
         return;
       }
@@ -1132,14 +1137,14 @@
         final.appendChild(ops);
         if (perto) {
           var rp = rs.filter(function (r) { return r.faixa === "considerar"; })[0];
-          final.appendChild(el("p", { "class": "nota-perto", texto: "Comprando avulso, a economia seria de menos de 15%. Por isso indicamos o " + rp.melhor.pacote + ": você pede à vontade, sem fazer conta a cada pedido. Se preferir controlar cada pedido, é só trocar acima." }));
+          final.appendChild(el("p", { "class": "nota-perto", texto: "Comprando avulso, a economia seria de menos de 15%. Por isso indicamos o " + noTexto(rp.melhor.nivel) + ": você pede à vontade, sem fazer conta a cada pedido. Se preferir controlar cada pedido, é só trocar acima." }));
         }
         if (!pref) return;
       }
       var nivel = nivelFinal(rs, pref);
       if (nivel) {
         var nomes = rs.length > 1
-          ? (nivel === "sem_pacote" ? "Sem pacote" : rotulo("msc", nivel) + " na MSC ou " + rotulo("costa", nivel) + " na Costa")
+          ? rotulo("msc", nivel)
           : rotulo(rs[0].cia, nivel);
         final.appendChild(el("h2", { style: "margin-top:12px", texto: "O ideal para você: " + nomes }));
         final.appendChild(botaoUsar(nivel, rs.length > 1 ? "" : rs[0].cia));
@@ -1151,7 +1156,7 @@
         if (r.faixa !== "considerar") return;
         if (rs.length > 1) final.appendChild(el("div", { "class": "grupo", texto: C.CIAS[r.cia].nome }));
         final.appendChild(el("div", { "class": "escolha" }, [
-          el("div", {}, [el("b", { texto: r.melhor.pacote }), el("div", { texto: reais(r.melhor.total) + " na viagem" }), botaoUsar(r.melhor.nivel, r.cia, true)]),
+          el("div", {}, [el("b", { texto: r.melhor.rotulo }), el("div", { texto: reais(r.melhor.total) + " na viagem" }), botaoUsar(r.melhor.nivel, r.cia, true)]),
           el("div", {}, [el("b", { texto: "Sem pacote" }), el("div", { texto: reais(r.avulsoViagem) + " na viagem" }), botaoUsar("sem_pacote", r.cia, true)]),
         ]));
       });

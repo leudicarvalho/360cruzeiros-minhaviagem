@@ -138,7 +138,17 @@
   var FILTRO = ["int", "ext", "var", "sui", "yc"];
   var TODAS = ["int", "ext", "var", "sui"];
   var NOME_CABINE = { int: "Interna", ext: "Externa", var: "Varanda", sui: "Suíte", yc: "Yacht Club", yc2: "Yacht Club" };
-  var NOME_NIVEL = { sem: "sem pacote de bebidas", soft: "pacote sem álcool", basico: "pacote básico", premium: "pacote premium" };
+  // Nomes dos pacotes na tela, iguais na MSC e na Costa (Leonardo, 17/12/2026: "Easy" e "Básico" não dizem nada para
+  // quem não conhece cruzeiro; aprovou "Sem álcool / Com álcool / Álcool premium"). O nome oficial (Easy, My Drinks...)
+  // fica nos dados e nas mensagens para o Leonardo. ANTES: "pacote básico/premium" no topo e o nome oficial no histórico.
+  var NOME_PACOTE = { soft: "Sem álcool", basico: "Com álcool", premium: "Álcool premium" };
+  var ROTULO_OFICIAL = { "Não Alcoólico": "Sem álcool", "My Soft Drinks": "Sem álcool", "Easy": "Com álcool", "My Drinks": "Com álcool",
+    "Premium Extra": "Álcool premium", "My Drinks Plus": "Álcool premium" };
+  function rotulo(nome) { return ROTULO_OFICIAL[nome] || nome; }
+  function minusc(t) { return t ? t.charAt(0).toLowerCase() + t.slice(1) : t; }
+  // "com álcool (Easy)": para as mensagens que chegam ao Leonardo, que precisa do nome oficial.
+  function rotuloOficial(nome) { var r = rotulo(nome); return r === nome ? nome : minusc(r) + " (" + nome + ")"; }
+  var NOME_NIVEL = { sem: "sem pacote de bebidas", soft: "pacote sem álcool", basico: "pacote com álcool", premium: "pacote álcool premium" };
 
   // Cabine com mais de uma escolha (Leonardo, 21/11/2026: "na pesquisa vai ter a possibilidade de selecionar mais de uma";
   // "só vai aparecer as quatro se eles falarem qualquer uma"): k = "todas" (qualquer uma) ou tipos separados por ponto,
@@ -327,17 +337,17 @@
     var a = String(f.a), na = Number(a), o = (s.ocup || {})[a], v = o && (cab in o.cab) ? o.cab[cab] : undefined;
     var pp = function (n) { return na > 1 ? rs(n) + " total (" + rs(n / na) + "/pessoa)" : rs(n); };
     var b = f.b, pk = pacote(s, b), beb, inc = incluso(s, a, cab);
-    if (inc) { beb = "Pacote " + inc.nome + " incluso na tarifa"; pk = null; }   // 22/11/2026: bebida já está no preço
+    if (inc) { beb = "Pacote " + rotuloOficial(inc.nome) + " incluso na tarifa"; pk = null; }   // 22/11/2026: bebida já está no preço
     else if (s.bebidas === "a bordo") beb = "Bebidas vendidas a bordo";
     else if (b === "sem" || !b) beb = salvaB === "entender" ? "Ainda não decidi o pacote de bebidas" : "Sem pacote de bebidas";
-    else beb = pk ? "Pacote " + pk.nome : "Pacote " + NOME_NIVEL[b].replace(/^pacote /, "") + " (preço a confirmar)";
+    else beb = pk ? "Pacote " + rotuloOficial(pk.nome) : "Pacote " + NOME_NIVEL[b].replace(/^pacote /, "") + " (preço a confirmar)";
     var l = ["Oi, Leonardo! Quero esta saída que vi na minha página:", "",
       "🚢 " + s.navio + " | " + s.noites + " noites | " + rotaTexto(s.roteiro),
       "📅 Embarque: " + diaMes(s.embarque) + "/" + s.embarque.slice(0, 4) + " | Desembarque: " + diaMes(volta(s)) + "/" + volta(s).slice(0, 4),
       "🥤 *" + beb + "*", "",
       "🛏️ " + nomeCab(s, a, cab) + " (" + gente(f) + ")"];
     if (typeof v !== "number") l.push("💰 " + (v === null ? "Esgotada nesta cabine" : "Preço a confirmar"));
-    else if (inc && NIVEL_ORDEM[f.b] > NIVEL_ORDEM[inc.nivel]) l.push("💰 " + pp(v) + " com o " + inc.nome + " (o pacote que escolhi: preço a confirmar)");
+    else if (inc && NIVEL_ORDEM[f.b] > NIVEL_ORDEM[inc.nivel]) l.push("💰 " + pp(v) + " com o pacote " + rotuloOficial(inc.nome) + " (o pacote que escolhi: preço a confirmar)");
     else if (pk && pk.v) {
       l.push("💰 Cruzeiro: " + pp(v), "🥤 Pacote: " + pp(pk.v * na), "💰 Com o pacote: " + pp(v + na * pk.v));
     } else l.push("💰 " + pp(v));
@@ -595,7 +605,7 @@
     if (p.c !== "0") a += " + " + p.c + (p.c === "1" ? " criança" : " crianças");
     resto.push(a);
     if (p.k !== "todas") resto.push(p.k.split(".").map(function (c) { return NOME_CABINE[c]; }).join("/"));
-    if (p.b !== "sem") resto.push(p.b === "entender" ? "bebidas a decidir" : p.b === "soft" ? "sem álcool" : p.b === "basico" ? "Básico" : "Premium");
+    if (p.b !== "sem") resto.push(p.b === "entender" ? "bebidas a decidir" : NOME_PACOTE[p.b]);
     if (f.cia && f.cia !== "todas") resto.push(f.cia);
     if (f.navio) resto.push(f.navio);
     return { datas: datasCurtas(p), resto: resto.join(" · ") };
@@ -854,7 +864,7 @@
   var api = { diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
-    nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL,
+    nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
     lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
     incluso: incluso, comExperience: comExperience,

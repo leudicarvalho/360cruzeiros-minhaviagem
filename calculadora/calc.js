@@ -300,6 +300,9 @@
   aplicarCambio(CAMBIO_BASE);
 
   var NIVEIS = ["sem_pacote", "sem_alcool", "basico", "premium"];
+  // Nome do pacote na tela, igual na MSC e na Costa (Leonardo, 17/12/2026, o mesmo da página Minha Viagem). O nome
+  // oficial (campo pacote: Easy, My Drinks...) continua nas contas, nos dados e nas mensagens para o Leonardo.
+  var ROTULO_NIVEL = { sem_alcool: "Sem álcool", basico: "Com álcool", premium: "Álcool premium" };
   var FAIXA = 0.35; // regra dos 35% (venda consultiva)
   // Regra dos 15% (Leonardo, 22/11/2026: "Se o valor individual não custar menos do que 15% do pacote, sempre indique o
   // pacote... e já venha selecionado... não quero fazer contas... Não é obrigatório"): dentro da faixa dos 35%, se o
@@ -486,7 +489,7 @@
       perfis.forEach(function (p) { foraViagem += avulsoDia(cia, p.consumo, nivel) * noites * p.pessoas; });
       criancas.forEach(function (c) { foraViagem += avulsoDia(cia, c, "sem_alcool") * noites; });
       var total = preco.valor * adultos + pacoteCriancas + foraViagem;
-      return { nivel: nivel, pacote: CIAS[cia].niveis[nivel].pacote, porAdulto: preco.valor, fonte: preco.fonte, foraDoPacote: foraViagem,
+      return { nivel: nivel, pacote: CIAS[cia].niveis[nivel].pacote, rotulo: ROTULO_NIVEL[nivel], porAdulto: preco.valor, fonte: preco.fonte, foraDoPacote: foraViagem,
         criancas: criancas.length, pacoteCriancas: pacoteCriancas, total: total };
     });
 
@@ -604,7 +607,7 @@
   }
 
   var api = { GOSTOS: GOSTOS, SEQ_GOSTO: SEQ_GOSTO, SEQ: SEQ, montarDia: montarDia, precoChave: precoChave, chaveMarca: chaveMarca, comMarcas: comMarcas, mudarMarca: mudarMarca, CAMBIO: CAMBIO, CAMBIO_BASE: CAMBIO_BASE, aplicarCambio: aplicarCambio, CRIANCA: CRIANCA, diaMinimoCrianca: diaMinimoCrianca, ITENS: ITENS, FOCOS: FOCOS, itensDoFoco: itensDoFoco, blocoDoItem: blocoDoItem, niveisDoFoco: niveisDoFoco,
-    soDoFoco: soDoFoco, precoMarca: precoMarca, mediaMarcas: mediaMarcas, focoDaPesquisa: focoDaPesquisa, noitesDaPesquisa: noitesDaPesquisa, diaMinimo: diaMinimo, CIAS: CIAS, NIVEIS: NIVEIS, FAIXA: FAIXA, PERTO: PERTO,
+    soDoFoco: soDoFoco, precoMarca: precoMarca, mediaMarcas: mediaMarcas, focoDaPesquisa: focoDaPesquisa, noitesDaPesquisa: noitesDaPesquisa, diaMinimo: diaMinimo, CIAS: CIAS, NIVEIS: NIVEIS, ROTULO_NIVEL: ROTULO_NIVEL, FAIXA: FAIXA, PERTO: PERTO,
     avulsoDia: avulsoDia, precoPacote: precoPacote, calcular: calcular, decidir: decidir, pacoteDividir: pacoteDividir,
     nivelDasDuas: nivelDasDuas, NIVEL_PARA_B: NIVEL_PARA_B, montarEnvio: montarEnvio, saidaDoDia: saidaDoDia, lerLink: lerLink };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
