@@ -794,6 +794,10 @@
     if (hoje && max[1] > min[1]) {
       r.pos = (hoje.v - min[1]) / (max[1] - min[1]);
       r.nivel = r.pos <= 1 / 3 ? "baixo" : r.pos >= 2 / 3 ? "alto" : "medio";
+      // Preço que caiu fica "Em baixa", mesmo sem ser o menor (Leonardo, 17/12/2026: "Quando um preço estava maior e
+      // diminuiu, ele tem que ficar em baixa"). Compara com o último preço diferente do de hoje. ANTES: só a posição
+      // entre o menor e o maior (R$ 3.055 → 3.025 com menor 2.847 mostrava "Em alta").
+      for (var k = ok.length - 1; k >= 0; k--) if (ok[k][1] !== hoje.v) { if (ok[k][1] > hoje.v) r.nivel = "baixo"; break; }
     } else if (hoje) r.pos = 0.5;
     else {
       r.nivel = "esgotada";
