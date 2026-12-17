@@ -1012,6 +1012,13 @@
   .card .cabs .cab.esgotada { min-height: 56px; }
   @media (max-width: 459px) { .cabs.cinco .cab:nth-child(-n+3) b { font-size: 16px; } }   /* R$ 10.724 cabe no celular */
   @media (max-width: 379px) { .cabs.cinco .cab.yc small i { display: none; } .cabs.cinco .cab:nth-child(-n+3) { padding-left: 4px; padding-right: 2px; } .cabs.cinco .cab:nth-child(-n+3) b { font-size: 15px; } }   /* 360 px: "Yacht Club · p/pessoa" não cabe */
+  /* "Bebida inclusa" na cabine "Melhor preço" mais justo, só no computador (Leonardo, 17/12/2026: "pode corrigir... vai diminuir
+     no notebook. No celular não precisa mexer"): temático Réveillon 26/27 com Premium levava o card a 605,6 px (teto 600) porque
+     o selo da cabine mais barata fica numa linha a mais. Agora a linha é 5 px mais baixa e a célula 2 px. ANTES: 16 + 3 px. */
+  @media (min-width: 700px) {
+    .card .cabs .cab.menor > .cab-inc { font-size: 11px; line-height: 13px; margin-top: 1px; }
+    .card .cabs:not(.uma):not(.troca) .cab.menor.cab:has(> .cab-inc) { padding-bottom: 2px; }
+  }
   /* TELA BAIXA DE NOTEBOOK (Leonardo, 17/12/2026: "quero que caiba no meu notebook... Todo card... tem que deixar o melhor possível
      para que não fique ruim de clicar"): notebook 1366x768 = 615 px de altura útil no Chrome; a barra da pesquisa (69) + o card
      (594) não cabiam e os botões ficavam escondidos. Só em computador com a janela até 700 px de altura: menos espaço em volta
@@ -1092,7 +1099,7 @@
            com Costa o botão fica apagado, com "só MSC" (marcar; temáticos liberados em 14/12/2026). ANTES: 4 cabines + "Qualquer uma" larga, e
            "Suíte" trazia Suíte e Yacht Club juntos. -->
       <div class="cartao"><div class="cartao-tit">Bebidas</div><div class="pilulas opcoes c2" data-f="b">
-        <button data-v="sem">Sem pacote</button><button data-v="soft">Sem álcool</button><button data-v="basico">Básico</button><button data-v="premium">Premium</button></div>
+        <button data-v="sem">Sem pacote</button><button data-v="soft">Sem álcool</button><button data-v="basico">Com álcool</button><button data-v="premium">Álcool premium</button></div>
         <!-- Sem o link "Abrir a calculadora" (Leonardo, 21/11/2026: "só deixar clicar para calcular a bebida quando já tiver
              selecionado alguma saída... senão vai dar confusão"): sem a saída, a calculadora abria pedindo MSC ou Costa.
              ANTES: "Qual pacote vale a pena? Abrir a calculadora" sempre à vista aqui. --></div>
@@ -1195,7 +1202,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261217c"></script>  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="mv.js?v=20261217d"></script>  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -1464,7 +1471,7 @@
     $('convite-calc').classList.toggle('forte', salva.b === 'entender');
     $('aviso-criancas').hidden = !temCrianca() || MV.lotacao(f) === '5';
     $('convite-calc').hidden = !MV.conviteCalc(salva.b, f.b);
-    $('legenda-pacote').textContent = e.b === 'sem' ? '' : 'Básico = Easy na MSC e My Drinks na Costa. Premium = Premium Extra na MSC e My Drinks Plus na Costa. Sem álcool = Não Alcoólico na MSC e My Soft Drinks na Costa.';
+    $('legenda-pacote').textContent = e.b === 'sem' ? '' : 'Sem álcool = Não Alcoólico na MSC e My Soft Drinks na Costa. Com álcool = Easy na MSC e My Drinks na Costa. Álcool premium = Premium Extra na MSC e My Drinks Plus na Costa.';
     var calc = MV.conviteCalc(salva.b, f.b);
     if (calc) {
       // Botão "Bebidas" (Leonardo, 17/12/2026: "Agora o botão é só bebidas"). ANTES: citava calc.botao ("Descobrir o pacote de bebidas ideal").
@@ -1506,7 +1513,7 @@
     cabs.forEach(function (c) { var t = MV.total(s, a, c, f.b); if (typeof t === 'number' && (menor === null || t < MV.total(s, a, menor, f.b))) menor = c; });
     // Selo "Bebida inclusa" (22/11/2026): a cabine só vende com o pacote na tarifa; o nome do pacote vai na dica e na nota.
     // Yacht Club sem o selo no card (14/12/2026): o selo passava do teto de altura; a bebida aparece na linha cinza e no histórico.
-    var selo = function (c) { var x = c !== 'yc' && c !== 'yc2' && MV.incluso(s, a, c); return x ? '<em class="cab-inc" title="Pacote ' + esc(x.nome) + ' incluso na tarifa">Bebida inclusa</em>' : ''; };
+    var selo = function (c) { var x = c !== 'yc' && c !== 'yc2' && MV.incluso(s, a, c); return x ? '<em class="cab-inc" title="Pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' incluso na tarifa">Bebida inclusa</em>' : ''; };
     var celulas = cabs.map(function (c) {
       var t = MV.total(s, a, c, f.b), esc1 = c === menor && cabs.length > 1 ? ' menor' : '';
       var fantasma = a === '1' ? '' : '<span class="cab-fantasma" aria-hidden="true">Total</span>';   // guarda a linha do Total
@@ -1536,9 +1543,9 @@
       // 23/11/2026: "isso pode ficar ao lado do histórico... retira o sem bebidas. Daí assim o card vai poder ter o tamanho
       // dos outros"). ANTES: no fim desta linha, que descia para 2 linhas.
       (s.bebidas === 'a bordo' ? '' : f.b === 'sem' ? '<span class="so-pc">, sem pacote de bebidas</span>' :
-        pk ? '<span class="so-pc">, com o pacote ' + esc(pk.nome) + ' (' + reais(pk.v) + ' por adulto)</span>' : '') +   // no celular o pacote fica só no selo do histórico (opção B, 21/11/2026)
+        pk ? '<span class="so-pc">, com o pacote ' + esc(MV.minusc(MV.rotulo(pk.nome))) + ' (' + reais(pk.v) + ' por adulto)</span>' : '') +   // no celular o pacote fica só no selo do histórico (opção B, 21/11/2026)
       (comDia ? '. Preço de ' + dm(o.dia) : '');
-    cabs.forEach(function (c) { var x = MV.incluso(s, a, c); if (x && o && (c in o.cab) && o.cab[c] !== null) nota += '<span class="so-pc">. ' + NOME[c] + ' com o pacote ' + esc(x.nome) + ' incluso na tarifa</span>'; });   // no celular fica só o selo (altura do card)
+    cabs.forEach(function (c) { var x = MV.incluso(s, a, c); if (x && o && (c in o.cab) && o.cab[c] !== null) nota += '<span class="so-pc">. ' + NOME[c] + ' com o pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' incluso na tarifa</span>'; });   // no celular fica só o selo (altura do card)
     // Esgotada nas cabines escolhidas (Leonardo, 21/11/2026, "Mostrar como Esgotada"): diz a cabine que ainda tem preço.
     var outra = MV.esgotadaNa(s, Object.assign({}, f, { a: a })) ? MV.outraComPreco(s, Object.assign({}, f, { a: a })) : null;
     if (outra) nota += '. Ainda tem ' + NOME[outra.c] + ': ' + reais(outra.t / a) + ' por pessoa';
@@ -1682,7 +1689,7 @@
     // mesmo do pacote de bebidas com o seu preço"): "Premium Extra · R$ X/adulto", sem quebrar. ANTES: "pacote Premium Extra
     // · R$ X/adulto", que descia para a linha de baixo. No computador continua "com o pacote X".
     var nAbas = abasDe(s, a).length, comYc = abasDe(s, a).indexOf('yc') >= 0;
-    return '<div class="detalhe"><h3>Histórico<span class="so-pc"> do preço do cruzeiro, por pessoa</span> <span class="sem-beb">' + (s.bebidas === 'a bordo' && !MV.incluso(s, a, cab) ? 'Bebidas <i class="longo">vendidas </i>a bordo' : comPk ? '<i class="so-pc">com o pacote </i>' + esc(comPk.nome) + '<i class="so-cel"> · ' + reais(comPk.v) + '/adulto</i>' : MV.incluso(s, a, cab) ? esc(MV.incluso(s, a, cab).nome) + ' incluso' : 'sem bebidas') + '</span></h3><div class="pilulas abas' + (nAbas >= 5 ? ' cinco' : '') + (comYc ? ' comyc' : '') + '">' + abas + '</div>' + corpo +
+    return '<div class="detalhe"><h3>Histórico<span class="so-pc"> do preço do cruzeiro, por pessoa</span> <span class="sem-beb">' + (s.bebidas === 'a bordo' && !MV.incluso(s, a, cab) ? 'Bebidas <i class="longo">vendidas </i>a bordo' : comPk ? '<i class="so-pc">com o pacote </i>' + esc(MV.rotulo(comPk.nome)) + '<i class="so-cel"> · ' + reais(comPk.v) + '/adulto</i>' : MV.incluso(s, a, cab) ? esc(MV.rotulo(MV.incluso(s, a, cab).nome)) + ' incluso' : 'sem bebidas') + '</span></h3><div class="pilulas abas' + (nAbas >= 5 ? ' cinco' : '') + (comYc ? ' comyc' : '') + '">' + abas + '</div>' + corpo +
       '<div class="termometro" hidden></div><div class="acoes">' + calcDaSaida(s) +
       (temCrianca() ? '' : '<button class="btn" style="margin-top:12px" data-quero="' + esc(s.id) + '" data-qcab="' + cab + '"><i class="so-pc">Quero esta saída</i><i class="so-cel">Quero esta</i></button>') + '</div></div>';
   }
@@ -1744,7 +1751,7 @@
     var pk = MV.pacote(s, f.b), ph = MV.pacoteNoHistorico(hist, s.id, a, f.b);
     if (!pk || pk.aBordo) return '';
     var quando = ph && ph.desde ? 'sem mudança desde ' + dm(ph.desde) : 'preço lido em ' + dm((ph && ph.lidoEm) || pk.lidoEm);
-    return '<p class="pacote-linha"><b>+ Pacote ' + esc(pk.nome) + ':</b> ' + reais(pk.v) + ' por pessoa <span>(' + quando + ')</span></p>';
+    return '<p class="pacote-linha"><b>+ Pacote ' + esc(MV.minusc(MV.rotulo(pk.nome))) + ':</b> ' + reais(pk.v) + ' por pessoa <span>(' + quando + ')</span></p>';
   }
 
   function menorCabine(s) {
