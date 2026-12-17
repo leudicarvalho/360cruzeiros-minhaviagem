@@ -359,6 +359,12 @@
   .vend.vm { background: #c62828; animation: vpulsa 1.6s ease-in-out infinite; }
   @keyframes vpulsa { 0%, 100% { box-shadow: 0 0 0 0 rgba(198,40,40,.55); } 50% { box-shadow: 0 0 0 6px rgba(198,40,40,0); } }
   @media (prefers-reduced-motion: reduce) { .vend.vm { animation: none; } }
+  /* Barrinha do % vendido no quadradinho de cada cabine (Leonardo, 17/12/2026: "no quadradinho de cada uma... que não aumente
+     nada o tamanho do card"): posição absoluta sobre a borda de baixo, por dentro; não ocupa altura. */
+  .cab .cab-vend { position: absolute; left: 12px; right: 12px; bottom: -2px; height: 4px; border-radius: 2px; background: rgba(180,95,21,.18); overflow: hidden; pointer-events: auto; }
+  .cab .cab-vend b { display: block; height: 100%; background: #b45f15; border-radius: 2px; }
+  .cab .cab-vend.vm { background: rgba(198,40,40,.18); }
+  .cab .cab-vend.vm b { background: #c62828; }
   /* CRÉDITO A BORDO (Leonardo, 15/12/2026): selo verde em cima da borda de BAIXO do card (metade para fora), centralizado, sem
      mudar a altura do card (634/622). Dourado (destaque da casa), para não se confundir com o botão verde "Quero esta". A grade
      ganha 16 px embaixo (ANTES 10) para o selo não ser cortado pela rolagem do carrossel. */
@@ -1478,7 +1484,7 @@
       // Yacht Club com a categoria no lugar do "p/pessoa" ("Yacht Club · Interna"; nome inteiro ao passar o mouse; 16/12/2026).
       var ycn = (c === 'yc' || c === 'yc2') && o && o.ycn && o.ycn[c];
       return '<div class="cab' + esc1 + (c === 'yc' || c === 'yc2' ? ' yc' : '') + '"' + (ycn ? ' title="' + esc(MV.nomeCab(s, a, c)) + '"' : '') + '><small>' + NOME[c] + (ycn ? '<i class="ycn"> · ' + esc(ycn) + '</i>' : '<i> · ' + (cabs.length > 1 ? 'p/pessoa' : 'por pessoa') + '</i>') + '</small><div class="cab-v"><b' + (t / a >= 10000 || ate ? ' class="longo"' : '') + '>' + ate + reais(t / a) + '</b>' +
-        (a === '1' ? '' : '<span>Total ' + ate + reais(t).replace('R$ ', '<i class="so-pc">R$ </i>') + '</span>') + '</div>' + selo(c) + '</div>';
+        (a === '1' ? '' : '<span>Total ' + ate + reais(t).replace('R$ ', '<i class="so-pc">R$ </i>') + '</span>') + '</div>' + selo(c) + barraVendida(s, c) + '</div>';
     }).join('');
     var pk = MV.pacote(s, f.b);
     // "Cabine para 2 adultos, taxas inclusas" (Leonardo, 21/11/2026: "onde tem dois adultos, taxas inclusas, pode pôr cabine
@@ -1522,7 +1528,7 @@
       '<div class="cabs' + (troca ? ' troca' : cabs.length === 1 ? ' uma' : cabs.length === 5 ? ' cinco' : '') + '"' + (troca && alturaCabs[s.id] ? ' style="height:' + alturaCabs[s.id] + 'px"' : '') + '>' + celulas + '</div><p class="pp">' + nota + '</p>' +
       (temCrianca() ? '<div class="cri"><b>Com criança pode sair menos.</b> O valor depende da idade de cada uma.' +
         '<a class="btn" href="' + esc(linkWhats(MV.msgIdades(s, f, menor || cabs[0]))) + '" target="_blank" rel="noopener">Valor exato com as idades</a></div>' : '') +
-      detalhe(s) + seloVendido(s) + seloCredito(s, a, cabs, menor) + '</div>';
+      detalhe(s) + seloVendido(s, cabDetalhe[s.id] || menorCabine(s)) + seloCredito(s, a, cabs, menor) + '</div>';
   }
 
   // CRÉDITO A BORDO (Leonardo, 15/12/2026, "sim"; Costa Summer Sale): ocup[N].ob = {cab: R$ por pessoa} vem do gerar_dados.py,
@@ -1539,12 +1545,23 @@
   }
 
   // % VENDIDO (Leonardo, 07/12/2026): s.vend vem do gerar_dados.py (contagem de cabines livres; só 50% ou mais, de 5 em 5).
-  function seloVendido(s) {
-    var v = s.vend;
+  // POR TIPO DE CABINE (Leonardo, 17/12/2026: "tem que mostrar, refletir o que da cabine que está selecionada"; "que não aumente
+  // nada o tamanho do card"): s.vendT = {int/ext/var/sui: %}; o selo mostra o da cabine aberta no Histórico ("Interna · 85%
+  // vendida", "Interna quase lotada") e muda ao trocar a aba. Yacht Club e cabine sem % = sem selo. Dado antigo sem vendT =
+  // o % da saída, como antes. ANTES: só o % da saída inteira ("85% vendido", "Quase lotado").
+  function seloVendido(s, cab) {
+    var v = s.vendT ? s.vendT[cab] : s.vend, nome = s.vendT ? NOME[cab] : '';
     if (typeof v !== 'number' || v < 50) return '';
-    var dica = ' title="Estimativa pela contagem de cabines livres' + (dados.vendLido ? ' em ' + dm(dados.vendLido) : '') + '"';
-    if (v >= 90) return '<span class="vend vm"' + dica + '>Quase lotado</span>';
-    return '<span class="vend am"' + dica + '><i><b style="width:' + v + '%"></b></i>' + v + '% vendido</span>';
+    var dica = ' title="Estimativa ' + (nome ? 'da ' + nome + ' ' : '') + 'pela contagem de cabines livres' + (dados.vendLido ? ' em ' + dm(dados.vendLido) : '') + '"';
+    if (v >= 90) return '<span class="vend vm"' + dica + '>' + (nome ? nome + ' quase lotada' : 'Quase lotado') + '</span>';
+    return '<span class="vend am"' + dica + '><i><b style="width:' + v + '%"></b></i>' + (nome ? nome + ' · ' + v + '% vendida' : v + '% vendido') + '</span>';
+  }
+  // Barrinha do % vendido dentro de cada quadradinho de cabine (17/12/2026): 3 px colada na borda de baixo, por dentro, sem
+  // ocupar altura (posição absoluta). Laranja de 50 a 85%, vermelha de 90% em diante; abaixo de 50% nada.
+  function barraVendida(s, c) {
+    var v = s.vendT && s.vendT[c];
+    if (typeof v !== 'number' || v < 50) return '';
+    return '<i class="cab-vend' + (v >= 90 ? ' vm' : '') + '" title="' + NOME[c] + ': ' + (v >= 90 ? 'quase lotada' : v + '% vendida') + ' (estimativa)"><b style="width:' + v + '%"></b></i>';
   }
 
   // Topo do card (Leonardo, 22/11/2026: "o Costa e o MSC fica repetido. Quem sabe o destaque para o MSC e para o Costa pode
