@@ -1557,17 +1557,20 @@
   // nada lá em cima no porcento vendido"): a cabine aberta no Histórico sem preço (esgotada, indisponível) não puxa o % de outra.
   // ANTES: valia a cabine do card com mais % vendido ("Suíte · 75% vendida" com a Interna esgotada aberta).
   // A aba que abre sozinha já é a do Melhor preço (menorCabine), com o selo e o histórico dela.
+  // "Quase esgotada", não "quase lotada" (Leonardo, 17/12/2026: "Interna quase lotada troque essa mensagem para quase esgotada").
   function seloVendido(s, cab, cabs, temPreco) {
     if (temPreco && cab && !temPreco(cab)) return '';
     if (s.vendT) {
       var ok = function (c) { return c && typeof s.vendT[c] === 'number' && s.vendT[c] >= 50 && (!temPreco || temPreco(c)); };
-      if (!ok(cab)) cab = (cabs || []).filter(ok).sort(function (x, y) { return s.vendT[y] - s.vendT[x]; })[0];
-      if (!cab) return '';
+      // SÓ A CABINE ABERTA (Leonardo, 17/12/2026, caso Festivalzinho 17/01: "não está funcionando quando troca interna,
+      // externa, varanda"; "a default deveria ficar no melhor preço, tanto já mostrando o histórico quanto o porcento
+      // vendido"): aba sem % = sem selo. ANTES (7802a6b): caía na cabine mais vendida do card e o selo não mudava na troca.
+      if (!ok(cab)) return '';
     }
     var v = s.vendT ? s.vendT[cab] : s.vend, nome = s.vendT ? NOME[cab] : '';
     if (typeof v !== 'number' || v < 50) return '';
     var dica = ' title="Estimativa ' + (nome ? 'da ' + nome + ' ' : '') + 'pela contagem de cabines livres' + (dados.vendLido ? ' em ' + dm(dados.vendLido) : '') + '"';
-    if (v >= 90) return '<span class="vend vm"' + dica + '>' + (nome ? nome + ' quase lotada' : 'Quase lotado') + '</span>';
+    if (v >= 90) return '<span class="vend vm"' + dica + '>' + (nome ? nome + ' quase esgotada' : 'Quase esgotado') + '</span>';
     return '<span class="vend am"' + dica + '><i><b style="width:' + v + '%"></b></i>' + (nome ? nome + ' · ' + v + '% vendida' : v + '% vendido') + '</span>';
   }
   // Barrinha do % vendido dentro de cada quadradinho de cabine (17/12/2026): 3 px colada na borda de baixo, por dentro, sem
