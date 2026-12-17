@@ -139,16 +139,16 @@
   var TODAS = ["int", "ext", "var", "sui"];
   var NOME_CABINE = { int: "Interna", ext: "Externa", var: "Varanda", sui: "Suíte", yc: "Yacht Club", yc2: "Yacht Club" };
   // Nomes dos pacotes na tela, iguais na MSC e na Costa (Leonardo, 17/12/2026: "Easy" e "Básico" não dizem nada para
-  // quem não conhece cruzeiro; aprovou "Sem álcool / Com álcool / Álcool premium"). O nome oficial (Easy, My Drinks...)
+  // quem não conhece cruzeiro; aprovou "Sem álcool / Com álcool / Álcool premium"; no mesmo dia pediu "alcoólico básico e alcoólico premium"). O nome oficial (Easy, My Drinks...)
   // fica nos dados e nas mensagens para o Leonardo. ANTES: "pacote básico/premium" no topo e o nome oficial no histórico.
-  var NOME_PACOTE = { soft: "Sem álcool", basico: "Com álcool", premium: "Álcool premium" };
-  var ROTULO_OFICIAL = { "Não Alcoólico": "Sem álcool", "My Soft Drinks": "Sem álcool", "Easy": "Com álcool", "My Drinks": "Com álcool",
-    "Premium Extra": "Álcool premium", "My Drinks Plus": "Álcool premium" };
+  var NOME_PACOTE = { soft: "Sem álcool", basico: "Alcoólico básico", premium: "Alcoólico premium" };
+  var ROTULO_OFICIAL = { "Não Alcoólico": "Sem álcool", "My Soft Drinks": "Sem álcool", "Easy": "Alcoólico básico", "My Drinks": "Alcoólico básico",
+    "Premium Extra": "Alcoólico premium", "My Drinks Plus": "Alcoólico premium" };
   function rotulo(nome) { return ROTULO_OFICIAL[nome] || nome; }
   function minusc(t) { return t ? t.charAt(0).toLowerCase() + t.slice(1) : t; }
-  // "com álcool (Easy)": para as mensagens que chegam ao Leonardo, que precisa do nome oficial.
+  // "alcoólico básico (Easy)": para as mensagens que chegam ao Leonardo, que precisa do nome oficial.
   function rotuloOficial(nome) { var r = rotulo(nome); return r === nome ? nome : minusc(r) + " (" + nome + ")"; }
-  var NOME_NIVEL = { sem: "sem pacote de bebidas", soft: "pacote sem álcool", basico: "pacote com álcool", premium: "pacote álcool premium" };
+  var NOME_NIVEL = { sem: "sem pacote de bebidas", soft: "pacote sem álcool", basico: "pacote alcoólico básico", premium: "pacote alcoólico premium" };
 
   // Cabine com mais de uma escolha (Leonardo, 21/11/2026: "na pesquisa vai ter a possibilidade de selecionar mais de uma";
   // "só vai aparecer as quatro se eles falarem qualquer uma"): k = "todas" (qualquer uma) ou tipos separados por ponto,

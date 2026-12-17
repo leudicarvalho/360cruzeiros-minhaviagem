@@ -362,10 +362,10 @@
     <details class="marcas">
       <summary>Ver as marcas de cada pacote</summary>
       <div id="marcas-msc">
-      <h3>Com álcool <small>(Easy)</small></h3>
+      <h3>Alcoólico básico <small>(Easy)</small></h3>
       <p>Chope Stella Artois, Amstel em lata, vinho e espumante da casa, coquetéis clássicos (caipirinha, mojito, piña colada, daiquiri, margarita e cosmopolitan), refrigerante, suco e água.</p>
-      <h3>Álcool premium <small>(Premium Extra)</small></h3>
-      <p>Tudo do pacote com álcool e mais:</p>
+      <h3>Alcoólico premium <small>(Premium Extra)</small></h3>
+      <p>Tudo do pacote alcoólico básico e mais:</p>
       <ul>
         <li>🍺 Cervejas long neck: Brahma, Heineken, Budweiser, Stella Artois e Corona, além das cervejas artesanais</li>
         <li>🥃 Whisky: Johnnie Walker Red e Black, Chivas 12, Jack Daniel's, Jameson, Glenlivet e Woodford Reserve</li>
@@ -377,7 +377,7 @@
       <span class="nota">Pelo cardápio oficial dos bares da MSC no Brasil. As marcas podem mudar de um navio para outro.</span>
       </div>
       <div id="marcas-costa">
-      <h3>Com álcool <small>(My Drinks)</small></h3>
+      <h3>Alcoólico básico <small>(My Drinks)</small></h3>
       <p>Chope Carlsberg, cervejas nacionais (Brahma, Skol ou similar), vinho da casa em taça (branco, tinto e rosé), refrigerante, suco, água e cafés.</p>
       <ul>
         <li>🥃 Whisky: Johnnie Walker Red, J&amp;B, Ballantine's, Jameson, Jim Beam, Dewar's e Crown Royal</li>
@@ -386,8 +386,8 @@
         <li>🍹 Rum, tequila e aperitivos: Bacardi, José Cuervo, Aperol e Martini</li>
         <li>🍹 Drinks: caipirinha, caipiroska, mojito, piña colada, margarita, mai tai, negroni, aperol spritz, cuba libre e gin tônica</li>
       </ul>
-      <h3>Álcool premium <small>(My Drinks Plus)</small></h3>
-      <p>Tudo do pacote com álcool e mais: qualquer bebida do cardápio até US$ 10, rótulos premium, cerveja e água em garrafa e o minibar da cabine.</p>
+      <h3>Alcoólico premium <small>(My Drinks Plus)</small></h3>
+      <p>Tudo do pacote alcoólico básico e mais: qualquer bebida do cardápio até US$ 10, rótulos premium, cerveja e água em garrafa e o minibar da cabine.</p>
       <ul>
         <li>🥃 Whisky: Johnnie Walker Black</li>
         <li>🌿 Gin: Bombay</li>
@@ -405,7 +405,7 @@
 </main>
 
 <script src="../mv.js?v=20261122a"></script>
-<script src="calc.js?v=20261217a"></script>
+<script src="calc.js?v=20261217b"></script>
 <script>
 (function () {
   "use strict";
@@ -586,19 +586,19 @@
       if (!p.alcool) return;
       var com = itens.filter(function (it) { return it.alcool; });
       if (!cia) return;
-      // Premium (16/12/2026): todos os itens com álcool, nos mesmos blocos do "todos" (inclusos no básico e no premium /
+      // Premium (16/12/2026): todos os itens alcoólico básico, nos mesmos blocos do "todos" (inclusos no básico e no premium /
       // só no premium), para a pessoa dizer também quanto chope, caipirinha e vinho da casa vai beber. ANTES: só os itens
       // do premium, com o aviso "Chope, caipirinha e vinho da casa também estão inclusos".
       if (estado.foco === "economia") {
-        caixa.appendChild(el("div", { "class": "grupo", texto: "Com álcool · inclusos no pacote" }));
+        caixa.appendChild(el("div", { "class": "grupo", texto: "Alcoólico básico · inclusos no pacote" }));
         com.forEach(function (it) { caixa.appendChild(linhaItem(it, p)); });
         return;
       }
       // Nomes iguais nas duas companhias (17/12/2026). ANTES: "Inclusos no Easy e no Premium Extra" / "Inclusos no básico (Easy / My Drinks)".
       var titulos = {
-        basico: "Inclusos nos pacotes com álcool e álcool premium",
+        basico: "Inclusos nos pacotes alcoólico básico e alcoólico premium",
         muda: "Muda de uma companhia para a outra",
-        premium: "Só no pacote álcool premium",
+        premium: "Só no pacote alcoólico premium",
       };
       ["basico", "muda", "premium"].forEach(function (b) {
         var lista = com.filter(function (it) { return C.blocoDoItem(it) === b; });
@@ -642,7 +642,7 @@
       var dia = function (v) { return Math.round(v / n); };
       var dados = {
         economia: [reais(dia(bas)), reais(bas) + " na viagem de " + n + " noites", false],
-        qualidade: [reais(dia(pre)), reais(dia(pre) - dia(bas)) + " a mais por dia que o com álcool", true],
+        qualidade: [reais(dia(pre)), reais(dia(pre) - dia(bas)) + " a mais por dia que o alcoólico básico", true],
         // Espaço que não quebra dentro de cada valor: a faixa quebra no "a", nunca entre o R$ e o número.
         todos: [reais(dia(bas)).replace(" ", " ") + " a " + reais(dia(pre)).replace(" ", " "), "", false],
       };
@@ -678,8 +678,8 @@
       caixa.innerHTML = "";
       if (!cia) return;
       // Cartões com preço (21/11/2026, ver o CSS .opcoes.foco). Preço e total entram em precosFoco(), a cada atualizar().
-      [["economia", "$ Mais em conta", "Com álcool", nomesNivel("basico"), "O que inclui: " + incluiNivel("basico") + "."],
-       ["qualidade", "$$$ Marcas top", "Álcool premium", nomesNivel("premium"), "Tudo do pacote com álcool + " + incluiNivel("premium") + "."]].forEach(function (o) {
+      [["economia", "$ Mais em conta", "Alcoólico básico", nomesNivel("basico"), "O que inclui: " + incluiNivel("basico") + "."],
+       ["qualidade", "$$$ Marcas top", "Alcoólico premium", nomesNivel("premium"), "Tudo do pacote alcoólico básico + " + incluiNivel("premium") + "."]].forEach(function (o) {
       // Só básico OU premium, nunca os dois juntos (Leonardo, 21/11/2026: "Não misture os dois, porque vai ficar muito
       // difícil indicar alguma coisa"). ANTES: terceiro cartão "Na dúvida / Comparar os dois" (foco "todos").
         var b = el("button", { type: "button", "data-v": o[0], "aria-pressed": String(estado.foco === o[0]) }, [
@@ -811,7 +811,7 @@
       return C.ROTULO_NIVEL[nivel];
     }
     function minusc(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
-    // "pacote com álcool" no meio da frase (17/12/2026). ANTES: o nome oficial ("o Easy").
+    // "pacote alcoólico básico" no meio da frase (17/12/2026). ANTES: o nome oficial ("o Easy").
     function noTexto(nivel) { return "pacote " + minusc(C.ROTULO_NIVEL[nivel]); }
 
     function textoSugestao(r) {
@@ -1105,7 +1105,7 @@
       if (algumBebe() && !estado.foco) {
         caixa.innerHTML = "";
         // Diz o que falta (revisão Opus, 22/11/2026; ANTES o resultado sumia sem aviso).
-        caixa.appendChild(el("p", { "class": "aviso-foco espera", texto: "Para ver o resultado, escolha acima o pacote com álcool ou o álcool premium." }));
+        caixa.appendChild(el("p", { "class": "aviso-foco espera", texto: "Para ver o resultado, escolha acima o pacote alcoólico básico ou o alcoólico premium." }));
         document.getElementById("sec-final").classList.add("oculto");
         return;
       }

@@ -29,7 +29,7 @@
 
   // Dia já preenchido = o MÍNIMO em que o pacote passa a valer a pena (Leonardo, 21/11/2026: "coloque que é o
   // mínimo que vale a pena para o pacote de bebidas"). Sem álcool: o exemplo da habilidade (MSC 6 refris + 3 águas
-  // contra 205; Costa 5 refris + 3 águas contra 180). Com álcool: um dia comum que chega ao básico pela referência
+  // contra 205; Costa 5 refris + 3 águas contra 180). Alcoólico básico: um dia comum que chega ao básico pela referência
   // (MSC 2 refris + 1 água + 2 cervejas + 2 drinks = 295 contra o Easy 285; 297 até 22/11, chope 48; Costa o mesmo com 3 drinks = 294
   // contra o My Drinks 270). Com 1 drink a menos, o pacote já não compensa (o teste confere).
   // Foco "qualidade" (21/11/2026): o mínimo em que o premium compensa (MSC 2 refris + 1 água + 6 drinks premium = 543
@@ -131,7 +131,7 @@
   var CIAS = {
     msc: {
       nome: "MSC",
-      // Avulso dos itens sem álcool aqui; o dos itens com álcool sai da média das marcas (MARCAS, embaixo).
+      // Avulso dos itens sem álcool aqui; o dos itens alcoólico básico sai da média das marcas (MARCAS, embaixo).
       avulso: { refri: 26, agua: 17, cafe: 21 },
       // Nome na tela, o pacote mais simples que cobre o item e TODAS as marcas com o preço de cada uma (Leonardo,
       // 21/11/2026: "Tem que mostrar todas as marcas e todos os preços possíveis... O valor pode ser a média mesmo").
@@ -302,7 +302,7 @@
   var NIVEIS = ["sem_pacote", "sem_alcool", "basico", "premium"];
   // Nome do pacote na tela, igual na MSC e na Costa (Leonardo, 17/12/2026, o mesmo da página Minha Viagem). O nome
   // oficial (campo pacote: Easy, My Drinks...) continua nas contas, nos dados e nas mensagens para o Leonardo.
-  var ROTULO_NIVEL = { sem_alcool: "Sem álcool", basico: "Com álcool", premium: "Álcool premium" };
+  var ROTULO_NIVEL = { sem_alcool: "Sem álcool", basico: "Alcoólico básico", premium: "Alcoólico premium" };
   var FAIXA = 0.35; // regra dos 35% (venda consultiva)
   // Regra dos 15% (Leonardo, 22/11/2026: "Se o valor individual não custar menos do que 15% do pacote, sempre indique o
   // pacote... e já venha selecionado... não quero fazer contas... Não é obrigatório"): dentro da faixa dos 35%, se o
@@ -314,7 +314,7 @@
   // em cada companhia (nivelPor) e, com uma companhia só, o nome dela (marcas).
   function itensDoFoco(cias, foco) {
     return ITENS.filter(function (it) {
-      // "qualidade" mostra TODOS os itens com álcool: o premium cobre também chope, drink clássico e vinho da casa
+      // "qualidade" mostra TODOS os itens alcoólico básico: o premium cobre também chope, drink clássico e vinho da casa
       // (Leonardo, 16/12/2026: "Chope, caipirinha e vinho da casa... teria que deixar para a pessoa informar se vai beber
       // isso"). ANTES: só os itens do premium, com o aviso "Chope, caipirinha e vinho da casa também estão inclusos".
       if (!it.alcool || foco !== "economia") return true;

@@ -1108,7 +1108,7 @@
            com Costa o botão fica apagado, com "só MSC" (marcar; temáticos liberados em 14/12/2026). ANTES: 4 cabines + "Qualquer uma" larga, e
            "Suíte" trazia Suíte e Yacht Club juntos. -->
       <div class="cartao"><div class="cartao-tit">Bebidas</div><div class="pilulas opcoes c2" data-f="b">
-        <button data-v="sem">Sem pacote</button><button data-v="soft">Sem álcool</button><button data-v="basico">Com álcool</button><button data-v="premium">Álcool premium</button></div>
+        <button data-v="sem">Sem pacote</button><button data-v="soft">Sem álcool</button><button data-v="basico">Alcoólico básico</button><button data-v="premium">Alcoólico premium</button></div>
         <!-- Sem o link "Abrir a calculadora" (Leonardo, 21/11/2026: "só deixar clicar para calcular a bebida quando já tiver
              selecionado alguma saída... senão vai dar confusão"): sem a saída, a calculadora abria pedindo MSC ou Costa.
              ANTES: "Qual pacote vale a pena? Abrir a calculadora" sempre à vista aqui. --></div>
@@ -1211,7 +1211,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261217d"></script>  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="mv.js?v=20261217e"></script>  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -1480,7 +1480,7 @@
     $('convite-calc').classList.toggle('forte', salva.b === 'entender');
     $('aviso-criancas').hidden = !temCrianca() || MV.lotacao(f) === '5';
     $('convite-calc').hidden = !MV.conviteCalc(salva.b, f.b);
-    $('legenda-pacote').textContent = e.b === 'sem' ? '' : 'Sem álcool = Não Alcoólico na MSC e My Soft Drinks na Costa. Com álcool = Easy na MSC e My Drinks na Costa. Álcool premium = Premium Extra na MSC e My Drinks Plus na Costa.';
+    $('legenda-pacote').textContent = e.b === 'sem' ? '' : 'Sem álcool = Não Alcoólico na MSC e My Soft Drinks na Costa. Alcoólico básico = Easy na MSC e My Drinks na Costa. Alcoólico premium = Premium Extra na MSC e My Drinks Plus na Costa.';
     var calc = MV.conviteCalc(salva.b, f.b);
     if (calc) {
       // Botão "Bebidas" (Leonardo, 17/12/2026: "Agora o botão é só bebidas"). ANTES: citava calc.botao ("Descobrir o pacote de bebidas ideal").
