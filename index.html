@@ -492,6 +492,16 @@
     .card .c-topo .fav { top: 10px; right: 13px; }
     .card .c-topo .c-info > .navio, .card .c-topo .c-info > .etiq { padding-right: 20px; padding-left: 20px; }
   }
+  /* Nome do navio sempre inteiro e no meio (Leonardo, 17/12/2026: "aquela parte do MSC ficar bem mais à esquerda e o nome do
+     navio... tá ficando com 3 pontinhos no final quando é no celular. Adeque ao tamanho do nome do navio, para ficar sempre
+     centralizado e sem os 3 pontinhos"). ajustarNomes() mede cada selo: nome que cabe fica como estava; nome que não cabe ganha
+     .apertado (MSC/Costa encostam à esquerda, só a direita guarda o espaço da estrela, divisão mais justa) e, se ainda não
+     couber, a letra do navio diminui até caber. ANTES: padding de 20-22 px dos dois lados e o nome cortado em "...". */
+  .card .c-topo .c-info > .navio.apertado, .card .c-topo .c-info > .etiq.tem.apertado { padding-left: 2px; padding-right: 20px; }
+  .navio.apertado .etiq, .etiq.tem.apertado { gap: 5px; letter-spacing: .4px; }
+  .navio.apertado .etiq i, .etiq.tem.apertado i { padding-left: 5px; letter-spacing: -.4px; text-overflow: clip; }
+  .card .c-topo .c-info > .navio.evento.medindo, .card .c-topo .c-info > .navio.evento.apertado { display: block; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  .card .c-topo .c-info > .navio.evento.apertado { letter-spacing: -.4px; }
   /* Temático com a mesma altura dos outros no computador (Leonardo, 23/11/2026: "O a definir tá deixando o card um pouquinho
      maior do que os outros. Deixa alinhado"). O bloco do temático tem 3 linhas (etiqueta, evento, noites | volta) e ficava 9 px
      mais alto, descendo as paradas e os preços. ANTES: mesmo espaçamento interno dos outros. */
@@ -1908,6 +1918,7 @@
       '<div class="grade" id="grade">' + html + '</div><button class="car-seta dir" data-car="1" aria-label="Próximas saídas">›</button></div>';
     $('dica').classList.toggle('tem', mostradas.length > 1);
     $('dica2').classList.toggle('tem', mostradas.length > 1);
+    ajustarNomes();
     ligarCarrossel();
     if (kAntes) rolarAte(kAntes);   // fica no mesmo cartão quando a tela redesenha (favorita, cabine do histórico)
     contar();
@@ -1918,6 +1929,46 @@
         '" target="_blank" rel="noopener">Chamar no WhatsApp</a></div>';
     }
   }
+
+  // Nome do navio inteiro no selo (17/12/2026), também na Costa e no temático (Leonardo, 17/12/2026: "para corrigir na costa
+  // também e nos temáticos"): sem "...", aproxima a marca da esquerda e, se precisar, diminui a letra do nome. No temático vale
+  // para a etiqueta "Temático | MSC Divina" e para o nome do evento (1 linha no celular).
+  // Mede só na largura: o nome fica numa linha (nowrap) e cabe ou não. ANTES (1ª versão de hoje) medir a altura dava falso
+  // "não cabe" (Diadema encolhia sem precisar).
+  function corta(el) { return el.scrollWidth > el.clientWidth + 0.5; }
+  function ajustarNomes() {
+    var selos = document.querySelectorAll('#grade .c-info > .navio, #grade .c-info > .etiq.tem');
+    for (var i = 0; i < selos.length; i++) {
+      var n = selos[i], evento = n.classList.contains('evento'), nome = evento ? n : n.querySelector('i');
+      if (!nome) continue;
+      n.classList.remove('apertado'); nome.style.fontSize = ''; n.style.fontSize = '';
+      if (evento) n.classList.add('medindo');   // uma linha só, para medir na largura
+      // A etiqueta do temático também é medida inteira (o "MSC Divina" passava por baixo da estrela a 320 px).
+      var cortou = function () { return corta(nome) || (!evento && corta(n)); };
+      if (!cortou()) { n.classList.remove('medindo'); continue; }
+      n.classList.add('apertado');
+      var t = parseFloat(getComputedStyle(nome).fontSize), min = evento ? 9 : 10;
+      while (cortou() && t > min) { t -= 0.5; nome.style.fontSize = t + 'px'; }
+      // Temático a 320 px: a palavra "Temático" também diminui até a etiqueta caber.
+      if (n.classList.contains('tem')) {
+        var e = parseFloat(getComputedStyle(n).fontSize);
+        while (cortou() && e > 8.5) { e -= 0.5; n.style.fontSize = e + 'px'; nome.style.fontSize = Math.min(t, e) + 'px'; }
+      }
+      n.classList.remove('medindo');
+    }
+    // Noites | volta também inteiros (a 320 px "volta dom 28/03" da Costa saía da borda).
+    var pers = document.querySelectorAll('#grade .c-info > .periodo');
+    for (var j = 0; j < pers.length; j++) {
+      var p = pers[j], partes = p.querySelectorAll('.noites, .volta'), k;
+      for (k = 0; k < partes.length; k++) partes[k].style.fontSize = '';
+      if (!partes.length || !corta(p)) continue;
+      var f = parseFloat(getComputedStyle(partes[0]).fontSize);
+      while (corta(p) && f > 10) { f -= 0.5; for (k = 0; k < partes.length; k++) partes[k].style.fontSize = f + 'px'; }
+    }
+  }
+  var nomesTimer;
+  window.addEventListener('resize', function () { clearTimeout(nomesTimer); nomesTimer = setTimeout(ajustarNomes, 150); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { ajustarNomes(); });
 
   // Contagem embaixo do carrossel e setas do computador (a da ponta some).
   var lista = [], voltarInicio = false;
