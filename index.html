@@ -1012,6 +1012,27 @@
   .card .cabs .cab.esgotada { min-height: 56px; }
   @media (max-width: 459px) { .cabs.cinco .cab:nth-child(-n+3) b { font-size: 16px; } }   /* R$ 10.724 cabe no celular */
   @media (max-width: 379px) { .cabs.cinco .cab.yc small i { display: none; } .cabs.cinco .cab:nth-child(-n+3) { padding-left: 4px; padding-right: 2px; } .cabs.cinco .cab:nth-child(-n+3) b { font-size: 15px; } }   /* 360 px: "Yacht Club · p/pessoa" não cabe */
+  /* TELA BAIXA DE NOTEBOOK (Leonardo, 17/12/2026: "quero que caiba no meu notebook... Todo card... tem que deixar o melhor possível
+     para que não fique ruim de clicar"): notebook 1366x768 = 615 px de altura útil no Chrome; a barra da pesquisa (69) + o card
+     (594) não cabiam e os botões ficavam escondidos. Só em computador com a janela até 700 px de altura: menos espaço em volta
+     (nunca nos botões nem na fonte), barra da pesquisa 59, selo do histórico mais perto e gráfico 8 mais baixo (ver grafico()). Card até ~545 px. Telas maiores
+     e celular não mudam (teto de 600 continua). ANTES: 594 px em qualquer computador. */
+  @media (min-width: 700px) and (max-height: 700px) {
+    .filtros:not(.aberto) { padding: 5px 8px; }
+    .filtros:not(.aberto) .mudar { padding-top: 3px; padding-bottom: 3px; }
+    .card .c-topo { padding-top: 6px; padding-bottom: 6px; row-gap: 3px; }
+    .card .cabs:not(.uma):not(.troca) { row-gap: 6px; }
+    .card .cabs:not(.uma):not(.troca) .cab.cab { min-height: 50px; padding-top: 2px; padding-bottom: 2px; }
+    .card .cabs .cab.esgotada { min-height: 50px; }
+    .card .detalhe h3 { margin: 3px 0 2px; }
+    .card .detalhe .abas { margin-bottom: 5px; }
+    .card .nivel { padding-top: 5px; padding-bottom: 5px; }
+    .card > .detalhe > .graf-box { margin-bottom: 4px; }
+    .card .termometro { margin-top: 0; }
+    .card > .detalhe { padding-bottom: 6px; }
+    .card .acoes .btn { padding-top: 7px; padding-bottom: 7px; }
+    .card .detalhe > .alerta-preco { margin-top: 4px; }
+  }
 </style>
 </head>
 <body>
@@ -1791,6 +1812,7 @@
   // "Esgotada" em vermelho. Valor em cima só no menor e no maior; data no menor, maior e hoje (até 7 dias, todas),
   // sem encostar. As barras começam em 85% do menor preço (do zero, R$ 100 de diferença nem apareceria). Toque/mouse na
   // coluna mostra o balão com o preço do dia. ANTES: linha arredondada com bolinhas e o "×" nos dias esgotados.
+  function TELA_BAIXA() { return !!(window.matchMedia && matchMedia('(min-width: 700px) and (max-height: 700px)').matches); }
   function grafico(pts, fx, semLegenda, regua) {
     var PESO_COMUM = 0.5, PISO_GRAF = 0.25;   // régua suave (15/12/2026, ver fr() abaixo)
     // Barras ~17 px mais baixas para o card caber com os botões (Leonardo, 23/11/2026: "Os botões têm que aparecer, tem que
@@ -1799,7 +1821,8 @@
     // Sem o selo de menor/maior preço, as barras ganham o lugar dele (Leonardo, 21/11/2026: "quando não tem menor preço do
     // histórico ou maior preço do histórico, as barras do gráfico podem ficar um pouco maiores"): +40 na altura (~34 px na
     // tela, o tamanho do selo), e o card fica da mesma altura dos outros. ANTES: um selo invisível guardava o lugar.
-    if (!semLegenda) H += 32;   // 16/12/2026, teto de 600 px: gráfico 56 + 32 (ANTES 72 + 40)
+    if (TELA_BAIXA()) H -= 8;   // notebook de tela baixa (17/12/2026): ver "TELA BAIXA DE NOTEBOOK" no CSS; ANTES 56 em todo computador
+    if (!semLegenda) H += TELA_BAIXA() ? 26 : 32;   // 16/12/2026, teto de 600 px: gráfico 56 + 32 (ANTES 72 + 40)
     // Hoje esgotada não tem a faixa colorida em cima: as barras ganham o lugar dela, para o card ter a mesma altura dos outros
     // (Leonardo, 23/11/2026: "Quebrou o layout quando está esgotada hoje"). ANTES: card mais baixo (ou mais alto, com 3 linhas).
     if (fx.pos === null) H += 37;
