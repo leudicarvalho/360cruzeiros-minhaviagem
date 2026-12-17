@@ -106,7 +106,7 @@
       if (ms.every(function (m) { return ok[m]; })) { ms.forEach(function (m) { delete ok[m]; }); ok[t] = 1; }
     });
     // temporada marcada = ela inteira: os meses e o Carnaval dela não somam nada
-    Object.keys(ok).forEach(function (x) { if (/^t/.test(x)) Object.keys(ok).forEach(function (y) { if (y !== x && temporada(y) === temporada(x)) delete ok[y]; }); });
+    Object.keys(ok).forEach(function (x) { if (/^t/.test(x)) Object.keys(ok).forEach(function (y) { if (y !== x && temporada(y) === temporada(x) && !(CARNAVAL[y] && CARNAVAL[y].festa === "fds")) delete ok[y]; }); });
     return Object.keys(ok).sort(function (a, b) { return chaveOrdem(a) < chaveOrdem(b) ? -1 : 1; });
   }
   // Período para o link e o Entur: a temporada vira os 12 meses dela.
@@ -217,18 +217,28 @@
     if (f.de || f.ate) return (!f.de || s.embarque >= f.de) && (!f.ate || s.embarque <= f.ate);
     var ps = lerPeriodo(f.p);
     if (!ps.length) return true;
-    return ps.some(function (x) {
+    function cabe(x) {
       var c = CARNAVAL[x];
       if (c && c.folga) return s.embarque <= c.ate && volta(s) >= c.de && diasDeTrabalho(s) <= MAX_DIAS_TRABALHO;
       return c ? (s.embarque <= c.ate && volta(s) >= c.de) : /^t/.test(x) ? temporada(mesDe(s.embarque)) === temporada(x) : mesDe(s.embarque) === x;
-    });
+    }
+    // Fins de semana + mês (Leonardo, 17/12/2026): "deve mostrar somente finais de semana daquele mês ou dos meses
+    // selecionados. Se selecionar só final de semana, mostra todos". ANTES: somava (todos os fins de semana + o mês inteiro).
+    var fds = ps.filter(eFds), meses = ps.filter(function (x) { return /^[mt]/.test(x); });
+    if (fds.length && meses.length) {
+      var outros = ps.filter(function (x) { return !eFds(x) && !/^[mt]/.test(x); });
+      return (fds.some(cabe) && meses.some(cabe)) || outros.some(cabe);
+    }
+    return ps.some(cabe);
   }
+  function eFds(x) { return !!CARNAVAL[x] && CARNAVAL[x].festa === "fds"; }
   // Janela do período pedido (para achar as saídas mais próximas): [de, ate] ou null.
   function janela(f) {
     if (f.de || f.ate) return [f.de || f.ate, f.ate || f.de];
     var ps = lerPeriodo(f.p);
     if (!ps.length) return null;
     var ds = [], as = [];
+    if (ps.some(eFds) && ps.some(function (x) { return /^[mt]/.test(x); })) ps = ps.filter(function (x) { return !eFds(x); });   // fds + mês: a janela é a do mês
     ps.forEach(function (x) {
       var c = CARNAVAL[x];
       if (c) { ds.push(c.de < c.ate ? c.de : c.ate); as.push(c.de < c.ate ? c.ate : c.de); return; }
