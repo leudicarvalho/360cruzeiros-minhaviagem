@@ -1065,7 +1065,7 @@
     </div>
     <h1>Seu cruzeiro saindo de Santos</h1>
     <p class="chamada" id="chamada"><small>Carregando os preços de hoje...</small></p>
-    <div class="selos"><span>MSC e Costa</span><span>Ida e volta por Santos</span><span>Taxas inclusas</span></div>
+    <div class="selos"><span id="selo-cia">MSC e Costa</span><span>Ida e volta por Santos</span><span>Taxas inclusas</span></div>
     <p class="resumo" id="resumo"></p>
   </header>
 
@@ -1898,6 +1898,7 @@
 
   // Chamada do topo: o menor preço por pessoa da pesquisa (cabine e pacote escolhidos).
   function chamada(lista, a) {
+    $('selo-cia').textContent = MV.seloCia(lista, f.cia);
     if (!lista.length) { $('chamada').innerHTML = '<small>Com o preço de hoje, para a sua pesquisa</small>'; return; }
     var m = MV.precoOrdem(lista.slice().sort(function (x, y) { return MV.precoOrdem(x, f2()) - MV.precoOrdem(y, f2()); })[0], f2());
     $('chamada').innerHTML = '<small>Na sua pesquisa' + (temCrianca() ? ', com as crianças como adultos' : '') + ', a partir de</small><strong>' + reais(m / a) + '<span>por pessoa</span></strong>';
@@ -1913,7 +1914,7 @@
     $('topo-lista').hidden = !pesquisou;
     $('dica').classList.remove('tem');
     $('dica2').classList.remove('tem');
-    if (!pesquisou) { $('lista').innerHTML = ''; $('chamada').innerHTML = '<small>Cruzeiros com o preço de hoje</small>'; return; }
+    if (!pesquisou) { $('selo-cia').textContent = 'MSC e Costa'; $('lista').innerHTML = ''; $('chamada').innerHTML = '<small>Cruzeiros com o preço de hoje</small>'; return; }
     if (MV.lotacao(f) === '5') {
       $('chamada').innerHTML = '<small>Para 5 ou mais pessoas, eu monto as opções pelo WhatsApp</small>';
       $('titulo-lista').innerHTML = 'Para <em>5 ou mais</em> pessoas';

@@ -598,6 +598,15 @@
     ps.forEach(function (x) { if (CARNAVAL[x]) nomes.push(CARNAVAL[x].nome); });
     return nomes.length === 1 ? nomes[0] : nomes.slice(0, -1).join(", ") + " e " + nomes[nomes.length - 1];
   }
+  // Selo de companhia no topo (Leonardo, 17/12/2026: "Aquela parte do MSC e Costa poderia mudar de acordo com a pesquisa do
+  // cliente, se for só uma das duas"): segue as saídas que aparecem; sem saída, a companhia filtrada. ANTES: sempre "MSC e Costa".
+  function seloCia(lista, cia) {
+    var costa = false, msc = false;
+    (lista || []).forEach(function (s) { if (/^Costa/.test(s.navio || "")) costa = true; else msc = true; });
+    if (!costa && !msc) { if (cia === "Costa") costa = true; else if (cia === "MSC" || cia === "Temático") msc = true; else return "MSC e Costa"; }
+    return costa && msc ? "MSC e Costa" : costa ? "Costa" : "MSC";
+  }
+
   function resumoBarra(f) {
     var p = pesquisaDe(f), resto = [];
     if (p.t !== "todos") resto.push(p.t === "mini" ? "3 e 4 noites" : "5+ noites");
@@ -869,7 +878,7 @@
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
     incluso: incluso, comExperience: comExperience,
     filtrar: filtrar, esgotadaNa: esgotadaNa, outraComPreco: outraComPreco, maisProximas: maisProximas, pesquisaDe: pesquisaDe, mesmaPesquisa: mesmaPesquisa, montarEnvio: montarEnvio,
-    linkPesquisa: linkPesquisa, resumo: resumo, resumoBarra: resumoBarra, conferirWhats: conferirWhats, linhaDoTempo: linhaDoTempo };
+    linkPesquisa: linkPesquisa, resumo: resumo, resumoBarra: resumoBarra, seloCia: seloCia, conferirWhats: conferirWhats, linhaDoTempo: linhaDoTempo };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else raiz.MV = api;
 })(this);
