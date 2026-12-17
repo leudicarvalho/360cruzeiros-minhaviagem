@@ -696,16 +696,17 @@
   .nivel.esgotada .hoje-v strong { color: var(--vermelho-texto); }
   .nivel.esgotada .hoje-v strong em { display: block; margin: 2px 0 0; }
   .faixa { position: relative; margin: 26px 4px 4px; }
-  .faixa .barra-cor { display: flex; height: 8px; border-radius: 8px; overflow: hidden; }
+  /* régua 5 px desde 17/12/2026 (Leonardo: "um pouco mais fino, mas não tão fino"); ANTES 8 px, Hoje e riscos 18 px */
+  .faixa .barra-cor { display: flex; height: 5px; border-radius: 8px; overflow: hidden; }
   .faixa .barra-cor i { flex: 1; }
   .faixa .barra-cor i:nth-child(1) { background: #1fa855; }
   .faixa .barra-cor i:nth-child(2) { background: #f2c230; }
   .faixa .barra-cor i:nth-child(3) { background: #d64535; }
   .faixa .marca { position: absolute; top: -24px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
   .faixa .marca span { font-size: 12.5px; font-weight: 700; color: #fff; background: var(--texto); border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
-  .faixa .marca::after { content: ''; width: 3px; height: 18px; background: var(--texto); border-radius: 2px; margin-top: 1px; box-shadow: 0 0 0 2px #fff; }
+  .faixa .marca::after { content: ''; width: 3px; height: 15px; background: var(--texto); border-radius: 2px; margin-top: 1px; box-shadow: 0 0 0 2px #fff; }
   .faixa .marca.ponta-e span { transform: translateX(40%); }
-  .faixa > .risco-min, .faixa > .risco-max { position: absolute; top: -5px; width: 4px; height: 18px; margin-left: -2px; border-radius: 3px; box-shadow: 0 0 0 2px #fff; z-index: 1; }
+  .faixa > .risco-min, .faixa > .risco-max { position: absolute; top: -5px; width: 4px; height: 15px; margin-left: -2px; border-radius: 3px; box-shadow: 0 0 0 2px #fff; z-index: 1; }
   .faixa > .risco-min { background: #1fa855; }
   .faixa > .risco-max { background: #d64535; }
   .faixa .marca { z-index: 2; }
@@ -1838,6 +1839,7 @@
     // histórico ou maior preço do histórico, as barras do gráfico podem ficar um pouco maiores"): +40 na altura (~34 px na
     // tela, o tamanho do selo), e o card fica da mesma altura dos outros. ANTES: um selo invisível guardava o lugar.
     if (TELA_BAIXA()) H -= 12;   // notebook de tela baixa (17/12/2026): ver "TELA BAIXA DE NOTEBOOK" no CSS; ANTES 56 em todo computador
+    H += 3;   // régua colorida mais fina (Leonardo, 17/12/2026: "deixar o gráfico horizontal um pouco mais fino... aumentar um pouquinho o gráfico das barras"): barra-cor 8 -> 5 px e os 3 px vão para as barras, card da mesma altura. ANTES: sem este +3
     if (!semLegenda) H += TELA_BAIXA() ? 22 : 32;   // 16/12/2026, teto de 600 px: gráfico 56 + 32 (ANTES 72 + 40)
     // Hoje esgotada não tem a faixa colorida em cima: as barras ganham o lugar dela, para o card ter a mesma altura dos outros
     // (Leonardo, 23/11/2026: "Quebrou o layout quando está esgotada hoje"). ANTES: card mais baixo (ou mais alto, com 3 linhas).
