@@ -1528,7 +1528,7 @@
       '<div class="cabs' + (troca ? ' troca' : cabs.length === 1 ? ' uma' : cabs.length === 5 ? ' cinco' : '') + '"' + (troca && alturaCabs[s.id] ? ' style="height:' + alturaCabs[s.id] + 'px"' : '') + '>' + celulas + '</div><p class="pp">' + nota + '</p>' +
       (temCrianca() ? '<div class="cri"><b>Com criança pode sair menos.</b> O valor depende da idade de cada uma.' +
         '<a class="btn" href="' + esc(linkWhats(MV.msgIdades(s, f, menor || cabs[0]))) + '" target="_blank" rel="noopener">Valor exato com as idades</a></div>' : '') +
-      detalhe(s) + seloVendido(s, cabDetalhe[s.id] || menorCabine(s)) + seloCredito(s, a, cabs, menor) + '</div>';
+      detalhe(s) + seloVendido(s, cabDetalhe[s.id] || menorCabine(s), cabs, function (c) { return typeof MV.total(s, a, c, f.b) === 'number'; }) + seloCredito(s, a, cabs, menor) + '</div>';
   }
 
   // CRÉDITO A BORDO (Leonardo, 15/12/2026, "sim"; Costa Summer Sale): ocup[N].ob = {cab: R$ por pessoa} vem do gerar_dados.py,
@@ -1549,7 +1549,16 @@
   // nada o tamanho do card"): s.vendT = {int/ext/var/sui: %}; o selo mostra o da cabine aberta no Histórico ("Interna · 85%
   // vendida", "Interna quase lotada") e muda ao trocar a aba. Yacht Club e cabine sem % = sem selo. Dado antigo sem vendT =
   // o % da saída, como antes. ANTES: só o % da saída inteira ("85% vendido", "Quase lotado").
-  function seloVendido(s, cab) {
+  // CORREÇÃO (Leonardo, 17/12/2026: "incoerência no externa quase lotada e depois mostra esgotada"; "Ali só aparece quando passa
+  // o mouse por cima, tem que ficar igual o primeiro print"): cabine sem preço (esgotada, indisponível) nunca tem selo; se a
+  // cabine aberta não tem selo, vale a cabine do card com mais % vendido (com preço), para o % ficar sempre à vista no alto.
+  // ANTES: selo só da cabine aberta, mesmo esgotada ("Externa quase lotada" + "Esgotada"); as outras só na dica do mouse.
+  function seloVendido(s, cab, cabs, temPreco) {
+    if (s.vendT) {
+      var ok = function (c) { return c && typeof s.vendT[c] === 'number' && s.vendT[c] >= 50 && (!temPreco || temPreco(c)); };
+      if (!ok(cab)) cab = (cabs || []).filter(ok).sort(function (x, y) { return s.vendT[y] - s.vendT[x]; })[0];
+      if (!cab) return '';
+    }
     var v = s.vendT ? s.vendT[cab] : s.vend, nome = s.vendT ? NOME[cab] : '';
     if (typeof v !== 'number' || v < 50) return '';
     var dica = ' title="Estimativa ' + (nome ? 'da ' + nome + ' ' : '') + 'pela contagem de cabines livres' + (dados.vendLido ? ' em ' + dm(dados.vendLido) : '') + '"';
@@ -1561,7 +1570,7 @@
   function barraVendida(s, c) {
     var v = s.vendT && s.vendT[c];
     if (typeof v !== 'number' || v < 50) return '';
-    return '<i class="cab-vend' + (v >= 90 ? ' vm' : '') + '" title="' + NOME[c] + ': ' + (v >= 90 ? 'quase lotada' : v + '% vendida') + ' (estimativa)"><b style="width:' + v + '%"></b></i>';
+    return '<i class="cab-vend' + (v >= 90 ? ' vm' : '') + '" aria-hidden="true"><b style="width:' + v + '%"></b></i>';   // sem dica do mouse (17/12)
   }
 
   // Topo do card (Leonardo, 22/11/2026: "o Costa e o MSC fica repetido. Quem sabe o destaque para o MSC e para o Costa pode
