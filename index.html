@@ -1553,7 +1553,12 @@
   // o mouse por cima, tem que ficar igual o primeiro print"): cabine sem preço (esgotada, indisponível) nunca tem selo; se a
   // cabine aberta não tem selo, vale a cabine do card com mais % vendido (com preço), para o % ficar sempre à vista no alto.
   // ANTES: selo só da cabine aberta, mesmo esgotada ("Externa quase lotada" + "Esgotada"); as outras só na dica do mouse.
+  // ABA ESGOTADA = SEM SELO (Leonardo, 17/12/2026: "Quando a linha histórico muda para alguma que já está esgotada, deixe sem
+  // nada lá em cima no porcento vendido"): a cabine aberta no Histórico sem preço (esgotada, indisponível) não puxa o % de outra.
+  // ANTES: valia a cabine do card com mais % vendido ("Suíte · 75% vendida" com a Interna esgotada aberta).
+  // A aba que abre sozinha já é a do Melhor preço (menorCabine), com o selo e o histórico dela.
   function seloVendido(s, cab, cabs, temPreco) {
+    if (temPreco && cab && !temPreco(cab)) return '';
     if (s.vendT) {
       var ok = function (c) { return c && typeof s.vendT[c] === 'number' && s.vendT[c] >= 50 && (!temPreco || temPreco(c)); };
       if (!ok(cab)) cab = (cabs || []).filter(ok).sort(function (x, y) { return s.vendT[y] - s.vendT[x]; })[0];
