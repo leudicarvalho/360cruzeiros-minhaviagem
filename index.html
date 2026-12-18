@@ -1637,8 +1637,16 @@
   // ANTES: valia a cabine do card com mais % vendido ("Suíte · 75% vendida" com a Interna esgotada aberta).
   // A aba que abre sozinha já é a do Melhor preço (menorCabine), com o selo e o histórico dela.
   // "Quase esgotada", não "quase lotada" (Leonardo, 17/12/2026: "Interna quase lotada troque essa mensagem para quase esgotada").
+  // ÚLTIMAS N CABINES (Leonardo, 18/12/2026, opção 1): s.livT = {int/ext/var/sui: livres} (1 a 5, contagem com até 2 dias,
+  // gerar_dados.py). A cabine aberta com livT = vermelho piscando "Interna · últimas 3 cabines" ("última cabine" com 1), mesmo
+  // sem %. Sem livT, de 90% em diante o vermelho mostra o % de verdade ("Interna · 92% vendida"). ANTES: "Interna quase esgotada".
   function seloVendido(s, cab, cabs, temPreco) {
     if (temPreco && cab && !temPreco(cab)) return '';
+    var liv = s.livT && cab ? s.livT[cab] : null;
+    if (typeof liv === 'number' && liv >= 1 && NOME[cab]) {
+      var dl = ' title="' + (liv === 1 ? 'Só 1 cabine livre' : 'Só ' + liv + ' cabines livres') + ' na contagem' + (dados.vendLido ? ' de ' + dm(dados.vendLido) : '') + '"';
+      return '<span class="vend vm"' + dl + '>' + NOME[cab] + ' · ' + (liv === 1 ? 'última cabine' : 'últimas ' + liv + ' cabines') + '</span>';
+    }
     if (s.vendT) {
       var ok = function (c) { return c && typeof s.vendT[c] === 'number' && s.vendT[c] >= 50 && (!temPreco || temPreco(c)); };
       // SÓ A CABINE ABERTA (Leonardo, 17/12/2026, caso Festivalzinho 17/01: "não está funcionando quando troca interna,
@@ -1649,7 +1657,7 @@
     var v = s.vendT ? s.vendT[cab] : s.vend, nome = s.vendT ? NOME[cab] : '';
     if (typeof v !== 'number' || v < 50) return '';
     var dica = ' title="Estimativa ' + (nome ? 'da ' + nome + ' ' : '') + 'pela contagem de cabines livres' + (dados.vendLido ? ' em ' + dm(dados.vendLido) : '') + '"';
-    if (v >= 90) return '<span class="vend vm"' + dica + '>' + (nome ? nome + ' quase esgotada' : 'Quase esgotado') + '</span>';
+    if (v >= 90) return '<span class="vend vm"' + dica + '>' + (nome ? nome + ' · ' + v + '% vendida' : v + '% vendido') + '</span>';
     return '<span class="vend am"' + dica + '><i><b style="width:' + v + '%"></b></i>' + (nome ? nome + ' · ' + v + '% vendida' : v + '% vendido') + '</span>';
   }
   // Barrinha do % vendido dentro de cada quadradinho de cabine (17/12/2026): 3 px colada na borda de baixo, por dentro, sem
