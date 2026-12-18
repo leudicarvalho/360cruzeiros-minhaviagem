@@ -885,7 +885,33 @@
     return q.length ? "?" + q.join("&") : "";
   }
 
-  var api = { diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
+  // Dicas da pesquisa sem resultado (Leonardo, 18/12/2026: "dê dicas do que pode mudar... pode só ter um mini cruzeiro, ou
+  // pode ter só um cruzeiro de mais noites, pode ser o tipo da cabine"): solta UMA escolha de cada vez (noites, cabine,
+  // navio, companhia, datas) e só mostra a dica que faria aparecer saída. Nenhuma sozinha resolve = as dicas gerais.
+  // ANTES: só "Nenhuma saída para esta pesquisa", sem dizer o que mudar.
+  function dicasSemResultado(saidas, f, hoje) {
+    function acha(mudar) {
+      var r = filtrar(saidas, Object.assign({}, f, mudar), hoje);
+      return r.lista.length + r.esgotadas.length + r.semPreco.length > 0;
+    }
+    function soDuracao(t) { return acha({ t: t }); }
+    var d = [], k = lerCabines(f.k), datas = !!(f.de || f.ate) || lerPeriodo(f.p).length > 0;
+    if (f.t === "mini" && soDuracao("longo")) d.push("Nessas datas só tem cruzeiro de 5 noites ou mais. Em Noites, marque “5 ou mais” ou “Todas”.");
+    if (f.t === "longo" && soDuracao("mini")) d.push("Nessas datas só tem mini cruzeiro, de 3 e 4 noites. Em Noites, marque “3 e 4” ou “Todas”.");
+    if (k !== "todas" && acha({ k: "todas" }))
+      d.push((k.split(".").length > 1 ? "As cabines marcadas não estão" : "A cabine " + NOME_CABINE[k] + " não está") +
+        " disponível nessas datas. Em Cabine, marque “Qualquer uma”.");
+    if (f.navio && acha({ navio: "" })) d.push("O " + f.navio + " não sai nessas datas. Em Companhia e navio, escolha “Todos os navios”.");
+    if (f.cia && f.cia !== "todas" && acha({ cia: "todas", navio: "" })) d.push("Nessas datas só tem saída de outra companhia. Em Companhia e navio, marque “MSC e Costa”.");
+    if (f.de && !f.ate && acha({ de: "", ate: "", p: "" })) d.push("Você marcou só o dia do embarque, então aparecem apenas as saídas desse dia. Marque também a data da volta para ver um período.");
+    else if (datas && acha({ de: "", ate: "", p: "" })) d.push("Nessas datas não tem saída com o que você escolheu. Experimente abrir mais o período ou escolher outro mês.");
+    if (d.length) return d;
+    return ["Experimente outras datas: as saídas mudam bastante de um mês para outro.",
+      "Em Noites, marque “Todas”: às vezes só tem mini cruzeiro ou só cruzeiro mais longo.",
+      "Em Cabine, marque “Qualquer uma”: nem toda cabine está disponível em todas as saídas."];
+  }
+
+  var api = { dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,

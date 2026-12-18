@@ -744,6 +744,10 @@
   .sem-res b { display: block; color: var(--texto, #1d2b33); font-size: 17px; }
   .sem-res .pesq-feita { display: block; margin-top: 4px; }
   .sem-res .btn { display: block; width: 100%; }
+  .sem-res .dicas { text-align: left; max-width: 420px; margin: 12px auto 4px; font-size: 14px; }
+  .sem-res .dicas b { font-size: 14px; margin-bottom: 4px; }
+  .sem-res .dicas ul { margin: 0; padding-left: 18px; }
+  .sem-res .dicas li { margin: 4px 0; }
   .termometro { margin-top: 10px; }
 
   section.conversa { margin-top: 22px; background: var(--card); border: 1px solid var(--linha); border-top: 4px solid var(--verde); border-radius: 20px; padding: 18px 16px; text-align: center; }
@@ -1952,7 +1956,11 @@
       $('titulo-lista').innerHTML = 'Nenhuma saída para esta pesquisa';
       $('chamada').innerHTML = '<small>Nenhuma saída para a sua pesquisa</small>';
       var podeSalva = temPref && !MV.mesmaPesquisa(pesquisaAtual(), salva) || temPref && (f.navio || f.cia !== (salva.cia || 'todas'));
+      // Dicas do que mudar (Leonardo, 18/12/2026): só as que fariam aparecer saída (MV.dicasSemResultado).
+      var dicas = MV.dicasSemResultado(dados.saidas, g, hoje);
       aviso = '<div class="vazio sem-res"><span class="pesq-feita">Você pesquisou: ' + esc(MV.resumo(pesquisaAtual())) + '</span>' +
+        '<div class="dicas"><b>' + (dicas.length === 1 ? 'Dica' : 'Dicas') + ' para achar o seu cruzeiro</b><ul>' +
+        dicas.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
         '<button class="btn" data-vazio="refazer">Refazer pesquisa</button>' +
         (podeSalva ? '<button class="btn contorno" data-vazio="salva">Carregar minha pesquisa salva</button>' : '') +
         '<a class="btn contorno" href="' + linkWhats('Oi, Leonardo! Vi minha página de cruzeiros e não achei a data que eu posso. Pesquisei: ' + MV.resumo(pesquisaAtual()) + '. Pode me ajudar?') + '" target="_blank" rel="noopener">Chamar no WhatsApp</a></div>';
