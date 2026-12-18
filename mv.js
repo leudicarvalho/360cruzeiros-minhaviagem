@@ -890,9 +890,10 @@
   // navio, companhia, datas) e só mostra a dica que faria aparecer saída. Nenhuma sozinha resolve = as dicas gerais.
   // ANTES: só "Nenhuma saída para esta pesquisa", sem dizer o que mudar.
   function dicasSemResultado(saidas, f, hoje) {
+    // Só conta saída com preço, que dá para comprar (Leonardo, 18/12/2026, "sim"; caso dez 2026 + fins de semana, 5+ noites:
+    // a dica mandava marcar "3 e 4" e só aparecia o MSC Divina 26/12 ESGOTADO). ANTES: contava também esgotada e sem preço.
     function acha(mudar) {
-      var r = filtrar(saidas, Object.assign({}, f, mudar), hoje);
-      return r.lista.length + r.esgotadas.length + r.semPreco.length > 0;
+      return filtrar(saidas, Object.assign({}, f, mudar), hoje).lista.length > 0;
     }
     function soDuracao(t) { return acha({ t: t }); }
     var d = [], k = lerCabines(f.k), datas = !!(f.de || f.ate) || lerPeriodo(f.p).length > 0;
