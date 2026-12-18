@@ -65,9 +65,14 @@
   }
   var JANELA_FERIADO = { 1: [-2, 0], 2: [-3, 0], 4: [0, 3], 5: [0, 2], 6: [0, 1] };   // dia da semana: [início, fim]
   var DIA_CURTO = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  // SEM O FERIADÃO DE NATAL 2026 (Leonardo, 18/12/2026: "Vamos retirar"): o botão "Feriadão de Natal" (fe261225, sem
+  // gastar férias) só tinha o MSC Divina de 26/12, esgotado, e no resumo da pesquisa saía "Natal 2026", o mesmo nome do
+  // botão do Natal a bordo (nat26, que tem saídas). O 25/12 continua feriado na conta dos dias de trabalho; link antigo
+  // com fe261225 abre o nat26 (ANTIGOS). ANTES: havia os dois botões de Natal em 2026.
+  var SEM_FERIADAO = { "2026-12-25": 1 };
   Object.keys(FERIADOS).forEach(function (d) {
     var j = JANELA_FERIADO[diaSemana(d)];
-    if (!FERIADOS[d] || !j) return;
+    if (!FERIADOS[d] || !j || SEM_FERIADAO[d]) return;
     var a = +d.slice(0, 4), m = +d.slice(5, 7);
     CARNAVAL["fe" + d.slice(2, 4) + d.slice(5, 7) + d.slice(8, 10)] = { nome: FERIADOS[d] + " " + a,
       curto: FERIADOS[d] === "Natal" ? "Feriadão de Natal" : FERIADOS[d],   // 11/12/2026: não repetir o botão "Natal" (nat26)
@@ -82,7 +87,8 @@
   // período "uh" = as saídas marcadas com "uh" no precos.json (gerar_dados.py ultima_hora: embarque em 7 a 45 dias e uma
   // cabine 10%+ abaixo do maior preço dos últimos 21 dias). Não tem temporada nem janela de datas; no link vai como "uh".
   var ULTIMA = "uh";
-  var ANTIGOS = { nd26: "m2611.m2612", jf27: "m2701.m2702", ma27: "m2703.m2704" };   // códigos do Lead Ads
+  var ANTIGOS = { nd26: "m2611.m2612", jf27: "m2701.m2702", ma27: "m2703.m2704",   // códigos do Lead Ads
+    fe261225: "nat26" };   // feriadão de Natal 2026 retirado (18/12/2026)
   var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   function mesDe(iso) { return "m" + iso.slice(2, 4) + iso.slice(5, 7); }
   function nomeMes(m) { return MESES[+m.slice(3, 5) - 1] + " 20" + m.slice(1, 3); }
