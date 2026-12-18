@@ -904,7 +904,13 @@
         " disponível nessas datas. Em Cabine, marque “Qualquer uma”.");
     if (f.navio && acha({ navio: "" })) d.push("O " + f.navio + " não sai nessas datas. Em Companhia e navio, escolha “Todos os navios”.");
     if (f.cia && f.cia !== "todas" && acha({ cia: "todas", navio: "" })) d.push("Nessas datas só tem saída de outra companhia. Em Companhia e navio, marque “MSC e Costa”.");
-    if (f.de && !f.ate && acha({ de: "", ate: "", p: "" })) d.push("Você marcou só o dia do embarque, então aparecem apenas as saídas desse dia. Marque também a data da volta para ver um período.");
+    // Fins de semana travando (Leonardo, 18/12/2026, "sim"; caso dez 2026 + jan 2027 + fins de semana, 5+ noites: sem o
+    // "Fins de semana", janeiro tem 14 saídas de 7 noites). Vem no lugar da dica genérica de datas.
+    var ps = lerPeriodo(f.p), semFds = ps.filter(function (x) { return !eFds(x); });
+    if (!(f.de || f.ate) && semFds.length < ps.length && acha({ p: semFds.join(".") }))
+      d.push("Fins de semana mostra só cruzeiros curtos, que faltam no máximo 2 dias de trabalho." +
+        (f.t === "longo" ? " Para 5 noites ou mais, desmarque Fins de semana." : " Desmarque Fins de semana para ver as outras saídas."));
+    else if (f.de && !f.ate && acha({ de: "", ate: "", p: "" })) d.push("Você marcou só o dia do embarque, então aparecem apenas as saídas desse dia. Marque também a data da volta para ver um período.");
     else if (datas && acha({ de: "", ate: "", p: "" })) d.push("Nessas datas não tem saída com o que você escolheu. Experimente abrir mais o período ou escolher outro mês.");
     if (d.length) return d;
     return ["Experimente outras datas: as saídas mudam bastante de um mês para outro.",
