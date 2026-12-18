@@ -12,7 +12,8 @@
   "use strict";
   var DONO = "leudicarvalho";
   var GUARDA = "https://mv-pesquisas.360cruzeiros.workers.dev/c/";
-  var CHAVES = ["t", "p", "de", "ate", "a", "c", "k", "b", "i", "id"];
+  // "cia" (Leonardo, 18/12/2026, TAREFAS 593): cia=tematico abre a página já em "Temáticos". ANTES: a companhia não passava.
+  var CHAVES = ["t", "p", "de", "ate", "a", "c", "k", "b", "i", "cia", "id"];
 
   // "?k3F9x2" -> { codigo: "k3F9x2" } (guarda-pesquisas); "?0123abcd...(32)" -> { gist: "0123abcd..." }; outra coisa = null
   function lerCurto(busca) {

@@ -182,6 +182,7 @@
     var x = lerCabines(k);
     return x === "todas" ? x : lerCabines(x.split(".").filter(function (c) { return c !== "yc"; }).join("."));
   }
+  var CIA_LINK = { msc: "MSC", costa: "Costa", tematico: "Temático", "temático": "Temático" };
   function lerPesquisa(busca) {
     var q = {};
     String(busca || "").replace(/^\?/, "").split("&").forEach(function (par) {
@@ -209,6 +210,11 @@
     // código). Aceita "+55 54 99936-2828", "5554999362828" etc.; inválido ou "{{...}}" não trocado = vazio.
     // ANTES: o link não levava dado pessoal e o Salvar pedia o WhatsApp.
     r.w = conferirWhats(String(q.w || "").replace(/^\{\{.*\}\}$/, "")).num;
+    // Companhia no link (Leonardo, 18/12/2026, TAREFAS 593: "Se ele pedir temático, daí cotar e liberar o site para mostrar
+    // também os temáticos"): cia=tematico abre já em "Temáticos"; cia=msc / cia=costa numa só; outra coisa ou sem cia =
+    // "todas" (o botão "MSC e Costa", padrão). Não entra na preferência salva nem no linkPesquisa. ANTES: a companhia não ia
+    // no link e a página sempre abria em "Todas", com os temáticos misturados.
+    r.cia = CIA_LINK[String(q.cia || "").trim().toLowerCase()] || "todas";
     return r;
   }
 
@@ -471,11 +477,20 @@
   // Volta { lista: com preço, esgotadas: cabines escolhidas esgotadas (aparecem depois, por data, com "Esgotada"),
   // semPreco: cabem nos filtros mas sem preço de hoje para esses adultos }.
   // Esgotadas à parte (Leonardo, 21/11/2026, "Mostrar como Esgotada"). ANTES: iam para "sem o preço de hoje".
+  // Companhia (Leonardo, 18/12/2026, TAREFAS 593: "ao invés do botão todos, ficar MSC e Costa"; "vamos deixar só para quando
+  // pedir mesmo"): "todas" = o botão "MSC e Costa", só as duas, SEM os temáticos; o temático aparece só em "Temáticos".
+  // Sem companhia (chamada antiga, sem cia) = todas as saídas. ANTES (21/11/2026): "todas" mostrava MSC, Costa e temáticos
+  // juntos, e um temático (Festivalzinho 17/01) saiu em 1º para quem queria só "o mais em conta".
+  function doCia(s, cia) {
+    if (!cia) return true;
+    if (cia === "todas") return s.cia !== "Temático";
+    return s.cia === cia;
+  }
   function filtrar(saidas, f, hoje) {
     saidas = saidas.map(function (s) { return comExperience(s, f.b); });   // Varanda Experience do temático (16/12/2026)
     var base = saidas.filter(function (s) {
       return s.embarque > hoje && doTipo(s, f.t) && noPeriodo(s, f) && (!f.navio || s.navio === f.navio) &&
-        (!f.cia || f.cia === "todas" || s.cia === f.cia) &&   // companhia (Leonardo, 21/11/2026): MSC, Costa ou todas
+        doCia(s, f.cia) &&   // companhia: MSC e Costa (padrão), MSC, Costa ou Temáticos (18/12/2026)
         temTipo(s, f.k);   // sem nenhum dos tipos marcados (Costa com só Yacht Club) = fora da lista (11/12/2026)
     });
     var lista = [], esgotadas = [], semPreco = [];
@@ -877,7 +892,7 @@
     lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
     incluso: incluso, comExperience: comExperience,
-    filtrar: filtrar, esgotadaNa: esgotadaNa, outraComPreco: outraComPreco, maisProximas: maisProximas, pesquisaDe: pesquisaDe, mesmaPesquisa: mesmaPesquisa, montarEnvio: montarEnvio,
+    filtrar: filtrar, doCia: doCia, esgotadaNa: esgotadaNa, outraComPreco: outraComPreco, maisProximas: maisProximas, pesquisaDe: pesquisaDe, mesmaPesquisa: mesmaPesquisa, montarEnvio: montarEnvio,
     linkPesquisa: linkPesquisa, resumo: resumo, resumoBarra: resumoBarra, seloCia: seloCia, conferirWhats: conferirWhats, linhaDoTempo: linhaDoTempo };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else raiz.MV = api;

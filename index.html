@@ -1116,9 +1116,11 @@
       <!-- Companhia (Leonardo, 21/11/2026: "filtro entre MSC, Costa... ou todos, e vire o todos como padrão"): no cartão do
            navio, e a lista de navios segue a companhia. Não fica salva (como o navio). ANTES: só o navio. -->
       <!-- Temáticos (Leonardo, 21/11/2026: "filtro entre MSC, Costa, temáticos ou todos"; "Sim, incluir temáticos"): fretados
-           da PromoAção (cia "Temático" no precos.json). ANTES: só Todas, MSC e Costa, em 3 colunas. -->
+           da PromoAção (cia "Temático" no precos.json). ANTES: só Todas, MSC e Costa, em 3 colunas.
+           "Todas" virou "MSC e Costa" (Leonardo, 18/12/2026, TAREFAS 593: "ao invés do botão todos, ficar MSC e Costa"): mostra
+           só as duas; o temático aparece só em "Temáticos" (ou com cia=tematico no link). ANTES: "Todas" com os temáticos. -->
       <div class="cartao"><div class="cartao-tit">Companhia e navio</div><div class="pilulas opcoes c2" data-f="cia">
-        <button data-v="todas">Todas</button><button data-v="MSC">MSC</button><button data-v="Costa">Costa</button><button data-v="Temático">Temáticos</button></div>
+        <button data-v="todas">MSC e Costa</button><button data-v="MSC">MSC</button><button data-v="Costa">Costa</button><button data-v="Temático">Temáticos</button></div>
         <select id="navio"><option value="">Todos os navios</option></select></div>
     </div>
     <p class="legenda" id="legenda-pacote"></p>
@@ -1212,7 +1214,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261217e"></script>
+<script src="mv.js?v=20261218m"></script>
 <script src="registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
@@ -1268,7 +1270,8 @@
   var visita = window.Registro ? Registro.iniciar('site', salva.id || '',
     /\/p\//.test(document.referrer || '') ? 'curto' : temLink ? 'link' : temPref ? 'aparelho' : 'direto') : null;
   function registrar(tipo, dado) { try { if (visita) Registro.anotar(visita, tipo, dado); } catch (e) {} }
-  var f = Object.assign({}, salva, { navio: '', cia: 'todas', ordem: 'preco' });
+  // Companhia do link (cia=tematico abre em "Temáticos"; TAREFAS 593, 18/12/2026); preferência do aparelho = "MSC e Costa".
+  var f = Object.assign({}, salva, { navio: '', cia: salva.cia || 'todas', ordem: 'preco' });
   // "Quero entender a diferença": a página abre sem pacote e com o convite da calculadora
   if (f.b === 'entender') f.b = 'sem';
   // Com preferência (link ou aparelho): abre direto nas saídas, com a pesquisa recolhida. Sem nenhuma: abre a pesquisa
@@ -1468,7 +1471,7 @@
     if (!pesquisou) $('resumo').innerHTML = 'Escolha a data, as pessoas e a cabine, e veja os preços de hoje.';
     // Caixa das preferências: azul quando a tela mostra a pesquisa salva; dourada, com Salvar e Voltar, quando não.
     // Sem link (sem preferências salvas): só aparece depois de pesquisar, com o Salvar (que leva ao WhatsApp).
-    var igualSalva = temPref && igual && !f.navio && f.cia === 'todas';
+    var igualSalva = temPref && igual && !f.navio && f.cia === (salva.cia || 'todas');
     // Só companhia ou navio filtrados (o resto igual à salva): sem caixa (Leonardo, 25/11/2026: "acho que não precisa ter essa
     // mensagem. Isso daí vai só confundir mais"). ANTES: "Você filtrou a companhia ou o navio, que não ficam salvos..." e Voltar.
     var soCiaNavio = temPref && igual && !igualSalva;
@@ -1948,7 +1951,7 @@
       todas = [];
       $('titulo-lista').innerHTML = 'Nenhuma saída para esta pesquisa';
       $('chamada').innerHTML = '<small>Nenhuma saída para a sua pesquisa</small>';
-      var podeSalva = temPref && !MV.mesmaPesquisa(pesquisaAtual(), salva) || temPref && (f.navio || f.cia !== 'todas');
+      var podeSalva = temPref && !MV.mesmaPesquisa(pesquisaAtual(), salva) || temPref && (f.navio || f.cia !== (salva.cia || 'todas'));
       aviso = '<div class="vazio sem-res"><span class="pesq-feita">Você pesquisou: ' + esc(MV.resumo(pesquisaAtual())) + '</span>' +
         '<button class="btn" data-vazio="refazer">Refazer pesquisa</button>' +
         (podeSalva ? '<button class="btn contorno" data-vazio="salva">Carregar minha pesquisa salva</button>' : '') +
@@ -2083,7 +2086,7 @@
     var sel = $('navio'), nomes = {}, cia = e.cia || 'todas';
     if (naviosDe === cia) return;
     naviosDe = cia;
-    dados.saidas.forEach(function (s) { if (cia === 'todas' || s.cia === cia) nomes[s.navio] = 1; });
+    dados.saidas.forEach(function (s) { if (MV.doCia(s, cia)) nomes[s.navio] = 1; });   // "MSC e Costa" sem os temáticos (18/12/2026)
     if (e.navio && !nomes[e.navio]) e.navio = '';
     sel.innerHTML = '<option value="">Todos os navios</option>' + Object.keys(nomes).sort().map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('');
     sel.value = e.navio || '';
@@ -2198,7 +2201,7 @@
     else window.scrollTo({ top: Math.max(0, $('filtros').getBoundingClientRect().top + window.pageYOffset - 4), behavior: 'smooth' });
   });
   $('voltar').onclick = function () {
-    f = Object.assign({}, salva, { navio: '', cia: 'todas', ordem: f.ordem }); if (f.b === 'entender') f.b = 'sem';
+    f = Object.assign({}, salva, { navio: '', cia: salva.cia || 'todas', ordem: f.ordem }); if (f.b === 'entender') f.b = 'sem';
     copiarParaPainel(); novaLista(); desenhar(); window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
