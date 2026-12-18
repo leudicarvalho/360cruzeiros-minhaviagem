@@ -486,6 +486,18 @@
     return m;
   }
 
+  // Saída do botão da calculadora no topo (Leonardo, 18/12/2026: "E se aquele botão continuasse, mas quando clicasse nele
+  // já salvasse a escolha? Daí já teria a companhia"): a mais em conta da pesquisa, só MSC ou Costa (temático vende bebida a
+  // bordo, sem pacote), a mesma que a 1ª mensagem do WhatsApp cita. A calculadora abre com ela (companhia, noites, pacote),
+  // como o botão Bebidas de dentro da saída, e segue a regra de 21/11 (calculadora só com uma saída). Sem nenhuma = null.
+  function saidaDaCalc(lista, f) {
+    var ok = (lista || []).filter(function (s) {
+      return (s.cia === "MSC" || s.cia === "Costa") && s.bebidas !== "a bordo" && typeof precoOrdem(s, f) === "number";
+    });
+    ok.sort(function (x, y) { return precoOrdem(x, f) - precoOrdem(y, f) || (x.embarque < y.embarque ? -1 : x.embarque > y.embarque ? 1 : 0); });
+    return ok[0] || null;
+  }
+
   // Lista da página. f = { t, p, a, b, k, navio, ordem: "preco" | "data" }, hoje = AAAA-MM-DD.
   // Volta { lista: com preço, esgotadas: cabines escolhidas esgotadas (aparecem depois, por data, com "Esgotada"),
   // semPreco: cabem nos filtros mas sem preço de hoje para esses adultos }.
@@ -983,7 +995,7 @@
     };
   }
 
-  var api = { alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
+  var api = { alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, saidaDaCalc: saidaDaCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,

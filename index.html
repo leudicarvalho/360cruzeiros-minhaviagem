@@ -334,6 +334,8 @@
   .btn { display: block; text-align: center; text-decoration: none; background: var(--verde-btn); color: #fff; font-weight: 700; font-size: 14px; padding: 11px; border-radius: 8px; border: 0; cursor: pointer; font-family: inherit; width: 100%; }
   .btn:hover { background: var(--verde-btn-hover); }
   .btn.bebidas { background: linear-gradient(135deg, #2f6fb8, #1d3f72); color: #fff; }
+  /* Botão da calculadora no topo (18/12/2026): no computador do tamanho do texto, não a largura toda da caixa. */
+  @media (min-width: 700px) { #calc-topo { display: flex; width: max-content; padding-left: 28px; padding-right: 28px; } }
   .btn.ouro { background: linear-gradient(135deg, var(--ouro), var(--ouro-escuro)); color: #10252e; }
   .btn.contorno { background: #fff; border: 2px solid var(--marca); color: var(--marca); }
   .btn:disabled { opacity: .45; cursor: default; }
@@ -1530,7 +1532,7 @@
     var calc = MV.conviteCalc(salva.b, f.b);
     if (calc) {
       // Botão "Bebidas" (Leonardo, 17/12/2026: "Agora o botão é só bebidas"). ANTES: citava calc.botao ("Descobrir o pacote de bebidas ideal").
-      $('calc-txt').innerHTML = '<b>' + esc(calc.titulo) + '</b> Abra uma saída e toque em “Bebidas”: em 1 minuto você vê qual vale mais a pena.';
+      pintarCalc();
     }
     montarIdades();
   }
@@ -1794,6 +1796,20 @@
     return lo !== null && hi > lo ? { min: lo, max: hi } : null;
   }
 
+  // Caixa "Em dúvida sobre o pacote de bebidas?" do topo. Com a saída mais em conta (MV.saidaDaCalc), tem o botão que já abre
+  // a calculadora nela (Leonardo, 18/12/2026: a 1ª mensagem do WhatsApp não manda mais o link da calculadora; "E se aquele
+  // botão continuasse, mas quando clicasse nele já salvasse a escolha? Daí já teria a companhia"). Sem saída: o texto de
+  // antes, "Abra uma saída e toque em Bebidas". ANTES (17/12 a 18/12): só esse texto, sem botão.
+  var saidaCalc = null;
+  function pintarCalc() {
+    var calc = MV.conviteCalc(salva.b, f.b);
+    if (!calc) return;
+    var s = saidaCalc;
+    if (!s) { $('calc-txt').innerHTML = '<b>' + esc(calc.titulo) + '</b> Abra uma saída e toque em “Bebidas”: em 1 minuto você vê qual vale mais a pena.'; return; }
+    $('calc-txt').innerHTML = '<b>' + esc(calc.titulo) + '</b> Veja em 1 minuto qual pacote compensa no ' + esc(s.navio) + ' de ' + esc(MV.dataBR(s.embarque).slice(0, 5)) + '.' +
+      '<a class="btn bebidas" id="calc-topo" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(f, ''), MV.criancasPagantes(f.i, f.c))) + '"><span>Ver qual pacote compensa</span></a>';
+  }
+
   // Na saída aberta: a calculadora com o preço do pacote DESTA saída (quem escolheu pacote ou marcou "Quero entender").
   function calcDaSaida(s) {
     // Sem pacote: o botão aparece também (Leonardo, 21/11/2026: "Sim, sempre"; ANTES: só com pacote ou "Quero entender").
@@ -1966,6 +1982,7 @@
   var mostradas = [];
   function desenhar() {
     marcar();
+    saidaCalc = null; pintarCalc();   // sem lista (sem pesquisa, 5+ pessoas, sem resultado) = sem o botão do topo
     if (!dados) return;
     var hoje = dados.leitura;
     $('contagem').textContent = ''; $('sem-preco').innerHTML = '';
@@ -1985,6 +2002,7 @@
     var todas = r.lista.concat(r.esgotadas), nLista = todas.length;
     var gente = temCrianca() ? MV.gente(f) : g.a + (g.a === '1' ? ' adulto' : ' adultos');
     chamada(r.lista, +g.a);
+    saidaCalc = MV.saidaDaCalc(r.lista, g); pintarCalc();
     if (!r.lista.length && (r.esgotadas.length || r.semPreco.length)) {
       var nTit = r.esgotadas.length + r.semPreco.length;
       $('titulo-lista').innerHTML = '<em>' + nTit + '</em> ' + (nTit === 1 ? 'saída' : 'saídas') + ' nesta pesquisa';
