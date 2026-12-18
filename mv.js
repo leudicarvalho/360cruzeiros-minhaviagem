@@ -911,7 +911,35 @@
       "Em Cabine, marque “Qualquer uma”: nem toda cabine está disponível em todas as saídas."];
   }
 
-  var api = { dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
+  // ALERTA DE MUITO VENDIDO NO SALVAR (Leonardo, 18/12/2026: "esse aviso tem que ser para o cliente... para a pessoa já ter a
+  // consciência de que esse pode ser o menor preço"; textos aprovados): para cada saída da pesquisa (com preço na cabine do
+  // card), o % vendido da cabine (vendT) ou, sem vendT, o da saída (vend). Só ACIMA de 50% (50 exato não entra: segue no
+  // aviso de queda). Até 3, das mais vendidas. todas = true quando toda saída com preço passou de 50% (a janela não promete
+  // aviso de queda). cabDe(s) = cabine do card; temPreco(s, c) = a cabine tem preço.
+  function alertaVendido(saidas, cabDe, temPreco) {
+    var lin = [], comPreco = 0;
+    (saidas || []).forEach(function (s) {
+      var c = cabDe(s);
+      if (!c || !temPreco(s, c)) return;
+      comPreco++;
+      var v = s.vendT ? s.vendT[c] : s.vend;
+      if (typeof v !== "number" || v <= 50) return;
+      lin.push({ v: v, s: s, c: s.vendT ? c : "" });
+    });
+    lin.sort(function (a, b) { return b.v - a.v || (a.s.embarque < b.s.embarque ? -1 : 1); });
+    var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+    var dm = function (iso) { return iso.slice(8, 10) + "/" + iso.slice(5, 7); };
+    return {
+      todas: comPreco > 0 && lin.length === comPreco,
+      linhas: lin.slice(0, 3).map(function (x) {
+        var quem = x.c ? "A " + NOME_CABINE[x.c] + " do " + esc(x.s.navio) + " de " + dm(x.s.embarque) + " já está " + x.v + "% vendida. É bem pouco provável que o preço dela baixe"
+          : "O " + esc(x.s.navio) + " de " + dm(x.s.embarque) + " já está " + x.v + "% vendido. É bem pouco provável que o preço baixe";
+        return "⚠️ " + quem + ": <b>este pode ser o menor preço.</b>";
+      })
+    };
+  }
+
+  var api = { alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,

@@ -320,7 +320,9 @@
   .prefs.nova { background: var(--ouro-claro); border: 2px solid var(--ouro-escuro); }
   .prefs.nova b { color: var(--ouro-texto); }
   .prefs-acoes { flex: 1 1 260px; display: flex; gap: 8px; }   /* 2 botões lado a lado (25/11/2026); ANTES: coluna com o link embaixo */
-  .prefs-acoes .btn { flex: 1 1 0; white-space: nowrap; }
+  /* "Salvar e me avisar se baixar" (18/12/2026) é mais comprido: no celular quebra em 2 linhas dentro da caixa, nunca passa da borda */
+  .prefs-acoes { min-width: 0; }
+  .prefs-acoes .btn { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.2; }   /* ANTES: nowrap */
   .prefs-acoes .btn { margin: 0; }
   .volta-prefs { background: none; border: 0; color: var(--marca); font: 600 14px var(--fonte); text-decoration: underline; padding: 6px; cursor: pointer; }
   .btn { display: block; text-align: center; text-decoration: none; background: var(--verde-btn); color: #fff; font-weight: 700; font-size: 14px; padding: 11px; border-radius: 8px; border: 0; cursor: pointer; font-family: inherit; width: 100%; }
@@ -772,6 +774,10 @@
   .erro { color: var(--alta); font-size: 14px; font-weight: 700; margin: 0 0 10px; }
   .erro:empty { display: none; }
   .pronto h3 { color: var(--queda); }
+  /* Alerta de saída com mais de 50% vendido na janela do Salvar (18/12/2026) */
+  .j-vend:empty { display: none; }
+  .j-vend p { background: #fff4e5; border-left: 4px solid #b45f15; border-radius: 6px; padding: 8px 10px; margin: 0 0 8px; font-size: 14px; color: var(--texto); }
+  .janela .j-vend p b { color: #8a3d00; }
   .mel { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
   /* Card inteiro numa tela de celular (Leonardo, 21/11/2026: "achatar um pouco mais para ele caber na maioria das telas do
      celular um cartão inteiro"). Opção B (Leonardo, 21/11/2026: "ficou bem ruim sem informar o preço total... muito
@@ -1143,7 +1149,7 @@
   <div class="prefs" id="prefs">
     <div class="prefs-txt"><b id="prefs-titulo"></b><span id="prefs-sub"></span></div>
     <div class="prefs-acoes" id="prefs-acoes">
-      <button class="btn" id="salvar">Salvar esta pesquisa</button>
+      <button class="btn" id="salvar">Salvar e me avisar se baixar</button>
       <button class="btn contorno" id="voltar">Voltar à salva</button>
     </div>
   </div>
@@ -1190,7 +1196,7 @@
          ANTES: sem WhatsApp o Salvar só guardava no aparelho. -->
     <div id="j-pedir" hidden>
       <h3>Salvar minha pesquisa</h3>
-      <p>Coloque seu WhatsApp para eu guardar a sua pesquisa e já saber o que você quer quando a gente conversar.</p>
+      <p>Coloque seu WhatsApp para eu guardar a sua pesquisa. Se o preço dela baixar, eu te aviso por lá.</p>
       <label for="j-whats"><b>Seu WhatsApp, com DDD</b></label>
       <input id="j-whats" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999">
       <input id="j-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
@@ -1201,7 +1207,12 @@
       <h3 id="j-titulo">Pronto, salvo!</h3>
       <!-- Leonardo, 21/11/2026: "vamos retirar essa frase... só deixa salvo e pronto". ANTES: "...Da próxima vez que
            você abrir esta página neste aparelho, ela já abre assim, com o preço do dia." -->
-      <p>Esta pesquisa agora é a sua preferência.<br><b id="j-resumo"></b></p>
+      <!-- SALVAR E ME AVISAR SE BAIXAR (Leonardo, 18/12/2026, textos aprovados: "Sim, aprovado"). ANTES: "Esta pesquisa
+           agora é a sua preferência." e o botão "Salvar esta pesquisa". O alerta j-vend (mais de 50% vendido) é montado
+           em alertaVendido(); com TODAS as saídas acima de 50%, a linha j-aviso some (não promete aviso que não vem). -->
+      <p id="j-aviso">Se o preço desta pesquisa baixar, eu te aviso no WhatsApp.</p>
+      <p>Quer trocar a data, as pessoas, a cabine ou as bebidas? Faça a nova pesquisa e toque em "Salvar e me avisar se baixar" de novo. Aí eu passo a acompanhar a pesquisa nova.<br><b id="j-resumo"></b></p>
+      <div class="j-vend" id="j-vend"></div>
       <button class="btn" id="j-ok">Ver as saídas</button>
     </div>
   </div>
@@ -1218,7 +1229,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261218m"></script>
+<script src="mv.js?v=20261218n"></script>
 <script src="registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
@@ -2234,6 +2245,9 @@
       try { fetch(WEBHOOK_SALVAR, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(MV.montarEnvio(p, id, w, hp || '')) }).catch(function () {}); } catch (e) {}
     }
     $('j-resumo').textContent = MV.resumo(p);
+    var al = MV.alertaVendido(lista, function (s) { return menorCabine(s); }, function (s, c) { return typeof MV.total(s, adultos(), c, f.b) === 'number'; });
+    $('j-vend').innerHTML = al.linhas.map(function (x) { return '<p>' + x + '</p>'; }).join('');
+    $('j-aviso').hidden = al.todas;
     $('j-pedir').hidden = true; $('j-pronto').hidden = false;
     $('janela').hidden = false;
     desenhar();
