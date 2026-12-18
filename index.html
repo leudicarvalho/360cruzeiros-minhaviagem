@@ -335,7 +335,10 @@
   .btn:hover { background: var(--verde-btn-hover); }
   .btn.bebidas { background: linear-gradient(135deg, #2f6fb8, #1d3f72); color: #fff; }
   /* Botão da calculadora no topo (18/12/2026): no computador do tamanho do texto, não a largura toda da caixa. */
-  @media (min-width: 700px) { #calc-topo { display: flex; width: max-content; padding-left: 28px; padding-right: 28px; } }
+  /* Botões da calculadora no topo (18/12/2026): um por companhia; no computador lado a lado, do tamanho do texto; no celular um embaixo do outro.
+     ANTES: um botão só (#calc-topo era o próprio botão). */
+  #calc-topo { display: block; }
+  @media (min-width: 700px) { #calc-topo { display: flex; gap: 10px; flex-wrap: wrap; } #calc-topo .btn { display: flex; width: max-content; padding-left: 28px; padding-right: 28px; } }
   .btn.ouro { background: linear-gradient(135deg, var(--ouro), var(--ouro-escuro)); color: #10252e; }
   .btn.contorno { background: #fff; border: 2px solid var(--marca); color: var(--marca); }
   .btn:disabled { opacity: .45; cursor: default; }
@@ -1527,7 +1530,7 @@
     $('voltar').hidden = !temPref || igualSalva;
     $('convite-calc').classList.toggle('forte', salva.b === 'entender');
     $('aviso-criancas').hidden = !temCrianca() || MV.lotacao(f) === '5';
-    $('convite-calc').hidden = !MV.conviteCalc(salva.b, f.b);
+    $('convite-calc').hidden = !MV.conviteCalc(salva.b, f.b) || calcSoTematico;   // só temático: sem aviso (18/12/2026)
     $('legenda-pacote').textContent = e.b === 'sem' ? '' : 'Sem álcool = Não Alcoólico na MSC e My Soft Drinks na Costa. Alcoólico básico = Easy na MSC e My Drinks na Costa. Alcoólico premium = Premium Extra na MSC e My Drinks Plus na Costa.';
     var calc = MV.conviteCalc(salva.b, f.b);
     if (calc) {
@@ -1800,14 +1803,26 @@
   // a calculadora nela (Leonardo, 18/12/2026: a 1ª mensagem do WhatsApp não manda mais o link da calculadora; "E se aquele
   // botão continuasse, mas quando clicasse nele já salvasse a escolha? Daí já teria a companhia"). Sem saída: o texto de
   // antes, "Abra uma saída e toque em Bebidas". ANTES (17/12 a 18/12): só esse texto, sem botão.
-  var saidaCalc = null;
+  // Sem navio escolhido (Leonardo, 18/12/2026, mockup aprovado): texto curto "Veja em 1 minuto qual pacote compensa." e um
+  // botão por companhia da pesquisa (MV.saidasDaCalc: MSC e/ou Costa, cada um na mais em conta dela); só temático = sem
+  // aviso. Com navio escolhido: como antes, a mais em conta com o navio e a data no texto.
+  var saidaCalc = null, saidasCalc = [], calcSoTematico = false;
+  function botaoCalc(s, rotulo) {
+    return '<a class="btn bebidas" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(f, ''), MV.criancasPagantes(f.i, f.c))) + '"><span>' + esc(rotulo) + '</span></a>';
+  }
   function pintarCalc() {
     var calc = MV.conviteCalc(salva.b, f.b);
-    if (!calc) return;
+    $('convite-calc').hidden = !calc || calcSoTematico;
+    if (!calc || calcSoTematico) return;
     var s = saidaCalc;
     if (!s) { $('calc-txt').innerHTML = '<b>' + esc(calc.titulo) + '</b> Abra uma saída e toque em “Bebidas”: em 1 minuto você vê qual vale mais a pena.'; return; }
-    $('calc-txt').innerHTML = '<b>' + esc(calc.titulo) + '</b> Veja em 1 minuto qual pacote compensa no ' + esc(s.navio) + ' de ' + esc(MV.dataBR(s.embarque).slice(0, 5)) + '.' +
-      '<a class="btn bebidas" id="calc-topo" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(f, ''), MV.criancasPagantes(f.i, f.c))) + '"><span>Ver qual pacote compensa</span></a>';
+    if (f.navio) {
+      $('calc-txt').innerHTML = '<b>' + esc(calc.titulo) + '</b> Veja em 1 minuto qual pacote compensa no ' + esc(s.navio) + ' de ' + esc(MV.dataBR(s.embarque).slice(0, 5)) + '.' +
+        '<span id="calc-topo">' + botaoCalc(s, 'Ver qual pacote compensa') + '</span>';
+      return;
+    }
+    $('calc-txt').innerHTML = '<b>' + esc(calc.titulo) + '</b> Veja em 1 minuto qual pacote compensa.' +
+      '<span id="calc-topo">' + saidasCalc.map(function (x) { return botaoCalc(x, 'Ver qual compensa na ' + x.cia); }).join('') + '</span>';
   }
 
   // Na saída aberta: a calculadora com o preço do pacote DESTA saída (quem escolheu pacote ou marcou "Quero entender").
@@ -2002,7 +2017,7 @@
     var todas = r.lista.concat(r.esgotadas), nLista = todas.length;
     var gente = temCrianca() ? MV.gente(f) : g.a + (g.a === '1' ? ' adulto' : ' adultos');
     chamada(r.lista, +g.a);
-    saidaCalc = MV.saidaDaCalc(r.lista, g); pintarCalc();
+    saidaCalc = MV.saidaDaCalc(r.lista, g); saidasCalc = MV.saidasDaCalc(r.lista, g); calcSoTematico = MV.partesCia(g.cia).base === ''; pintarCalc();
     if (!r.lista.length && (r.esgotadas.length || r.semPreco.length)) {
       var nTit = r.esgotadas.length + r.semPreco.length;
       $('titulo-lista').innerHTML = '<em>' + nTit + '</em> ' + (nTit === 1 ? 'saída' : 'saídas') + ' nesta pesquisa';
