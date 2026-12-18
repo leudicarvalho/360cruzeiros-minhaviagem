@@ -481,10 +481,33 @@
   // pedir mesmo"): "todas" = o botão "MSC e Costa", só as duas, SEM os temáticos; o temático aparece só em "Temáticos".
   // Sem companhia (chamada antiga, sem cia) = todas as saídas. ANTES (21/11/2026): "todas" mostrava MSC, Costa e temáticos
   // juntos, e um temático (Festivalzinho 17/01) saiu em 1º para quem queria só "o mais em conta".
+  // Temáticos junto (Leonardo, 18/12/2026: "deixar selecionar o temático junto com MSC ou Costa ou MSC e Costa"): a companhia
+  // vira "base+Temático" ("todas+Temático", "MSC+Temático", "Costa+Temático"); "Temático" sozinho = só os temáticos (link
+  // cia=tematico). ANTES: os 4 botões eram um só, e marcar Temáticos tirava MSC e Costa.
+  function partesCia(cia) {
+    cia = String(cia || "todas");
+    var tem = /Temático/.test(cia), base = cia.replace(/\+?Temático/, "");
+    return { base: base || (tem ? "" : "todas"), tem: tem };
+  }
+  function juntarCia(base, tem) { return (base || "") + (tem ? (base ? "+" : "") + "Temático" : "") || "todas"; }
+  // Toque num botão: MSC e Costa / MSC / Costa trocam entre si e mantêm o Temáticos; Temáticos liga e desliga
+  // (desligar quando só ele está marcado volta para "MSC e Costa").
+  function tocarCia(atual, v) {
+    var p = partesCia(atual);
+    if (v !== "Temático") return juntarCia(v, p.tem);
+    return p.tem && !p.base ? "todas" : juntarCia(p.base, !p.tem);
+  }
+  function ciaMarcada(atual, v) { var p = partesCia(atual); return v === "Temático" ? p.tem : p.base === v; }
+  function nomeCia(cia) {
+    var p = partesCia(cia);
+    if (!p.base) return "Temático";
+    return (p.base === "todas" ? "MSC e Costa" : p.base) + (p.tem ? " + temáticos" : "");
+  }
   function doCia(s, cia) {
     if (!cia) return true;
-    if (cia === "todas") return s.cia !== "Temático";
-    return s.cia === cia;
+    var p = partesCia(cia);
+    if (s.cia === "Temático") return p.tem;
+    return p.base === "todas" || s.cia === p.base;
   }
   function filtrar(saidas, f, hoje) {
     saidas = saidas.map(function (s) { return comExperience(s, f.b); });   // Varanda Experience do temático (16/12/2026)
@@ -618,7 +641,7 @@
   function seloCia(lista, cia) {
     var costa = false, msc = false;
     (lista || []).forEach(function (s) { if (/^Costa/.test(s.navio || "")) costa = true; else msc = true; });
-    if (!costa && !msc) { if (cia === "Costa") costa = true; else if (cia === "MSC" || cia === "Temático") msc = true; else return "MSC e Costa"; }
+    if (!costa && !msc) { var p = partesCia(cia); if (p.base === "todas") return "MSC e Costa"; costa = p.base === "Costa"; msc = p.base === "MSC" || p.tem; }
     return costa && msc ? "MSC e Costa" : costa ? "Costa" : "MSC";
   }
 
@@ -630,7 +653,7 @@
     resto.push(a);
     if (p.k !== "todas") resto.push(p.k.split(".").map(function (c) { return NOME_CABINE[c]; }).join("/"));
     if (p.b !== "sem") resto.push(p.b === "entender" ? "bebidas a decidir" : NOME_PACOTE[p.b]);
-    if (f.cia && f.cia !== "todas") resto.push(f.cia);
+    if (f.cia && f.cia !== "todas") resto.push(nomeCia(f.cia));
     if (f.navio) resto.push(f.navio);
     return { datas: datasCurtas(p), resto: resto.join(" · ") };
   }
@@ -953,7 +976,7 @@
     lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
     incluso: incluso, comExperience: comExperience,
-    filtrar: filtrar, doCia: doCia, esgotadaNa: esgotadaNa, outraComPreco: outraComPreco, maisProximas: maisProximas, pesquisaDe: pesquisaDe, mesmaPesquisa: mesmaPesquisa, montarEnvio: montarEnvio,
+    filtrar: filtrar, doCia: doCia, partesCia: partesCia, tocarCia: tocarCia, ciaMarcada: ciaMarcada, nomeCia: nomeCia, esgotadaNa: esgotadaNa, outraComPreco: outraComPreco, maisProximas: maisProximas, pesquisaDe: pesquisaDe, mesmaPesquisa: mesmaPesquisa, montarEnvio: montarEnvio,
     linkPesquisa: linkPesquisa, resumo: resumo, resumoBarra: resumoBarra, seloCia: seloCia, conferirWhats: conferirWhats, linhaDoTempo: linhaDoTempo };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else raiz.MV = api;

@@ -1129,6 +1129,8 @@
            da PromoAção (cia "Temático" no precos.json). ANTES: só Todas, MSC e Costa, em 3 colunas.
            "Todas" virou "MSC e Costa" (Leonardo, 18/12/2026, TAREFAS 593: "ao invés do botão todos, ficar MSC e Costa"): mostra
            só as duas; o temático aparece só em "Temáticos" (ou com cia=tematico no link). ANTES: "Todas" com os temáticos. -->
+      <!-- Temáticos junto (Leonardo, 18/12/2026): o botão Temáticos marca e desmarca sozinho, junto com MSC e Costa, MSC ou
+           Costa (mv.js tocarCia). ANTES: um só dos 4. -->
       <div class="cartao"><div class="cartao-tit">Companhia e navio</div><div class="pilulas opcoes c2" data-f="cia">
         <button data-v="todas">MSC e Costa</button><button data-v="MSC">MSC</button><button data-v="Costa">Costa</button><button data-v="Temático">Temáticos</button></div>
         <select id="navio"><option value="">Todos os navios</option></select></div>
@@ -1229,7 +1231,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261218n"></script>
+<script src="mv.js?v=20261218t"></script>
 <script src="registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
@@ -1463,7 +1465,8 @@
       e.de ? d5(e.de) + ' até ' + d5(e.ate) : 'Até ' + d5(e.ate);   // só o dia: "Embarque 02/01" (22/11/2026; ANTES "A partir de")
     [].forEach.call(document.querySelectorAll('.pilulas[data-f]'), function (g) {
       [].forEach.call(g.children, function (b) {
-        var on = g.dataset.f === 'k' ? (e.k === 'todas' ? b.dataset.v === 'todas' : e.k.split('.').indexOf(b.dataset.v) >= 0) : b.dataset.v === String(e[g.dataset.f]);
+        var on = g.dataset.f === 'k' ? (e.k === 'todas' ? b.dataset.v === 'todas' : e.k.split('.').indexOf(b.dataset.v) >= 0) :
+          g.dataset.f === 'cia' ? MV.ciaMarcada(e.cia, b.dataset.v) : b.dataset.v === String(e[g.dataset.f]);   // Temáticos junto (18/12/2026)
         b.classList.toggle('ativo', on);
         if (b.dataset.v === 'yc') {   // a Costa não tem Yacht Club (11/12/2026; temáticos liberados em 14/12/2026)
           var semYc = e.cia === 'Costa';   // temáticos são MSC e vendem Yacht Club (Leonardo, 14/12/2026). ANTES: Costa ou Temático
@@ -1989,7 +1992,7 @@
     } else {
       $('titulo-lista').innerHTML = '<em>' + nLista + '</em> ' + (nLista === 1 ? 'saída' : 'saídas') + ' para você';
       // Só Yacht Club marcado com todas as companhias (11/12/2026): a Costa some da lista; a linha explica por quê.
-      if (MV.soYachtClub(f.k) && (!f.cia || f.cia === 'todas')) aviso = '<p class="aviso-yc">Yacht Club é exclusivo da MSC: a Costa não tem.</p>';   // Leonardo, 14/12/2026: "os temáticos são da MSC". ANTES: "a Costa e os cruzeiros temáticos não têm"
+      if (MV.soYachtClub(f.k) && (!f.cia || MV.partesCia(f.cia).base === 'todas')) aviso = '<p class="aviso-yc">Yacht Club é exclusivo da MSC: a Costa não tem.</p>';   // Leonardo, 14/12/2026: "os temáticos são da MSC". ANTES: "a Costa e os cruzeiros temáticos não têm"
     }
     // Sem paginação, celular e computador iguais (Leonardo, 21/11/2026: "vamos sumir com essa paginação e ter para rolar
     // até no computador. Daí vai padronizar e vai facilitar"): um carrossel só com TODAS as saídas; no computador, 3 à vista
@@ -2162,8 +2165,9 @@
       if (ks.indexOf(v) >= 0 && (v === 'int' || v === 'ext')) ks = ks.filter(function (c) { return c !== 'yc'; });
       e.k = MV.lerCabines(ks.join('.')); marcar(); return;
     }
+    if (grupo === 'cia') { e.cia = MV.tocarCia(e.cia, b.dataset.v);   // Temáticos marca junto com as outras (18/12/2026)
+      if (e.cia === 'Costa') e.k = MV.semYachtClub(e.k); marcar(); return; }
     if (grupo) { e[grupo] = b.dataset.v; if (grupo === 'c') e.i = MV.lerIdades(e.i, e.c);
-      if (grupo === 'cia' && e.cia === 'Costa') e.k = MV.semYachtClub(e.k);   // sem Yacht Club (11/12/2026); temáticos têm desde 14/12/2026
       marcar(); return; }
     if (b.dataset.quero) { abrirPerguntas(b.dataset.quero, b.dataset.qcab); return; }
     if (b.dataset.q) { clicarQuando(b.dataset.q); return; }
