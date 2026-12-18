@@ -1660,6 +1660,9 @@
     var v = s.vendT ? s.vendT[cab] : s.vend, nome = s.vendT ? NOME[cab] : '';
     if (typeof v !== 'number' || v < 50) return '';
     var dica = ' title="Estimativa ' + (nome ? 'da ' + nome + ' ' : '') + 'pela contagem de cabines livres' + (dados.vendLido ? ' em ' + dm(dados.vendLido) : '') + '"';
+    // 98% OU MAIS SEM NÚMERO (Leonardo, 18/12/2026, opção 1: "quando passar de 98% já pode exibir"): "Interna · últimas cabines",
+    // sem o número (contagem com 0 livres do tipo e preço ainda no ar, contagem velha ou 6-7 livres). ANTES: "Interna · 99% vendida".
+    if (v >= 98) return '<span class="vend vm"' + dica + '>' + (nome ? nome + ' · últimas cabines' : 'Últimas cabines') + '</span>';
     if (v >= 90) return '<span class="vend vm"' + dica + '>' + (nome ? nome + ' · ' + v + '% vendida' : v + '% vendido') + '</span>';
     return '<span class="vend am"' + dica + '><i><b style="width:' + v + '%"></b></i>' + (nome ? nome + ' · ' + v + '% vendida' : v + '% vendido') + '</span>';
   }
