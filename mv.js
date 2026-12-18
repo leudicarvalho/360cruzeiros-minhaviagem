@@ -69,7 +69,8 @@
   // gastar férias) só tinha o MSC Divina de 26/12, esgotado, e no resumo da pesquisa saía "Natal 2026", o mesmo nome do
   // botão do Natal a bordo (nat26, que tem saídas). O 25/12 continua feriado na conta dos dias de trabalho; link antigo
   // com fe261225 abre o nat26 (ANTIGOS). ANTES: havia os dois botões de Natal em 2026.
-  var SEM_FERIADAO = { "2026-12-25": 1 };
+  // E O DE 2027 (Leonardo, 18/12/2026: "Sim, pode tirar, deixa só Natal"): fe271225 também sai; link antigo abre o nat27.
+  var SEM_FERIADAO = { "2026-12-25": 1, "2027-12-25": 1 };
   Object.keys(FERIADOS).forEach(function (d) {
     var j = JANELA_FERIADO[diaSemana(d)];
     if (!FERIADOS[d] || !j || SEM_FERIADAO[d]) return;
@@ -88,7 +89,7 @@
   // cabine 10%+ abaixo do maior preço dos últimos 21 dias). Não tem temporada nem janela de datas; no link vai como "uh".
   var ULTIMA = "uh";
   var ANTIGOS = { nd26: "m2611.m2612", jf27: "m2701.m2702", ma27: "m2703.m2704",   // códigos do Lead Ads
-    fe261225: "nat26" };   // feriadão de Natal 2026 retirado (18/12/2026)
+    fe261225: "nat26", fe271225: "nat27" };   // feriadões de Natal retirados (18/12/2026): só o botão Natal
   var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   function mesDe(iso) { return "m" + iso.slice(2, 4) + iso.slice(5, 7); }
   function nomeMes(m) { return MESES[+m.slice(3, 5) - 1] + " 20" + m.slice(1, 3); }
