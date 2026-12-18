@@ -1531,11 +1531,17 @@
     $('convite-calc').classList.toggle('forte', salva.b === 'entender');
     $('aviso-criancas').hidden = !temCrianca() || MV.lotacao(f) === '5';
     $('convite-calc').hidden = !MV.conviteCalc(salva.b, f.b) || calcSoTematico;   // só temático: sem aviso (18/12/2026)
-    $('legenda-pacote').textContent = e.b === 'sem' ? '' : 'Sem álcool = Não Alcoólico na MSC e My Soft Drinks na Costa. Alcoólico básico = Easy na MSC e My Drinks na Costa. Alcoólico premium = Premium Extra na MSC e My Drinks Plus na Costa.';
+    // Legenda dos pacotes segue a companhia do painel (Leonardo, 18/12/2026): só MSC, só Costa ou as duas. ANTES: sempre as duas.
+    var bc = MV.partesCia(e.cia).base, soMsc = bc === 'MSC' || bc === '', soCosta = bc === 'Costa';
+    $('legenda-pacote').textContent = e.b === 'sem' ? '' : soMsc ? 'Sem álcool = Não Alcoólico na MSC. Alcoólico básico = Easy na MSC. Alcoólico premium = Premium Extra na MSC.' :
+      soCosta ? 'Sem álcool = My Soft Drinks na Costa. Alcoólico básico = My Drinks na Costa. Alcoólico premium = My Drinks Plus na Costa.' :
+      'Sem álcool = Não Alcoólico na MSC e My Soft Drinks na Costa. Alcoólico básico = Easy na MSC e My Drinks na Costa. Alcoólico premium = Premium Extra na MSC e My Drinks Plus na Costa.';
     var calc = MV.conviteCalc(salva.b, f.b);
     if (calc) {
       // Botão "Bebidas" (Leonardo, 17/12/2026: "Agora o botão é só bebidas"). ANTES: citava calc.botao ("Descobrir o pacote de bebidas ideal").
-      pintarCalc();
+      // Com a pesquisa feita, conta de novo com a companhia e o navio do painel (18/12/2026, contaCalc).
+      if (pesquisou && dados && MV.lotacao(f) !== '5') contaCalc(Object.assign(f2(), { cia: e.cia, navio: e.navio }));
+      else pintarCalc();
     }
     montarIdades();
   }
@@ -1806,7 +1812,15 @@
   // Sem navio escolhido (Leonardo, 18/12/2026, mockup aprovado): texto curto "Veja em 1 minuto qual pacote compensa." e um
   // botão por companhia da pesquisa (MV.saidasDaCalc: MSC e/ou Costa, cada um na mais em conta dela); só temático = sem
   // aviso. Com navio escolhido: como antes, a mais em conta com o navio e a data no texto.
-  var saidaCalc = null, saidasCalc = [], calcSoTematico = false;
+  var saidaCalc = null, saidasCalc = [], calcSoTematico = false, calcNavio = '';
+  // A caixa segue a companhia e o navio do painel na hora, sem esperar o Pesquisar (Leonardo, 18/12/2026: "quando troque ali
+  // a companhia em navio, já atualize também o filtro das bebidas para MSC ou Costa ou ambas"). O resto (datas, pessoas,
+  // cabine) é o da pesquisa feita. ANTES: só mudava depois do Pesquisar, e com "MSC e Costa" marcado ficava "na MSC".
+  function contaCalc(g, lista) {
+    if (!lista) lista = MV.filtrar(dados.saidas, g, dados.leitura).lista;
+    saidaCalc = MV.saidaDaCalc(lista, g); saidasCalc = MV.saidasDaCalc(lista, g);
+    calcSoTematico = MV.partesCia(g.cia).base === ''; calcNavio = g.navio || ''; pintarCalc();
+  }
   function botaoCalc(s, rotulo) {
     return '<a class="btn bebidas" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(f, ''), MV.criancasPagantes(f.i, f.c))) + '"><span>' + esc(rotulo) + '</span></a>';
   }
@@ -1816,7 +1830,7 @@
     if (!calc || calcSoTematico) return;
     var s = saidaCalc;
     if (!s) { $('calc-txt').innerHTML = '<b>' + esc(calc.titulo) + '</b> Abra uma saída e toque em “Bebidas”: em 1 minuto você vê qual vale mais a pena.'; return; }
-    if (f.navio) {
+    if (calcNavio) {
       $('calc-txt').innerHTML = '<b>' + esc(calc.titulo) + '</b> Veja em 1 minuto qual pacote compensa no ' + esc(s.navio) + ' de ' + esc(MV.dataBR(s.embarque).slice(0, 5)) + '.' +
         '<span id="calc-topo">' + botaoCalc(s, 'Ver qual pacote compensa') + '</span>';
       return;
@@ -2017,7 +2031,7 @@
     var todas = r.lista.concat(r.esgotadas), nLista = todas.length;
     var gente = temCrianca() ? MV.gente(f) : g.a + (g.a === '1' ? ' adulto' : ' adultos');
     chamada(r.lista, +g.a);
-    saidaCalc = MV.saidaDaCalc(r.lista, g); saidasCalc = MV.saidasDaCalc(r.lista, g); calcSoTematico = MV.partesCia(g.cia).base === ''; pintarCalc();
+    contaCalc(g, r.lista);
     if (!r.lista.length && (r.esgotadas.length || r.semPreco.length)) {
       var nTit = r.esgotadas.length + r.semPreco.length;
       $('titulo-lista').innerHTML = '<em>' + nTit + '</em> ' + (nTit === 1 ? 'saída' : 'saídas') + ' nesta pesquisa';
