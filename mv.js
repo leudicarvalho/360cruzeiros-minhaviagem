@@ -78,11 +78,15 @@
     CARNAVAL["fds" + String(a).slice(2)] = { nome: "Fins de semana " + (a - 2001) + "/" + String(a).slice(2), curto: "Fins de semana",
       de: (a - 1) + "-07-01", ate: a + "-06-30", festa: "fds", folga: true, temp: String(a) };
   });
+  // ÚLTIMA HORA (Leonardo, 18/12/2026: "montar para mim um plano para vender isso [...] E colocar no site"; "Pode começar"):
+  // período "uh" = as saídas marcadas com "uh" no precos.json (gerar_dados.py ultima_hora: embarque em 7 a 45 dias e uma
+  // cabine 10%+ abaixo do maior preço dos últimos 21 dias). Não tem temporada nem janela de datas; no link vai como "uh".
+  var ULTIMA = "uh";
   var ANTIGOS = { nd26: "m2611.m2612", jf27: "m2701.m2702", ma27: "m2703.m2704" };   // códigos do Lead Ads
   var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   function mesDe(iso) { return "m" + iso.slice(2, 4) + iso.slice(5, 7); }
   function nomeMes(m) { return MESES[+m.slice(3, 5) - 1] + " 20" + m.slice(1, 3); }
-  function chaveOrdem(x) { return CARNAVAL[x] ? CARNAVAL[x].de.slice(2, 4) + CARNAVAL[x].de.slice(5, 7) + "z" : /^t/.test(x) ? x.slice(1) + "00" : x.slice(1); }
+  function chaveOrdem(x) { return x === ULTIMA ? "0" : CARNAVAL[x] ? CARNAVAL[x].de.slice(2, 4) + CARNAVAL[x].de.slice(5, 7) + "z" : /^t/.test(x) ? x.slice(1) + "00" : x.slice(1); }
   // Temporada inteira como período (Leonardo, 21/11/2026, 6ª rodada: "todas as datas... vai ter que ser todas as datas da
   // temporada escolhida"): t27 = temporada 26/27 (jul/2026 a jun/2027). No link e no Salvar vai como os 12 meses dela
   // (m2607...m2706), que passam na trava de formato do fluxo 1424 do Entur; ao ler, os 12 meses juntos voltam a ser t27.
@@ -98,7 +102,7 @@
     if (ANTIGOS[v]) v = ANTIGOS[v];
     var ok = {};
     v.split(".").forEach(function (x) {
-      if (/^m\d\d(0[1-9]|1[0-2])$/.test(x) || /^t\d\d$/.test(x) || CARNAVAL[x]) ok[x] = 1;
+      if (/^m\d\d(0[1-9]|1[0-2])$/.test(x) || /^t\d\d$/.test(x) || CARNAVAL[x] || x === ULTIMA) ok[x] = 1;
     });
     Object.keys(ok).forEach(function (x) {
       if (!/^m/.test(x)) return;
@@ -234,6 +238,7 @@
     var ps = lerPeriodo(f.p);
     if (!ps.length) return true;
     function cabe(x) {
+      if (x === ULTIMA) return !!s.uh;
       var c = CARNAVAL[x];
       if (c && c.folga) return s.embarque <= c.ate && volta(s) >= c.de && diasDeTrabalho(s) <= MAX_DIAS_TRABALHO;
       return c ? (s.embarque <= c.ate && volta(s) >= c.de) : /^t/.test(x) ? temporada(mesDe(s.embarque)) === temporada(x) : mesDe(s.embarque) === x;
@@ -257,11 +262,13 @@
     if (ps.some(eFds) && ps.some(function (x) { return /^[mt]/.test(x); })) ps = ps.filter(function (x) { return !eFds(x); });   // fds + mês: a janela é a do mês
     ps.forEach(function (x) {
       var c = CARNAVAL[x];
+      if (x === ULTIMA) return;
       if (c) { ds.push(c.de < c.ate ? c.de : c.ate); as.push(c.de < c.ate ? c.ate : c.de); return; }
       if (/^t/.test(x)) { var y = 2000 + +x.slice(1); ds.push((y - 1) + "-07-01"); as.push(y + "-06-30"); return; }
       var a = "20" + x.slice(1, 3), m = x.slice(3, 5), fim = new Date(Date.UTC(+a, +m, 0)).toISOString().slice(0, 10);
       ds.push(a + "-" + m + "-01"); as.push(fim);
     });
+    if (!ds.length) return null;   // só Última hora: sem janela de datas
     return [ds.sort()[0], as.sort()[as.length - 1]];
   }
   // Meses com saída (para os botões do Quando), em ordem.
@@ -602,7 +609,7 @@
       var prox = meses[i + 1];
       nomes.push(MESES[+m.slice(3, 5) - 1] + (prox && prox.slice(1, 3) === m.slice(1, 3) ? "" : " 20" + m.slice(1, 3)));
     });
-    ps.forEach(function (x) { if (CARNAVAL[x]) nomes.push(CARNAVAL[x].nome); });
+    ps.forEach(function (x) { if (CARNAVAL[x]) nomes.push(CARNAVAL[x].nome); else if (x === ULTIMA) nomes.push("Última hora"); });
     return nomes.length === 1 ? nomes[0] : nomes.slice(0, -1).join(", ") + " e " + nomes[nomes.length - 1];
   }
 
@@ -633,7 +640,7 @@
     if (!ps.length) return "Todas as datas";
     ps.forEach(function (x) { if (/^t/.test(x)) nomes.push("Temporada " + nomeTemporada(temporada(x))); });
     ps.forEach(function (x) { if (/^m/.test(x)) nomes.push(mesCurto(x)); });
-    ps.forEach(function (x) { if (CARNAVAL[x]) nomes.push(CARNAVAL[x].nome); });
+    ps.forEach(function (x) { if (CARNAVAL[x]) nomes.push(CARNAVAL[x].nome); else if (x === ULTIMA) nomes.push("Última hora"); });
     return nomes.length === 1 ? nomes[0] : nomes.slice(0, -1).join(", ") + " e " + nomes[nomes.length - 1];
   }
   // Selo de companhia no topo (Leonardo, 17/12/2026: "Aquela parte do MSC e Costa poderia mudar de acordo com a pesquisa do
@@ -702,6 +709,7 @@
   // Temporada (Leonardo, 21/11/2026: "separar por 2027 ou 2028"): a temporada de Santos vai de novembro a abril e leva o
   // nome do ano do verão. nov/dez 2026 e jan a abr 2027 = "2027"; nov/dez 2027 e jan a abr 2028 = "2028".
   function temporada(x) {
+    if (x === ULTIMA) return "";
     if (CARNAVAL[x]) return CARNAVAL[x].temp || CARNAVAL[x].de.slice(0, 4);
     if (/^t\d\d$/.test(x)) return "20" + x.slice(1);
     var a = 2000 + +x.slice(1, 3), m = +x.slice(3, 5);
