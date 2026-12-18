@@ -1212,7 +1212,8 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261217e"></script>  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="mv.js?v=20261217e"></script>
+<script src="registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -1262,6 +1263,11 @@
   if (salva.w) {
     guardar('mv_whats', salva.w);
   }
+  // Registro de uso (Leonardo, 18/12/2026, "KV por visita"): esta visita vira um registro no guarda-pesquisas, mandado
+  // em silêncio ao sair (registro.js). Origem: link curto (/p/), link longo, pesquisa salva no aparelho ou nada.
+  var visita = window.Registro ? Registro.iniciar('site', salva.id || '',
+    /\/p\//.test(document.referrer || '') ? 'curto' : temLink ? 'link' : temPref ? 'aparelho' : 'direto') : null;
+  function registrar(tipo, dado) { try { if (visita) Registro.anotar(visita, tipo, dado); } catch (e) {} }
   var f = Object.assign({}, salva, { navio: '', cia: 'todas', ordem: 'preco' });
   // "Quero entender a diferença": a página abre sem pacote e com o convite da calculadora
   if (f.b === 'entender') f.b = 'sem';
@@ -2159,6 +2165,7 @@
   $('pesquisar').onclick = function () {
     f = Object.assign({}, e, { ordem: f.ordem });
     pesquisou = true;
+    registrar('pesquisou', MV.linkPesquisa(f, '') + '|' + $('n-pesq').textContent);   // a pesquisa e quantas saídas
     novaLista(); desenhar();
     $('filtros').classList.remove('sem-pesquisa');
     if ($('filtros').classList.contains('aberto')) $('mudar').onclick();
@@ -2204,6 +2211,7 @@
   function salvarAgora(hp) {
     var p = pesquisaAtual();
     guardar('mv_pref', MV.linkPesquisa(p, ''));
+    registrar('salvou', MV.linkPesquisa(p, ''));
     Object.keys(links).forEach(function (k) { links[k] = 'superado'; });
     guardar('mv_links', JSON.stringify(links));
     salva = MV.lerPesquisa(MV.linkPesquisa(p, salva.id)); temPref = true;
