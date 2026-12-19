@@ -270,6 +270,16 @@
   .aviso-yc { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #0f2440; color: #f3d27a; font-size: 14px; font-weight: 600; text-align: center; }
   .pilulas.opcoes button { height: 40px; min-width: 0; padding: 0 6px; border: 1px solid #dbe4e8; border-radius: 11px; background: #fff; color: var(--texto); font: 700 14px var(--fonte);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: border-color .15s, box-shadow .15s, background .15s; }
+  /* Botão "Bebidas grátis" (19/12/2026) e o selo e a frase dele no card */
+  .bt-gratis { display: block; width: 100%; height: 40px; margin-top: 0; border: 1px solid #9fd3b3; border-radius: 11px; background: #eefaf2; color: #1f6f43; font: 800 14px var(--fonte); cursor: pointer; white-space: nowrap; }
+  .bt-gratis[hidden] { display: none; }
+  .bt-gratis small { font-size: 12.5px; font-weight: 600; }
+  .bt-gratis.ativo { background: #1f6f43; border-color: #1f6f43; color: #fff; box-shadow: 0 3px 10px rgba(31,111,67,.3); }
+  .bt-gratis:disabled { opacity: .5; cursor: not-allowed; }
+  .cabs .cab.cab > .cab-inc.gratis.gratis { background: #1f6f43; border-color: #1f6f43; color: #fff; }
+  .card .cabs .cab.menor > .cab-inc.gratis.gratis { position: absolute; top: -12px; right: auto; left: 50%; transform: translateX(-50%); margin: 0; padding: 0 6px; font-size: 11px; line-height: 15px; border-radius: 8px; max-width: calc(100% - 10px); }
+  .cabs:not(.uma) .cab.menor:has(> .cab-inc.gratis)::before { content: none; }   /* os dois selos não cabem: fica o "Bebidas grátis", e a moldura verde marca o melhor preço */
+  .credito.frase-gratis { color: #fff; background: #1f6f43; font-size: 11.5px; font-weight: 700; padding: 0 8px; letter-spacing: -.2px; }
   .pilulas.opcoes button:hover:not(.ativo) { border-color: var(--marca); }
   .pilulas.opcoes button.ativo { background: var(--marca); border-color: var(--marca); color: #fff; box-shadow: 0 3px 10px rgba(15,76,92,.3); }
   .cartao select { height: 40px; border-radius: 11px; background: #fff; border: 1px solid #dbe4e8; font: 700 14px var(--fonte); padding: 0 10px; }
@@ -1132,6 +1142,10 @@
            "Suíte" trazia Suíte e Yacht Club juntos. -->
       <div class="cartao"><div class="cartao-tit">Bebidas</div><div class="pilulas opcoes c2" data-f="b">
         <button data-v="sem">Sem pacote</button><button data-v="soft">Sem álcool</button><button data-v="basico">Alcoólico básico</button><button data-v="premium">Alcoólico premium</button></div>
+        <!-- BEBIDAS GRÁTIS (Leonardo, 19/12/2026): mostra só as saídas e cabines em que a bebida sai pelo preço da cabine sem bebida.
+             Conta as saídas da pesquisa do painel e some quando nenhuma saída do arquivo do dia tem a promoção. Não fica salva
+             (como o navio) e passa a pesquisa para o pacote básico, que é o da promoção. ANTES: não existia. -->
+        <button class="bt-gratis" id="bt-gratis" hidden></button>
         <!-- Sem o link "Abrir a calculadora" (Leonardo, 21/11/2026: "só deixar clicar para calcular a bebida quando já tiver
              selecionado alguma saída... senão vai dar confusão"): sem a saída, a calculadora abria pedindo MSC ou Costa.
              ANTES: "Qual pacote vale a pena? Abrir a calculadora" sempre à vista aqui. --></div>
@@ -1243,7 +1257,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261218t"></script>
+<script src="mv.js?v=20261219a"></script>
 <script src="registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
@@ -1469,7 +1483,18 @@
     var r = MV.filtrar(dados.saidas, f2(), dados.leitura);
     return !r.lista.length && !r.esgotadas.length && !r.semPreco.length;
   }
-  function mudouPainel() { return !pesquisou || !MV.mesmaPesquisa(e, f) || (e.navio || '') !== (f.navio || '') || e.cia !== f.cia; }
+  function mudouPainel() { return !pesquisou || !MV.mesmaPesquisa(e, f) || (e.navio || '') !== (f.navio || '') || e.cia !== f.cia || (e.g || '') !== (f.g || ''); }
+
+  // Botão "Bebidas grátis" (19/12/2026): quantas saídas da pesquisa do painel têm a promoção.
+  function marcarGratis() {
+    var b = $('bt-gratis'), a = MV.lotacao(e);
+    b.hidden = !dados || a === '5' || !dados.saidas.some(function (s) { return MV.temGratis(MV.preparar(s, { b: 'basico', g: '1' }), a); });
+    if (b.hidden) return;
+    var n = MV.filtrar(dados.saidas, Object.assign({}, e, { a: a, b: 'basico', g: '1' }), dados.leitura).lista.length;
+    b.classList.toggle('ativo', !!e.g);
+    b.disabled = !n && !e.g;
+    b.innerHTML = 'Bebidas grátis <small>· ' + (n ? n + (n === 1 ? ' saída' : ' saídas') : 'nenhuma nesta pesquisa') + '</small>';
+  }
 
   function marcar() {
     var ps = MV.lerPeriodo(e.p), datas = !!(e.de || e.ate);
@@ -1490,6 +1515,7 @@
       [].forEach.call(g.children, function (b) {
         var on = g.dataset.f === 'k' ? (e.k === 'todas' ? b.dataset.v === 'todas' : e.k.split('.').indexOf(b.dataset.v) >= 0) :
           g.dataset.f === 'cia' ? MV.ciaMarcada(e.cia, b.dataset.v) : b.dataset.v === String(e[g.dataset.f]);   // Temáticos junto (18/12/2026)
+        if (g.dataset.f === 'b' && e.g) on = false;   // com o botão "Bebidas grátis" ligado, só ele fica marcado (19/12/2026)
         b.classList.toggle('ativo', on);
         if (b.dataset.v === 'yc') {   // a Costa não tem Yacht Club (11/12/2026; temáticos liberados em 14/12/2026)
           var semYc = e.cia === 'Costa';   // temáticos são MSC e vendem Yacht Club (Leonardo, 14/12/2026). ANTES: Costa ou Temático
@@ -1498,6 +1524,7 @@
         }
       });
     });
+    marcarGratis();
     var pend = mudouPainel() && pesquisou;
     $('n-pesq').textContent = contarPainel();
     $('pesquisar').classList.toggle('pendente', pend);
@@ -1506,13 +1533,13 @@
     [].forEach.call($('ordem').children, function (b) { b.classList.toggle('ativo', b.dataset.v === f.ordem); });
     var p = pesquisaAtual(), igual = MV.mesmaPesquisa(p, salva);
     $('resumo').innerHTML = '<b>Sua pesquisa:</b> ' + esc(MV.resumo(p));
-    var rb = MV.resumoBarra(Object.assign({}, p, { cia: f.cia, navio: f.navio }));
+    var rb = MV.resumoBarra(Object.assign({}, p, { cia: f.cia, navio: f.navio, g: f.g }));
     $('m-resumo').innerHTML = '<b class="m-datas">' + esc(rb.datas) + '</b>' + (rb.resto ? '<span class="m-resto">' + esc(rb.resto) + '</span>' : '');
     if (dados) navios();
     if (!pesquisou) $('resumo').innerHTML = 'Escolha a data, as pessoas e a cabine, e veja os preços de hoje.';
     // Caixa das preferências: azul quando a tela mostra a pesquisa salva; dourada, com Salvar e Voltar, quando não.
     // Sem link (sem preferências salvas): só aparece depois de pesquisar, com o Salvar (que leva ao WhatsApp).
-    var igualSalva = temPref && igual && !f.navio && f.cia === (salva.cia || 'todas');
+    var igualSalva = temPref && igual && !f.navio && !f.g && f.cia === (salva.cia || 'todas');
     // Só companhia ou navio filtrados (o resto igual à salva): sem caixa (Leonardo, 25/11/2026: "acho que não precisa ter essa
     // mensagem. Isso daí vai só confundir mais"). ANTES: "Você filtrou a companhia ou o navio, que não ficam salvos..." e Voltar.
     var soCiaNavio = temPref && igual && !igualSalva;
@@ -1574,12 +1601,13 @@
     // (Costa, temático, MSC que não tem) não mostra a cabine; com ele, o card tem 5 preços na mesma altura (3 em cima, 2 embaixo).
     if (cabs.length > 1 && !(o && ('yc' in o.cab))) cabs = cabs.filter(function (c) { return c !== 'yc' && c !== 'yc2'; });
     // 2ª categoria do Yacht Club só quando a saída tem (16/12/2026): sem ela, o Yacht Club fica com 1 preço.
+    if (f.g && o) cabs = cabs.filter(function (c) { return c in o.cab; });   // "Bebidas grátis": só as cabines da promoção (19/12/2026)
     if (!(o && ('yc2' in o.cab))) cabs = cabs.filter(function (c) { return c !== 'yc2'; });
     var menor = null;
     cabs.forEach(function (c) { var t = MV.total(s, a, c, f.b); if (typeof t === 'number' && (menor === null || t < MV.total(s, a, menor, f.b))) menor = c; });
     // Selo "Bebida inclusa" (22/11/2026): a cabine só vende com o pacote na tarifa; o nome do pacote vai na dica e na nota.
     // Yacht Club sem o selo no card (14/12/2026): o selo passava do teto de altura; a bebida aparece na linha cinza e no histórico.
-    var selo = function (c) { var x = c !== 'yc' && c !== 'yc2' && MV.incluso(s, a, c); return x ? '<em class="cab-inc" title="Pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' incluso na tarifa">Bebida inclusa</em>' : ''; };
+    var selo = function (c) { var x = c !== 'yc' && c !== 'yc2' && MV.incluso(s, a, c); if (x && x.gratis) return '<em class="cab-inc gratis" title="Pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' grátis: o mesmo preço da cabine sem bebidas">Bebidas grátis</em>'; return x ? '<em class="cab-inc" title="Pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' incluso na tarifa">Bebida inclusa</em>' : ''; };
     var celulas = cabs.map(function (c) {
       var t = MV.total(s, a, c, f.b), esc1 = c === menor && cabs.length > 1 ? ' menor' : '';
       var fantasma = a === '1' ? '' : '<span class="cab-fantasma" aria-hidden="true">Total</span>';   // guarda a linha do Total
@@ -1611,7 +1639,7 @@
       (s.bebidas === 'a bordo' ? '' : f.b === 'sem' ? '<span class="so-pc">, sem pacote de bebidas</span>' :
         pk ? '<span class="so-pc">, com o pacote ' + esc(MV.minusc(MV.rotulo(pk.nome))) + ' (' + reais(pk.v) + ' por adulto)</span>' : '') +   // no celular o pacote fica só no selo do histórico (opção B, 21/11/2026)
       (comDia ? '. Preço de ' + dm(o.dia) : '');
-    cabs.forEach(function (c) { var x = MV.incluso(s, a, c); if (x && o && (c in o.cab) && o.cab[c] !== null) nota += '<span class="so-pc">. ' + NOME[c] + ' com o pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' incluso na tarifa</span>'; });   // no celular fica só o selo (altura do card)
+    cabs.forEach(function (c) { var x = MV.incluso(s, a, c); if (x && o && (c in o.cab) && o.cab[c] !== null) nota += '<span class="so-pc">. ' + NOME[c] + ' com o pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' ' + (x.gratis ? 'grátis' : 'incluso na tarifa') + '</span>'; });   // no celular fica só o selo (altura do card)
     // Esgotada nas cabines escolhidas (Leonardo, 21/11/2026, "Mostrar como Esgotada"): diz a cabine que ainda tem preço.
     var outra = MV.esgotadaNa(s, Object.assign({}, f, { a: a })) ? MV.outraComPreco(s, Object.assign({}, f, { a: a })) : null;
     if (outra) nota += '. Ainda tem ' + NOME[outra.c] + ': ' + reais(outra.t / a) + ' por pessoa';
@@ -1639,7 +1667,14 @@
       '<div class="cabs' + (troca ? ' troca' : cabs.length === 1 ? ' uma' : cabs.length === 5 ? ' cinco' : '') + '"' + (troca && alturaCabs[s.id] ? ' style="height:' + alturaCabs[s.id] + 'px"' : '') + '>' + celulas + '</div><p class="pp">' + nota + '</p>' +
       (temCrianca() ? '<div class="cri"><b>Com criança pode sair menos.</b> O valor depende da idade de cada uma.' +
         '<a class="btn" href="' + esc(linkWhats(MV.msgIdades(s, f, menor || cabs[0]))) + '" target="_blank" rel="noopener">Valor exato com as idades</a></div>' : '') +
-      detalhe(s) + seloVendido(s, cabDetalhe[s.id] || menorCabine(s), cabs, function (c) { return typeof MV.total(s, a, c, f.b) === 'number'; }) + seloCredito(s, a, cabs, menor) + '</div>';
+      seloGratis(s, a, cabs, menor) + detalhe(s) + seloVendido(s, cabDetalhe[s.id] || menorCabine(s), cabs, function (c) { return typeof MV.total(s, a, c, f.b) === 'number'; }) + seloCredito(s, a, cabs, menor) + '</div>';
+  }
+
+  // Frase "Varanda: só R$ X a mais que interna com pacote" na borda de baixo do card, como o crédito a bordo: não muda a altura (19/12/2026).
+  function seloGratis(s, a, cabs, menor) {
+    if (seloCredito(s, a, cabs, menor)) return '';   // mesmo lugar: o crédito a bordo vem primeiro
+    var t = f.b !== 'premium' && cabs.indexOf('var') >= 0 && !temCrianca() ? MV.fraseGratis(s, a) : '';
+    return t ? '<span class="credito frase-gratis" title="Por pessoa: Varanda com bebidas grátis, comparada com a Interna com o pacote alcoólico básico">' + esc(t) + '</span>' : '';
   }
 
   // CRÉDITO A BORDO (Leonardo, 15/12/2026, "sim"; Costa Summer Sale): ocup[N].ob = {cab: R$ por pessoa} vem do gerar_dados.py,
@@ -1766,7 +1801,7 @@
     // mesmo do pacote de bebidas com o seu preço"): "Premium Extra · R$ X/adulto", sem quebrar. ANTES: "pacote Premium Extra
     // · R$ X/adulto", que descia para a linha de baixo. No computador continua "com o pacote X".
     var nAbas = abasDe(s, a).length, comYc = abasDe(s, a).indexOf('yc') >= 0;
-    return '<div class="detalhe"><h3>Histórico<span class="so-pc"> do preço do cruzeiro, por pessoa</span> <span class="sem-beb">' + (s.bebidas === 'a bordo' && !MV.incluso(s, a, cab) ? 'Bebidas <i class="longo">vendidas </i>a bordo' : comPk ? '<i class="so-pc">com o pacote </i><span class="pk-n">' + esc(MV.rotulo(comPk.nome)) + '</span>' + '<i class="so-cel"> · ' + reais(comPk.v) + '/adulto</i>' : MV.incluso(s, a, cab) ? esc(MV.rotulo(MV.incluso(s, a, cab).nome)) + ' incluso' : 'sem bebidas') + '</span></h3><div class="pilulas abas' + (nAbas >= 5 ? ' cinco' : '') + (comYc ? ' comyc' : '') + '">' + abas + '</div>' + corpo +
+    return '<div class="detalhe"><h3>Histórico<span class="so-pc"> do preço do cruzeiro, por pessoa</span> <span class="sem-beb">' + (s.bebidas === 'a bordo' && !MV.incluso(s, a, cab) ? 'Bebidas <i class="longo">vendidas </i>a bordo' : comPk ? '<i class="so-pc">com o pacote </i><span class="pk-n">' + esc(MV.rotulo(comPk.nome)) + '</span>' + '<i class="so-cel"> · ' + reais(comPk.v) + '/adulto</i>' : MV.incluso(s, a, cab) ? esc(MV.rotulo(MV.incluso(s, a, cab).nome)) + (MV.incluso(s, a, cab).gratis ? ' grátis' : ' incluso') : 'sem bebidas') + '</span></h3><div class="pilulas abas' + (nAbas >= 5 ? ' cinco' : '') + (comYc ? ' comyc' : '') + '">' + abas + '</div>' + corpo +
       '<div class="termometro" hidden></div><div class="acoes">' + calcDaSaida(s) +
       (temCrianca() ? '' : '<button class="btn" style="margin-top:12px" data-quero="' + esc(s.id) + '" data-qcab="' + cab + '"><i class="so-pc">Quero esta saída</i><i class="so-cel">Quero esta</i></button>') + '</div></div>';
   }
@@ -1780,9 +1815,12 @@
   }
   // Pontos do histórico de uma cabine, por pessoa: com o pacote escolhido somado quando há ao menos 2 dias com ele.
   function pontosCab(s, a, cab) {
-    var pk = !MV.incluso(s, a, cab) && (f.b === 'soft' || f.b === 'basico' || f.b === 'premium') ? MV.pacote(s, f.b) : null;   // bebida inclusa (Yacht Club): nunca soma pacote (14/12/2026)
+    var inc = MV.incluso(s, a, cab);
+    var pk = !inc && (f.b === 'soft' || f.b === 'basico' || f.b === 'premium') ? MV.pacote(s, f.b) : null;   // bebida inclusa (Yacht Club): nunca soma pacote (14/12/2026)
     var porPessoa = function (p) { return [p[0], p[1] === null ? null : Math.round(p[1] / a), p[2], p[3]]; };   // p[3] = dia só com bebida inclusa (22/11/2026)
     var pts = pk && !pk.aBordo ? MV.linhaDoTempo(hist, s.id, a, cab, f.b).map(porPessoa) : [];
+    // Tarifa com bebida (19/12/2026): cada dia com o menor entre cabine + pacote e ela; nunca mistura com o preço sem bebida.
+    if (inc && inc.promo && f.b !== 'sem') return { pts: MV.linhaDoTempo(hist, s.id, a, cab, f.b).map(porPessoa), pk: null };
     if (pts.length >= 2) return { pts: pts, pk: pk };
     return { pts: MV.linhaDoTempo(hist, s.id, a, cab, 'sem').map(porPessoa), pk: null };
   }
@@ -2235,6 +2273,11 @@
     }
     if (grupo === 'cia') { e.cia = MV.tocarCia(e.cia, b.dataset.v);   // Temáticos marca junto com as outras (18/12/2026)
       if (e.cia === 'Costa') e.k = MV.semYachtClub(e.k); marcar(); return; }
+    if (b.id === 'bt-gratis') {   // liga com o pacote da promoção (básico) e, ao desligar, volta o pacote de antes (19/12/2026)
+      if (e.g) { e.g = ''; e.b = e.bAntes || 'sem'; } else { e.g = '1'; e.bAntes = e.b; e.b = 'basico'; }
+      marcar(); return;
+    }
+    if (grupo === 'b') e.g = '';
     if (grupo) { e[grupo] = b.dataset.v; if (grupo === 'c') e.i = MV.lerIdades(e.i, e.c);
       marcar(); return; }
     if (b.dataset.quero) { abrirPerguntas(b.dataset.quero, b.dataset.qcab); return; }
@@ -2347,7 +2390,7 @@
   };
   $('j-whats').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('j-salvar').onclick(); });
   function abrirPerguntas(id, cab) {
-    var s = MV.comExperience(dados.saidas.filter(function (x) { return x.id === id; })[0], f.b); if (!s) return;   // Varanda Experience (16/12/2026)
+    var s = MV.comPromo(MV.comExperience(dados.saidas.filter(function (x) { return x.id === id; })[0], f.b), f.b, f.g); if (!s) return;   // Varanda Experience (16/12/2026)
     $('q-lista').innerHTML = MV.PERGUNTAS_SAIDA.map(function (q) {
       return '<a class="btn contorno" href="' + esc(linkWhats(MV.msgSaida(s, f, cab, salva.b, q))) + '" target="_blank" rel="noopener">' + esc(q) + '</a>';
     }).join('');

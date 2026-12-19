@@ -357,7 +357,7 @@
     var a = String(f.a), na = Number(a), o = (s.ocup || {})[a], v = o && (cab in o.cab) ? o.cab[cab] : undefined;
     var pp = function (n) { return na > 1 ? rs(n) + " total (" + rs(n / na) + "/pessoa)" : rs(n); };
     var b = f.b, pk = pacote(s, b), beb, inc = incluso(s, a, cab);
-    if (inc) { beb = "Pacote " + rotuloOficial(inc.nome) + " incluso na tarifa"; pk = null; }   // 22/11/2026: bebida já está no preço
+    if (inc) { beb = "Pacote " + rotuloOficial(inc.nome) + (inc.gratis ? " grátis nesta saída" : " incluso na tarifa"); pk = null; }   // 22/11/2026: bebida já está no preço
     else if (s.bebidas === "a bordo") beb = "Bebidas vendidas a bordo";
     else if (b === "sem" || !b) beb = salvaB === "entender" ? "Ainda não decidi o pacote de bebidas" : "Sem pacote de bebidas";
     else beb = pk ? "Pacote " + rotuloOficial(pk.nome) : "Pacote " + NOME_NIVEL[b].replace(/^pacote /, "") + " (preço a confirmar)";
@@ -406,6 +406,49 @@
         inc: Object.assign({}, o.inc, { var: EXPERIENCE }), ycn: Object.assign({}, o.ycn, { var: "Experience" }), comExp: true });
     });
     return mudou ? Object.assign({}, s, { ocup: ocup }) : s;
+  }
+
+  // BEBIDAS GRÁTIS E TARIFA COM BEBIDA (Leonardo, 19/12/2026): ocup[N].promo = {cab: [valor, nivel]} é a tarifa que já traz o
+  // pacote, vendida AO LADO da sem bebida. Com "Sem álcool" ou "Alcoólico básico" (ou o nível dela), vale o menor entre cabine +
+  // pacote e essa tarifa. grátis = custa o mesmo que a cabine sem bebida: selo "Bebidas grátis", até sem pacote escolhido.
+  // g = "1" (botão "Bebidas grátis"): ficam só as cabines grátis. Devolve uma cópia; s não muda. Quem já passou não passa de
+  // novo (comPromo). ANTES: o site só conhecia a cabine que SÓ vende com bebida e somava o pacote por cima das outras.
+  var NOME_PROMO = { MSC: { basico: "Easy", premium: "Premium Extra" }, Costa: { basico: "My Drinks", premium: "My Drinks Plus" } };
+  function comPromo(s, b, g) {
+    if (!s || s.comPromo || !NOME_PROMO[s.cia]) return s;
+    var ocup = {}, mudou = false, quer = NIVEL_ORDEM[b] || 0;
+    Object.keys(s.ocup || {}).forEach(function (a) {
+      var o = s.ocup[a], cab = Object.assign({}, o.cab), inc = Object.assign({}, o.inc), pk = quer ? pacote(s, b) : null, tem = false;
+      Object.keys(o.promo || {}).forEach(function (c) {
+        var v = o.promo[c][0], nivel = o.promo[c][1], base = o.cab[c];
+        if (typeof base !== "number" || typeof v !== "number") return;
+        var gratis = v <= base + 1;
+        if (quer ? NIVEL_ORDEM[nivel] < quer || (pk && Math.round(v) > Math.round(base + Number(a) * pk.v)) : !gratis) return;
+        cab[c] = v; tem = true;
+        inc[c] = { nivel: nivel, nome: NOME_PROMO[s.cia][nivel], promo: true, gratis: gratis };
+      });
+      var n = Object.assign({}, o, { cab: cab, inc: inc });
+      // Varanda grátis perto da Interna com o pacote básico: quanto a mais no total da cabine (frase do card).
+      var pb = (s.pacotes || {}).basico;
+      if (inc.var && inc.var.gratis && typeof o.cab.int === "number" && pb) n.difInt = Math.round(cab.var - (o.cab.int + Number(a) * pb.v));
+      if (g) { Object.keys(cab).forEach(function (c) { if (!(inc[c] && inc[c].gratis)) delete cab[c]; }); mudou = true; }
+      if (tem) mudou = true;
+      ocup[a] = tem || g ? n : o;
+    });
+    return mudou ? Object.assign({}, s, { ocup: ocup, comPromo: true }) : s;
+  }
+  // A saída como a pesquisa mostra: Experience do temático e tarifa com bebida. Toda tela passa por aqui.
+  function preparar(s, f) { return comPromo(comExperience(s, f.b), f.b, f.g); }
+  function temGratis(s, a) {
+    var o = (s.ocup || {})[String(a)];
+    return !!o && Object.keys(o.inc || {}).some(function (c) { return o.inc[c].gratis; });
+  }
+  // Frase do card (19/12/2026): só quando a Varanda com bebidas grátis custa até R$ 250 por pessoa a mais que a Interna com o pacote.
+  function fraseGratis(s, a) {
+    var o = (s.ocup || {})[String(a)], d = o && o.difInt;
+    if (typeof d !== "number" || d / a > 250) return "";
+    return d <= 0 ? "Varanda: mais barata que a interna com pacote" :
+      "Varanda: só " + rs(d / a) + " a mais que interna com pacote";
   }
 
   function pacote(s, b) {
@@ -551,10 +594,11 @@
     return p.base === "todas" || s.cia === p.base;
   }
   function filtrar(saidas, f, hoje) {
-    saidas = saidas.map(function (s) { return comExperience(s, f.b); });   // Varanda Experience do temático (16/12/2026)
+    saidas = saidas.map(function (s) { return preparar(s, f); });   // Varanda Experience (16/12/2026) e tarifa com bebida (19/12/2026)
     var base = saidas.filter(function (s) {
       return s.embarque > hoje && doTipo(s, f.t) && noPeriodo(s, f) && (!f.navio || s.navio === f.navio) &&
         doCia(s, f.cia) &&   // companhia: MSC e Costa (padrão), MSC, Costa ou Temáticos (18/12/2026)
+        (!f.g || temGratis(s, f.a)) &&   // botão "Bebidas grátis" (19/12/2026)
         temTipo(s, f.k);   // sem nenhum dos tipos marcados (Costa com só Yacht Club) = fora da lista (11/12/2026)
     });
     var lista = [], esgotadas = [], semPreco = [];
@@ -693,7 +737,8 @@
     if (p.c !== "0") a += " + " + p.c + (p.c === "1" ? " criança" : " crianças");
     resto.push(a);
     if (p.k !== "todas") resto.push(p.k.split(".").map(function (c) { return NOME_CABINE[c]; }).join("/"));
-    if (p.b !== "sem") resto.push(p.b === "entender" ? "bebidas a decidir" : NOME_PACOTE[p.b]);
+    if (f.g) resto.unshift("Bebidas grátis");   // botão do cartão Bebidas (19/12/2026)
+    else if (p.b !== "sem") resto.push(p.b === "entender" ? "bebidas a decidir" : NOME_PACOTE[p.b]);
     if (f.cia && f.cia !== "todas") resto.push(nomeCia(f.cia));
     if (f.navio) resto.push(f.navio);
     return { datas: datasCurtas(p), resto: resto.join(" · ") };
@@ -724,16 +769,21 @@
     // Varanda Experience do temático com pacote escolhido (16/12/2026): a série dela ("vex", marca 2), não a da Varanda comum.
     if (cab === "var" && h.vex && (b === "soft" || b === "basico" || b === "premium")) cab = "vex";
     var pk =(cab !== "yc" && cab !== "yc2" && (b === "soft" || b === "basico" || b === "premium")) ? (h["pk_" + b] || []) : null;   // Yacht Club: bebida já no preço (14/12/2026)
+    // Tarifa com bebida do dia (19/12/2026): com pacote, vale a menor entre cabine + pacote e ela, dia a dia.
+    var pr = {};
+    if (pk) (h["pr_" + cab] || []).forEach(function (q) { if (q[2] >= NIVEL_ORDEM[b]) pr[q[0]] = q[1]; });
     var out = [];
     h[cab].forEach(function (p) {
-      var dia = hist.dias[p[0]], v = p[1], extra = 0;
+      var dia = hist.dias[p[0]], v = p[1], extra = 0, com = pr[p[0]];
       // Marca 2 = dia só com bebida inclusa (22/11/2026): o valor já tem o pacote, nunca soma; 4º campo true.
       if (p[2] === 2) { out.push([dia, v === 0 ? null : Math.round(v), false, true]); return; }
       if (pk) {
         var ult = null;
         pk.forEach(function (q) { if (q[0] <= p[0]) ult = q; });
+        if (!ult && typeof com === "number" && v) { out.push([dia, Math.round(com), p[2] === 1, false]); return; }
         if (!ult) return;   // sem pacote lido até esse dia: não dá para mostrar o total com pacote
         extra = Number(a) * ult[1];
+        if (typeof com === "number" && v && com < v + extra) extra = com - v;
       }
       out.push([dia, v === 0 ? null : Math.round(v + extra), p[2] === 1, false]);
     });
@@ -961,6 +1011,7 @@
       return filtrar(saidas, Object.assign({}, f, mudar), hoje).lista.length > 0;
     }
     function soDuracao(t) { return acha({ t: t }); }
+    if (f.g && acha({ g: "" })) return ["Com estas escolhas não tem saída com bebidas grátis. Em Bebidas, desmarque “Bebidas grátis” ou escolha outras datas e cabines."];
     var d = [], k = lerCabines(f.k), datas = !!(f.de || f.ate) || lerPeriodo(f.p).length > 0;
     if (f.t === "mini" && soDuracao("longo")) d.push("Nessas datas só tem cruzeiro de 5 noites ou mais. Em Noites, marque “5 ou mais” ou “Todas”.");
     if (f.t === "longo" && soDuracao("mini")) d.push("Nessas datas só tem mini cruzeiro, de 3 e 4 noites. Em Noites, marque “3 e 4” ou “Todas”.");
@@ -1017,7 +1068,7 @@
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
     lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
-    incluso: incluso, comExperience: comExperience,
+    incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, temGratis: temGratis, fraseGratis: fraseGratis,
     filtrar: filtrar, doCia: doCia, partesCia: partesCia, tocarCia: tocarCia, ciaMarcada: ciaMarcada, nomeCia: nomeCia, esgotadaNa: esgotadaNa, outraComPreco: outraComPreco, maisProximas: maisProximas, pesquisaDe: pesquisaDe, mesmaPesquisa: mesmaPesquisa, montarEnvio: montarEnvio,
     linkPesquisa: linkPesquisa, resumo: resumo, resumoBarra: resumoBarra, seloCia: seloCia, conferirWhats: conferirWhats, linhaDoTempo: linhaDoTempo };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
