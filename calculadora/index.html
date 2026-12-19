@@ -406,7 +406,7 @@
 </main>
 
 <script src="../mv.js?v=20261219a"></script>
-<script src="calc.js?v=20261217b"></script>
+<script src="calc.js?v=20261219a"></script>
 <script src="../registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->
 <script>
 (function () {
@@ -533,7 +533,7 @@
         var b = el("button", { type: "button", "aria-pressed": String(cia === c), texto: nomeCia(c) });
         b.onclick = function () {
           cia = c; ciaDia = c; cias = [c];
-          [estado.voce].concat(estado.outros).forEach(function (p) { p.consumo = C.diaMinimo(c, p.alcool, estado.foco, pacotesDaSaida(c), estado.noites, estado.gosto); });
+          [estado.voce].concat(estado.outros).forEach(function (p) { p.consumo = C.diaMinimo(c, p.alcool, estado.foco, pacotesDaSaida(c), estado.noites, estado.gosto); p.mexeu = false; });
           estado.filhos.forEach(function (p) { p.consumo = C.diaMinimoCrianca(c); });
           estado.preferencia = null;
           montarCia(); tituloCia(); montarFoco(); montarGosto();
@@ -560,6 +560,14 @@
       return [menos, out, mais];
     }
 
+    // Mudou as noites = muda a diária do pacote (saída ou referência): refaz o dia já preenchido de quem não mexeu nas
+    // bebidas (p.mexeu); quem ajustou fica como deixou (Leonardo, 19/12/2026, "Corrigir os dois"). ANTES: o pacote mudava
+    // e as bebidas não (Divina 4 para 5 noites: pacote 226 para 285, bebidas em 240, e "avulso" virava o mais em conta).
+    function refazerDias() {
+      [estado.voce].concat(estado.outros).forEach(function (p) {
+        if (!p.mexeu) p.consumo = C.diaMinimo(ciaDia, p.alcool, estado.foco, pacotesDaSaida(ciaDia), estado.noites, estado.gosto);
+      });
+    }
     function montarViagem() {
       document.querySelectorAll(".v-grade .passo").forEach(function (span) {
         var campo = span.getAttribute("data-campo");
@@ -567,7 +575,8 @@
         span.innerHTML = "";
         passo(estado[campo], lim[0], lim[1], function (v) {
           estado[campo] = v;
-          if (campo === "adultos" || campo === "criancas") montarPessoas();
+          if (campo === "noites") refazerDias();
+          montarPessoas();
           atualizar();
         }).forEach(function (b) { span.appendChild(b); });
       });
@@ -586,7 +595,7 @@
       if (it.marcas && it.marcas.length) {
         if (p.consumo[C.chaveMarca(it.id, 0)] === undefined) C.comMarcas(cia, p.consumo);
         var linhas = it.marcas.map(function (m, n) {
-          var ctl = el("span", { "class": "passo" }, passo(p.consumo[C.chaveMarca(it.id, n)] || 0, 0, 20, function (v) { C.mudarMarca(cia, p.consumo, it.id, n, v); atualizar(); }));
+          var ctl = el("span", { "class": "passo" }, passo(p.consumo[C.chaveMarca(it.id, n)] || 0, 0, 20, function (v) { C.mudarMarca(cia, p.consumo, it.id, n, v); p.mexeu = true; atualizar(); }));
           return el("li", { "class": "marca" }, [el("span", { "class": "marca-nome", texto: m.nome }), el("span", { "class": "marca-dir" }, [el("b", { "class": "preco-dir", texto: precoMarca(m) }), ctl])]);
         });
         return el("div", { "class": "item com-marcas" }, [el("span", { "class": "nome-txt", texto: it.nome }), el("ul", { "class": "marcas" }, linhas)]);
@@ -594,7 +603,7 @@
       // Sem álcool: o preço à direita, ao lado do − +, sem a palavra "avulso", no mesmo padrão das alcoólicas
       // (Leonardo, 21/11/2026: "o preço do sem álcool pode ficar ali à direita também e tirar o avulso").
       // ANTES: "R$ X avulso" embaixo do nome.
-      var span = el("span", { "class": "passo" }, passo(p.consumo[it.id] || 0, 0, 20, function (v) { p.consumo[it.id] = v; atualizar(); }));
+      var span = el("span", { "class": "passo" }, passo(p.consumo[it.id] || 0, 0, 20, function (v) { p.consumo[it.id] = v; p.mexeu = true; atualizar(); }));
       return el("div", { "class": "item" }, [el("span", { "class": "item-nome" }, [it.nome]), el("b", { "class": "preco-dir", texto: reais(avulso) }), span]);
     }
 
@@ -688,7 +697,7 @@
         b.onclick = function () {
           estado.gosto = o[0];
           estado.preferencia = null;
-          [estado.voce].concat(estado.outros).forEach(function (p) { if (p.alcool) p.consumo = C.diaMinimo(ciaDia, true, estado.foco, pacotesDaSaida(ciaDia), estado.noites, estado.gosto); });
+          [estado.voce].concat(estado.outros).forEach(function (p) { if (p.alcool) { p.consumo = C.diaMinimo(ciaDia, true, estado.foco, pacotesDaSaida(ciaDia), estado.noites, estado.gosto); p.mexeu = false; } });
           montarGosto();
           montarPessoas();
           atualizar();
@@ -715,7 +724,7 @@
           // Troca o foco = volta ao mínimo daquele foco quem bebe (como ao trocar o álcool).
           // Vinho só no básico: no premium o gosto volta a Variado.
           if (o[0] === "qualidade" && estado.gosto === "vinho") estado.gosto = "variado";
-          [estado.voce].concat(estado.outros).forEach(function (p) { if (p.alcool) p.consumo = C.diaMinimo(ciaDia, true, o[0], pacotesDaSaida(ciaDia), estado.noites, estado.gosto); });
+          [estado.voce].concat(estado.outros).forEach(function (p) { if (p.alcool) { p.consumo = C.diaMinimo(ciaDia, true, o[0], pacotesDaSaida(ciaDia), estado.noites, estado.gosto); p.mexeu = false; } });
           montarGosto();
           montarPessoas();
           mostrarFoco();
@@ -740,7 +749,7 @@
 
     // Trocar o álcool de uma pessoa volta a lista dela ao mínimo daquele caso (com ou sem álcool).
     function trocaAlcool(p) {
-      return function (sim) { p.alcool = sim; p.consumo = C.diaMinimo(ciaDia, sim, estado.foco, pacotesDaSaida(ciaDia), estado.noites, estado.gosto); montarPessoas(); mostrarFoco(); atualizar(); };
+      return function (sim) { p.alcool = sim; p.consumo = C.diaMinimo(ciaDia, sim, estado.foco, pacotesDaSaida(ciaDia), estado.noites, estado.gosto); p.mexeu = false; montarPessoas(); mostrarFoco(); atualizar(); };
     }
 
     // Uma por adulto em "Quero preencher cada um" (Leonardo, 21/11/2026: "uma opção de ir e voltar para todas as pessoas.

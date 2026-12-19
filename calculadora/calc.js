@@ -91,15 +91,16 @@
   // GOSTO (Leonardo, 23/11/2026: "Pedir o que a pessoa mais gosta... variado vai continuar como está hoje. Só cerveja vai
   // preencher algo que fique próximo do... pacote"; Costa cerveja "preencher até o My Drinks", porque o pacote é diário):
   // "variado" = SEQ de sempre; os outros enchem só aquela bebida até a diária do pacote do foco (vinho: sempre contra o
-  // básico, porque o vinho não é item do premium). Vinho só aparece no foco "economia".
+  // básico, porque o vinho não é item do premium). Vinho só aparece no foco "economia". Desde 19/12/2026 completa com
+  // água ou refrigerante para ficar perto do pacote (montarGosto).
   var GOSTOS = ["variado", "cerveja", "drinks", "vinho"];
   var SEQ_GOSTO = {
     msc: { cerveja: { basico: ["cerveja_0"], premium: ["longneck_1"] }, drinks: { basico: ["drink_0"], premium: ["premium_2"] }, vinho: { basico: ["vinho_0"] } },
     costa: { cerveja: { basico: ["cerveja_0"], premium: ["artesanal_0"] }, drinks: { basico: ["drink_1"], premium: ["premium_0"] }, vinho: { basico: ["vinho_0"] } },
   };
-  // Monta o dia contra a diária "alvo" (SEQ e a regra no topo). seqGosto: a sequência do gosto, no lugar da SEQ.
-  function montarDia(cia, tipo, alvo, seqGosto) {
-    var seq = seqGosto || SEQ[cia][tipo], d = {}, total = 0, i = 0;
+  // Monta o dia contra a diária "alvo" (SEQ e a regra no topo).
+  function montarDia(cia, tipo, alvo) {
+    var seq = SEQ[cia][tipo], d = {}, total = 0, i = 0;
     while (total < alvo && i < 300) { var k = seq[i % seq.length]; d[k] = (d[k] || 0) + 1; total += precoChave(cia, k); i++; }
     for (;;) {
       var sai = null;
@@ -114,6 +115,21 @@
     Object.keys(d).forEach(function (k) { c[k] = d[k]; });
     return comMarcas(cia, c);
   }
+  // Dia do gosto (Leonardo, 19/12/2026, "Corrigir os dois"): a bebida escolhida e, se a última dose passa muito da diária,
+  // uma dose a menos completada com água ou refrigerante, o que ficar mais perto da diária sem ficar abaixo. Água só até o
+  // limite por dia do pacote (My Drinks: 1). ANTES: só a bebida escolhida; com o dólar a R$ 5,68 passava até 28% do pacote.
+  function montarGosto(cia, nivel, alvo, chave) {
+    var p = precoChave(cia, chave), cob = CIAS[cia].niveis[nivel].cobre.agua;
+    var maxAgua = typeof cob === "number" ? cob : 3, cheio = Math.max(1, Math.ceil(alvo / p)), melhor = null;
+    for (var q = cheio; q >= Math.max(1, cheio - 1); q--) for (var r = 0; r <= 3; r++) for (var a = 0; a <= maxAgua; a++) {
+      var t = q * p + r * precoChave(cia, "refri") + a * precoChave(cia, "agua");
+      if (t >= alvo && (!melhor || t < melhor.t)) melhor = { t: t, q: q, r: r, a: a };
+    }
+    var c = {};
+    ITENS.forEach(function (it) { c[it.id] = 0; });
+    c.refri = melhor.r; c.agua = melhor.a; c[chave] = melhor.q;
+    return comMarcas(cia, c);
+  }
   // Dia já preenchido do adulto: sem álcool contra o pacote sem álcool; foco "qualidade" contra o premium; os outros
   // contra o básico. pacotesSaida e noites: os da saída (diária = valor da viagem / noites); sem eles, a referência.
   function diaMinimo(cia, alcool, foco, pacotesSaida, noites, gosto) {
@@ -124,7 +140,7 @@
     if (g && !g[nivel]) nivel = "basico"; // vinho: contra o básico
     var n = noites > 0 ? noites : 1;
     var alvo = Math.ceil(precoPacote(c, nivel, n, pacotesSaida).valor / n);
-    return montarDia(c, nivel, alvo, seq);
+    return seq ? montarGosto(c, nivel, alvo, seq[0]) : montarDia(c, nivel, alvo);
   }
 
   // Preço avulso por item (R$, com 15%) e o que cada nível cobre. Número = limite por dia (água no My Drinks: 1 por dia).
