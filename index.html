@@ -252,6 +252,21 @@
     .festas { flex-wrap: wrap; }
     .festas button { flex: 1 1 calc(50% - 4px); }
   }
+  .ou-so { display: flex; align-items: center; gap: 12px; margin: 16px auto 0; max-width: 760px; font: 600 13.5px var(--fonte); color: var(--suave); }
+  .ou-so::before, .ou-so::after { content: ''; flex: 1; height: 1px; background: #d3dee3; }
+  .ou-so + .festas { margin-top: 10px; }
+  /* Meses dos fins de semana (Leonardo, 19/12/2026): a faixa só aparece com Fins de semana marcado, já em "Todos". */
+  .fds-meses { margin: 10px auto 0; max-width: 760px; background: #eef8f1; border: 1px solid #bfe3cf; border-radius: 14px; padding: 10px 12px 12px; text-align: center; }
+  .fds-meses[hidden] { display: none; }
+  .fds-meses p { margin: 0 0 8px; font: 700 14px var(--fonte); color: #14532d; }
+  .fds-meses div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .fds-meses button { background: #fff; border: 1px solid #bfe3cf; border-radius: 10px; padding: 7px 12px; min-width: 84px; cursor: pointer; font: 700 14px var(--fonte); color: #14532d; line-height: 1.15; }
+  .fds-meses button small { display: block; font-size: 12.5px; font-weight: 500; opacity: .8; }
+  .fds-meses button.ativo { background: #17663a; border-color: #17663a; color: #fff; }
+  @media (max-width: 699px) { .fds-meses { padding: 10px 8px; } .fds-meses button { flex: 0 0 calc((100% - 12px) / 3); min-width: 0; padding: 7px 4px; }
+    /* "Temporada 27/28" encostava na borda com algo marcado (19/12/2026) */
+    .temporadas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .temporadas button { padding: 9px 2px; font-size: 13px; } .temporadas button b { font-size: 15px; } }
+  @media (max-width: 379px) { .temporadas button { font-size: 12px; } .temporadas button b { font-size: 14px; } .temporadas button i { margin-left: 2px; } }
   .grade-filtros { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
   @media (min-width: 600px) { .grade-filtros { grid-template-columns: repeat(2, 1fr); } }
   @media (min-width: 900px) { .grade-filtros { grid-template-columns: repeat(3, 1fr); } }
@@ -1124,8 +1139,12 @@
         </div>
       </div>
       <div class="meses" id="quando"></div>
-      <div class="festas" id="festas2"></div>
       <div class="festas" id="festas"></div>
+      <!-- Última hora e Fins de semana na última linha, separados (Leonardo, 19/12/2026: "são diferentes... deixe eles bem abaixo
+           na última linha"); texto escolhido por ele. ANTES: entre os meses e as festas. -->
+      <div class="ou-so"><span>Ou veja somente</span></div>
+      <div class="festas" id="festas2"></div>
+      <div class="fds-meses" id="fds-meses" hidden></div>
     </section>
     <div class="grade-filtros">
       <div class="cartao"><div class="cartao-tit">Noites</div><div class="pilulas opcoes c3" data-f="t">
@@ -1366,7 +1385,7 @@
       temporadaAberta = ts.indexOf(t0) >= 0 ? t0 : ts[0];
     }
     $('temporadas').innerHTML = ts.map(function (t) {
-      var marcados = ps.filter(function (x) { return MV.temporada(x) === t && !/^t/.test(x); }).length;
+      var marcados = ps.filter(function (x) { return MV.temporada(x) === t && !/^t/.test(x) && !(ehFds(x) && ps.some(ehMes)); }).length;   // fins de semana de 2 meses = 2
       return '<button data-temp="' + t + '"' + (t === temporadaAberta ? ' class="ativo"' : '') + '>Temporada<b>' + MV.nomeTemporada(t) +
         (marcados ? '<i>' + marcados + '</i>' : '') + '</b></button>';
     }).join('');
@@ -1393,16 +1412,41 @@
     var nUh = contarSaidas('uh');
     if (nUh) festas.unshift(['', '<button data-q="uh" class="ultima" title="Embarque em até 30 dias e preço que caiu"><span>Última hora <b class="uh-dias">30d até a saída</b><small>Preço caiu em ' +
       nUh + (nUh === 1 ? ' saída' : ' saídas') + '</small></span></button>']);
-    // DUAS LINHAS (Leonardo, 18/12/2026: "Na segunda linha tinha que ser o Páscoa, Réveillon, Natal"): em cima (#festas2)
-    // Última hora e Fins de semana; embaixo (#festas) as datas (Natal, feriadões, Réveillon, Carnaval, Páscoa). ANTES: tudo
-    // numa linha; na 1ª versão de 18/12 estava invertido.
+    // DUAS LINHAS: as datas (#festas: Natal, feriadões, Réveillon, Carnaval, Páscoa) e, por último, depois de "Ou veja somente",
+    // Última hora e Fins de semana (#festas2), que valem sozinhos (Leonardo, 19/12/2026). ANTES (18/12): #festas2 em cima.
     var embaixo = function (x) { return /data-q="(uh|fds\d\d)"/.test(x[1]); };
     $('festas').innerHTML = festas.filter(function (x) { return !embaixo(x); }).map(function (x) { return x[1]; }).join('');
     $('festas2').innerHTML = festas.filter(embaixo).map(function (x) { return x[1]; }).join('');
   }
+  // FINS DE SEMANA SEPARADO DOS MESES (Leonardo, 19/12/2026: "não quero mais que a pesquisa de fins de semana seja unida com os
+  // meses"; "aparecer os meses do final de semana só quando selecionar finais de semana... por padrão já vem selecionado
+  // todos"): vale sozinho, como Última hora, e tem os próprios meses (faixa #fds-meses, data-q "fm:m2701" ou "fm:todos").
+  // As datas (meses, Natal, Réveillon, Carnaval, Páscoa) continuam somando. O código do link não mudou ("m2701.fds27" = fins
+  // de semana de janeiro). ANTES: o mês de cima filtrava os fins de semana, e as festas somavam com eles.
+  function ehFds(x) { return /^fds/.test(x); }
+  function ehMes(x) { return /^m\d/.test(x); }
+  function montarFds(ps) {
+    var k = ps.filter(ehFds)[0], el = $('fds-meses');
+    el.hidden = !k;
+    if (!k) { el.innerHTML = ''; return; }
+    var ms = ps.filter(ehMes);
+    var bt = function (q, nome, n, on) {
+      return '<button data-q="fm:' + q + '"' + (on ? ' class="ativo"' : '') + '>' + nome + '<small>' + n + (n === 1 ? ' saída' : ' saídas') + '</small></button>';
+    };
+    el.innerHTML = '<p>Fins de semana de quais meses?</p><div>' + bt('todos', 'Todos', contarSaidas(k), !ms.length) +
+      MV.mesesComSaida(dados.saidas, dados.leitura).filter(function (m) { return MV.temporada(m) === temporadaAberta; }).map(function (m) {
+        var n = contarSaidas(m + '.' + k), nome = MV.nomeMes(m), on = ms.indexOf(m) >= 0;
+        return n || on ? bt(m, nome.charAt(0).toUpperCase() + nome.slice(1, 3) + ' ' + nome.slice(-2), n, on) : '';
+      }).join('') + '</div>';
+  }
   function clicarQuando(q) {
     var ps = MV.lerPeriodo(e.p).filter(function (x) { return !/^t/.test(x); });
-    if (q === 'todas') ps = [];
+    if (q === 'fm:todos') { ps = ps.filter(ehFds); q = ''; }
+    else if (/^fm:/.test(q)) q = q.slice(3);   // mês da faixa: junta com Fins de semana
+    else if (ehFds(q)) ps = ps.filter(ehFds);   // Fins de semana vale sozinho
+    else if (ps.some(ehFds)) ps = [];   // data ou Última hora: sai o Fins de semana e os meses dele
+    if (!q) { /* Todos os fins de semana */ }
+    else if (q === 'todas') ps = [];
     else if (q === 'uh') ps = ps.indexOf('uh') >= 0 ? [] : ['uh'];   // Última hora vale sozinha (18/12/2026)
     else if (ps.indexOf(q) >= 0) ps.splice(ps.indexOf(q), 1);
     else { ps = ps.filter(function (x) { return x !== 'uh'; }); ps.push(q); }
@@ -1499,7 +1543,8 @@
   function marcar() {
     var ps = MV.lerPeriodo(e.p), datas = !!(e.de || e.ate);
     if (dados) montarQuando();
-    [].forEach.call($('quando').children, function (b) { b.classList.toggle('ativo', ps.indexOf(b.dataset.q) >= 0); });
+    [].forEach.call($('quando').children, function (b) { b.classList.toggle('ativo', !ps.some(ehFds) && ps.indexOf(b.dataset.q) >= 0); });
+    if (dados) montarFds(ps);
     [].forEach.call($('festas').children, function (b) { b.classList.toggle('ativo', ps.indexOf(b.dataset.q) >= 0); });
     [].forEach.call($('festas2').children, function (b) { b.classList.toggle('ativo', ps.indexOf(b.dataset.q) >= 0); });
     var soTemp = !datas && (!ps.length || (ps.length === 1 && /^t/.test(ps[0])));
