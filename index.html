@@ -1276,7 +1276,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261219a"></script>
+<script src="mv.js?v=20261219b"></script>
 <script src="registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
@@ -1537,7 +1537,9 @@
     var n = MV.filtrar(dados.saidas, Object.assign({}, e, { a: a, b: 'basico', g: '1' }), dados.leitura).lista.length;
     b.classList.toggle('ativo', !!e.g);
     b.disabled = !n && !e.g;
-    b.innerHTML = 'Bebidas grátis <small>· ' + (n ? n + (n === 1 ? ' saída' : ' saídas') : 'nenhuma nesta pesquisa') + '</small>';
+    // Com a outra temporada entre parênteses (Leonardo, 19/12/2026). ANTES: só a conta da pesquisa, e "1 saída" parecia erro.
+    var o = MV.gratisOutras(dados.saidas, Object.assign({}, e, { a: a }), dados.leitura, temporadaAberta).map(function (x) { return x.n + ' em ' + MV.nomeTemporada(x.t); }).join(', ');
+    b.innerHTML = 'Bebidas grátis <small>· ' + (n ? n + (n === 1 ? ' saída' : ' saídas') : o ? 'nenhuma' : 'nenhuma nesta pesquisa') + (o ? ' (' + o + ')' : '') + '</small>';
   }
 
   function marcar() {

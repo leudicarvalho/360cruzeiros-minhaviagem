@@ -444,6 +444,13 @@
     return !!o && Object.keys(o.inc || {}).some(function (c) { return o.inc[c].gratis; });
   }
   // Frase do card (19/12/2026): só quando a Varanda com bebidas grátis custa até R$ 250 por pessoa a mais que a Interna com o pacote.
+  // Botão "Bebidas grátis": quantas saídas grátis há em OUTRA temporada, com os mesmos filtros (noites, cabine, companhia,
+  // navio) e sem as datas (Leonardo, 19/12/2026, "sim": 26/27 tinha 1 e 27/28 tinha 63, e parecia erro). [{ t, n }] só com n > 0.
+  function gratisOutras(saidas, f, hoje, aberta) {
+    return temporadas(saidas, hoje).filter(function (t) { return t !== aberta; }).map(function (t) {
+      return { t: t, n: filtrar(saidas, Object.assign({}, f, { p: "t" + t.slice(2), de: "", ate: "", b: "basico", g: "1" }), hoje).lista.length };
+    }).filter(function (x) { return x.n; });
+  }
   function fraseGratis(s, a) {
     var o = (s.ocup || {})[String(a)], d = o && o.difInt;
     if (typeof d !== "number" || d / a > 250) return "";
@@ -1068,7 +1075,7 @@
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
     lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
-    incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, temGratis: temGratis, fraseGratis: fraseGratis,
+    incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, temGratis: temGratis, gratisOutras: gratisOutras, fraseGratis: fraseGratis,
     filtrar: filtrar, doCia: doCia, partesCia: partesCia, tocarCia: tocarCia, ciaMarcada: ciaMarcada, nomeCia: nomeCia, esgotadaNa: esgotadaNa, outraComPreco: outraComPreco, maisProximas: maisProximas, pesquisaDe: pesquisaDe, mesmaPesquisa: mesmaPesquisa, montarEnvio: montarEnvio,
     linkPesquisa: linkPesquisa, resumo: resumo, resumoBarra: resumoBarra, seloCia: seloCia, conferirWhats: conferirWhats, linhaDoTempo: linhaDoTempo };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
