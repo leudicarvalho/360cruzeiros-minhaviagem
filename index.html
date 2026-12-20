@@ -239,7 +239,7 @@
   /* Fins de semana e feriadões na mesma linha do Réveillon e do Carnaval, no mesmo formato (Leonardo, 23/11/2026: "Pode deixar
      tudo lá na mesma linha e não precisa pôr sem gastar férias... E deixe no mesmo padrão"). ANTES: quadro "Sem gastar férias"
      abaixo, com título e botões quadrados. Ordem: Fins de semana e depois pela data (Natal, Réveillon, Carnaval, Páscoa). */
-  .festas button.fds { background: linear-gradient(135deg, #e3f5ea, #f4fbf0); color: #14532d; border-color: #bfe3cf; }
+  .festas button.fds:not(.ativo) { background: linear-gradient(135deg, #e3f5ea, #f4fbf0); color: #14532d; border-color: #bfe3cf; }
   .festas button.natal:not(.ativo) { background: linear-gradient(135deg, #fde8e8, #e6f4ea); color: #7a1f1f; border-color: #efc9c9; }   /* Natal a bordo, 11/12/2026 */
   /* "30d até a saída" no espaço em branco à direita de Última hora (Leonardo, 18/12/2026: "Faça caber"). ANTES: só Última hora. */
   .festas button .uh-dias { font-size: 11px; font-weight: 700; opacity: .75; white-space: nowrap; margin-left: 3px; }
@@ -247,7 +247,7 @@
     #festas2 button.ultima { flex: 1 1 0; gap: 3px; padding-left: 6px; padding-right: 6px; } #festas2 button.ativo::after { margin-left: 0; font-size: 13px; }
     .festas button .uh-dias { font-size: 11px; margin-left: 0; letter-spacing: -.2px; } }   /* celular: Última hora mais largo para caber na 1ª linha */
   .festas button.ultima:not(.ativo) { background: linear-gradient(135deg, #ffe4d6, #fff3c4); color: #8a2c0d; border-color: #f4b99a; }   /* Última hora, 18/12/2026 */
-  .festas button.feriado { background: linear-gradient(135deg, #e4f2f6, #f3f8ee); color: #0f4c5c; border-color: #c3dde4; }
+  .festas button.feriado:not(.ativo) { background: linear-gradient(135deg, #e4f2f6, #f3f8ee); color: #0f4c5c; border-color: #c3dde4; }   /* :not(.ativo): marcada fica azul como as outras (Leonardo, 19/12/2026). ANTES: Páscoa e Fins de semana marcados seguiam claros */
   @media (max-width: 699px) {
     .festas { flex-wrap: wrap; }
     .festas button { flex: 1 1 calc(50% - 4px); }
