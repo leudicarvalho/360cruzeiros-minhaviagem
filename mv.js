@@ -1181,6 +1181,22 @@
   // card), o % vendido da cabine (vendT) ou, sem vendT, o da saída (vend). Só ACIMA de 50% (50 exato não entra: segue no
   // aviso de queda). Até 3, das mais vendidas. todas = true quando toda saída com preço passou de 50% (a janela não promete
   // aviso de queda). cabDe(s) = cabine do card; temPreco(s, c) = a cabine tem preço.
+  // AS 3 MELHORES PRIMEIRO (Leonardo, 21/12/2026, COMPARATIVO da campanha, item 3: "o mais em conta"/temporada inteira abria
+  // com 62 a 90 saidas; excesso de escolha trava a decisao). Pesquisa ampla = sem dias escolhidos e o periodo "todas" ou so
+  // temporadas inteiras (t27/t28, com ou sem promocao). Nela, em "Menor preco primeiro", a lista mostra so as 3 mais em conta e
+  // o resto fica atras de "Ver todas as N saidas". ANTES: todas as saidas no carrossel.
+  function pesquisaAmpla(f) {
+    if (!f || f.de || f.ate) return false;
+    if (String(f.p || "todas") === "todas") return true;
+    var ps = lerPeriodo(f.p).filter(function (x) { return !ePromo(x); });
+    return ps.length > 0 && ps.every(function (x) { return /^t\d\d$/.test(x); });
+  }
+  var MELHORES = 3;
+  function cortarMelhores(lista, f, ordem, verTodas) {
+    var corta = !verTodas && ordem === "preco" && pesquisaAmpla(f) && lista.length > MELHORES + 1;
+    return { itens: corta ? lista.slice(0, MELHORES) : lista, cortou: corta, total: lista.length };
+  }
+
   function alertaVendido(saidas, cabDe, temPreco) {
     var lin = [], comPreco = 0;
     (saidas || []).forEach(function (s) {
@@ -1204,7 +1220,7 @@
     };
   }
 
-  var api = { addDias: addDias, alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, saidaDaCalc: saidaDaCalc, saidasDaCalc: saidasDaCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
+  var api = { pesquisaAmpla: pesquisaAmpla, cortarMelhores: cortarMelhores, MELHORES: MELHORES, addDias: addDias, alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, saidaDaCalc: saidaDaCalc, saidasDaCalc: saidasDaCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
