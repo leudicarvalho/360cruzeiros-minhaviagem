@@ -1333,7 +1333,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261221m3"></script>
+<script src="mv.js?v=20261221x"></script>
 <script src="registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
@@ -2233,7 +2233,7 @@
   }
   function f2() { return Object.assign({}, f, { a: adultos() }); }
 
-  var mostradas = [];
+  var mostradas = [], listaToda = [];   // listaToda: a pesquisa inteira, sem o corte das 3 (Salvar; revisão 21/12/2026)
   function desenhar() {
     marcar();
     saidaCalc = null; pintarCalc();   // sem lista (sem pesquisa, 5+ pessoas, sem resultado) = sem o botão do topo
@@ -2294,7 +2294,7 @@
     // acompanhava; no computador 3 por página com os números das páginas.
     var gAntes = $('grade'), kAntes = gAntes && !voltarInicio ? cartaoAVista(gAntes) : 0;
     // As 3 melhores primeiro (Leonardo, 21/12/2026): pesquisa ampla em "Menor preco primeiro" mostra 3 e "Ver todas".
-    var corte = MV.cortarMelhores(todas, f, f.ordem, verTodas);
+    var corte = MV.cortarMelhores(todas, f, f.ordem, verTodas, r.lista.length); listaToda = todas;
     voltarInicio = false; lista = corte.itens; mostradas = corte.itens;
     if (corte.cortou) $('titulo-lista').innerHTML = '<em>As ' + MV.MELHORES + ' mais em conta</em><span class="so-pc"> de ' + nLista + ' saídas</span>';
     var txVer = 'Ver todas as ' + nLista + ' →';
@@ -2374,7 +2374,7 @@
   function contar() {
     var g = $('grade'), n = lista.length;
     if (!g || n < 2) { $('contagem').textContent = ''; return; }
-    var k = cartaoAVista(g), vis = celular() ? 1 : 3, ate = Math.min(n, k + vis);
+    var k = Math.min(cartaoAVista(g), n - 1), vis = celular() ? 1 : 3, ate = Math.min(n, k + vis);
     $('contagem').textContent = vis === 1 ? 'Saída ' + (k + 1) + ' de ' + n : (n <= 3 ? '' : 'Saídas ' + (k + 1) + ' a ' + ate + ' de ' + n);
     var esq = document.querySelector('.car-seta.esq'), dir = document.querySelector('.car-seta.dir');
     if (esq) esq.classList.toggle('fim', g.scrollLeft <= 2);
@@ -2553,8 +2553,12 @@
     Object.keys(links).forEach(function (k) { links[k] = 'superado'; });
     guardar('mv_links', JSON.stringify(links));
     salva = MV.lerPesquisa(MV.linkPesquisa(p, salva.id)); temPref = true;
-    var w = whatsLink || ler('mv_whats');
-    var n = w ? '' : nCalc();   // sem WhatsApp, o código do número do link curto (21/12/2026)
+    // QUEM É O CLIENTE (achado 3 da revisão, 21/12/2026, Leonardo: "Corrigir os 4"): vale o WhatsApp do link, depois o
+    // código n DESTE link, e só sem os dois o WhatsApp guardado no aparelho. O n guardado (mv_n) nunca salva.
+    // ANTES: o WhatsApp guardado vinha antes do n do link (gravava no número antigo) e o mv_n de outro link salvava
+    // em silêncio no cliente daquele link.
+    var n = whatsLink ? '' : nLink;
+    var w = whatsLink || (n ? '' : ler('mv_whats'));
     var id = salva.id || 'site';
     // endereço com a pesquisa salva E o WhatsApp (&w=) ou o código do número (&n=), para o link copiado da barra continuar salvando no CRM
     try { history.replaceState(null, '', location.pathname + MV.linkPesquisa(salva, id) + (w ? '&w=' + w : n ? '&n=' + n : '')); } catch (e) {}
@@ -2562,22 +2566,45 @@
       try { fetch(WEBHOOK_SALVAR, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(MV.montarEnvio(p, id, w, hp || '')) }).catch(function () {}); } catch (e) {}
     } else if (n) {
       var corpoN = MV.montarEnvio(p, id, '', hp || ''); delete corpoN.telefone; corpoN.n = n;   // o número fica só no guarda-pesquisas
-      try { fetch(GUARDA_SALVAR, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpoN) }).catch(function () {}); } catch (e) {}
+      salvarPeloN(corpoN);
     }
     $('j-resumo').textContent = MV.resumo(p);
-    var al = MV.alertaVendido(lista, function (s) { return menorCabine(s); }, function (s, c) { return typeof MV.total(s, adultos(), c, f.b) === 'number'; });
+    var al = MV.alertaVendido(listaToda, function (s) { return menorCabine(s); }, function (s, c) { return typeof MV.total(s, adultos(), c, f.b) === 'number'; });
     $('j-vend').innerHTML = al.linhas.map(function (x) { return '<p>' + x + '</p>'; }).join('');
     $('j-aviso').hidden = al.todas;
-    var sq = MV.saidaQuero(lista, f);
+    var sq = MV.saidaQuero(listaToda, f);
     $('j-quero').hidden = !sq;
     if (sq) $('j-quero').href = linkWhats(MV.msgQuero({ navio: sq.navio, embarque: sq.embarque, noites: sq.noites,
-      cabine: MV.nomeCab(sq, adultos(), menorCabine(sq)), pessoas: MV.gente(p), resumo: MV.resumo(p) }));
+      cabine: MV.nomeCab(sq, adultos(), menorCabine(sq)), pessoas: MV.gente(p), resumo: MV.resumo(p),
+      pacote: p.b === 'entender' ? '' : p.b === 'sem' ? MV.NOME_NIVEL.sem : 'com o ' + MV.NOME_NIVEL[p.b] }));   // achado 4: o pacote na lista
     $('j-pedir').hidden = true; $('j-pronto').hidden = false;
     $('janela').hidden = false;
     desenhar();
   }
+  // SALVAR PELO CÓDIGO QUE FALHA (achado 2 da revisão, 21/12/2026, Leonardo: "Corrigir os 4"): o guarda-pesquisas
+  // responde 404 quando o código venceu (90 dias) ou ainda não chegou (atraso do Cloudflare) e 502 se o CRM falhar.
+  // Tenta de novo em 3 s; se falhar outra vez, a janela pede o WhatsApp (texto aprovado de 21/11) e grava por ele.
+  // ANTES: mostrava "Pronto, salvo!" e nada chegava ao CRM.
+  function salvarPeloN(corpo) {
+    function uma() {
+      var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var t = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+      return fetch(GUARDA_SALVAR, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error(r.status); });
+    }
+    try {
+      uma().catch(function () { return new Promise(function (ok) { setTimeout(ok, 3000); }).then(uma); })
+        .catch(function () { nLink = ''; pedirWhatsSalvar(); });
+    } catch (e) { nLink = ''; pedirWhatsSalvar(); }
+  }
+  function pedirWhatsSalvar() {
+    $('j-erro').textContent = ''; $('j-whats').classList.remove('falta');
+    $('j-pronto').hidden = true; $('j-pedir').hidden = false;
+    $('janela').hidden = false;
+    try { $('j-whats').focus(); } catch (e) {}
+  }
   $('salvar').onclick = function () {
-    if (whatsLink || ler('mv_whats') || nCalc()) { salvarAgora(''); return; }   // com o n do link curto não pede o WhatsApp (21/12/2026)
+    if (whatsLink || nLink || ler('mv_whats')) { salvarAgora(''); return; }   // com o n do link curto não pede o WhatsApp (21/12/2026)
     $('j-erro').textContent = ''; $('j-whats').classList.remove('falta');
     $('j-pronto').hidden = true; $('j-pedir').hidden = false;
     $('janela').hidden = false;

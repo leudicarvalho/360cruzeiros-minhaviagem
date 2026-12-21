@@ -360,7 +360,8 @@
     if (o.cabine) partes.push(o.cabine);
     if (o.pessoas) partes.push(o.pessoas);
     if (o.pacote) partes.push(o.pacote);
-    return "Oi, Leonardo! " + (o.resumo ? "Salvei minha pesquisa: " + o.resumo + ". Quero o " : "Quero a ") + partes.join(", ") + ". Pode garantir para mim?";
+    // "Quero o" nas duas (achado 4 da revisão, 21/12/2026, Leonardo: "Corrigir os 4"; ANTES: "Quero a" na calculadora)
+    return "Oi, Leonardo! " + (o.resumo ? "Salvei minha pesquisa: " + o.resumo + ". " : "") + "Quero o " + partes.join(", ") + ". Pode garantir para mim?";
   }
   // A saída do botão verde do Salvar: a mais em conta da pesquisa (qualquer companhia), a de embarque mais cedo no empate.
   function saidaQuero(lista, f) {
@@ -1192,8 +1193,11 @@
     return ps.length > 0 && ps.every(function (x) { return /^t\d\d$/.test(x); });
   }
   var MELHORES = 3;
-  function cortarMelhores(lista, f, ordem, verTodas) {
-    var corta = !verTodas && ordem === "preco" && pesquisaAmpla(f) && lista.length > MELHORES + 1;
+  // nComPreco (revisão de 21/12/2026): conta só as que têm preço; a lista vem com as esgotadas no fim, que não entram
+  // nas "3 mais em conta". ANTES: contava as esgotadas e mostrava "As 3 mais em conta" com 2 "Esgotada".
+  function cortarMelhores(lista, f, ordem, verTodas, nComPreco) {
+    var n = typeof nComPreco === "number" ? nComPreco : lista.length;
+    var corta = !verTodas && ordem === "preco" && pesquisaAmpla(f) && n > MELHORES + 1;
     return { itens: corta ? lista.slice(0, MELHORES) : lista, cortou: corta, total: lista.length };
   }
 
