@@ -255,6 +255,9 @@
   // Sem datas: embarque num dos meses marcados, ou algum dia no Carnaval marcado. Nada marcado = todas.
   function noPeriodo(s, f) {
     if (typeof f === "string") f = { p: f };
+    // ÚLTIMA HORA MANDA NO QUANDO (Leonardo, 21/12/2026: "Pode fazer assim, com o Quando encolhido"): com ela marcada as datas
+    // não contam (são sempre os próximos 30 dias). ANTES (só 21/12): cruzava com o mês e Mar 27 + Última hora dava zero.
+    if (lerPeriodo(f.p).indexOf(ULTIMA) >= 0) return true;
     // Só a 1ª data = só as saídas que embarcam nesse dia (Leonardo, 22/11/2026, "sim": padrão dos calendários de intervalo;
     // ANTES: "a partir de" essa data, e o Virtuosa 02/01 vinha no meio de todas as seguintes).
     if (f.de && !f.ate) return s.embarque === f.de;
@@ -635,7 +638,8 @@
   }
   function filtrar(saidas, f, hoje) {
     f = comPacoteDaPromo(f);
-    var pr = promosDe(f), bg = temBebidaGratis(f), outras = pr.some(function (x) { return x !== "dr1" && x !== "dr2"; });
+    var pr = promosDe(f), bg = temBebidaGratis(f), outras = pr.some(function (x) { return x !== "dr1" && x !== "dr2" && x !== ULTIMA; });
+    var uh = pr.indexOf(ULTIMA) >= 0, resto = pr.filter(function (x) { return x !== ULTIMA; });
     saidas = saidas.map(function (s) {
       var p = preparar(s, f);   // Varanda Experience (16/12/2026) e tarifa com bebida (19/12/2026)
       // Bebidas grátis junto com outra promoção: a saída que entra só pela outra mostra as cabines de sempre (21/12/2026)
@@ -646,7 +650,8 @@
       return s.embarque > hoje && doTipo(s, f.t) && noPeriodo(s, f) && (!f.navio || s.navio === f.navio) &&
         doCia(s, f.cia) &&   // companhia: MSC e Costa (padrão), MSC, Costa ou Temáticos (18/12/2026)
         (!f.g || temGratis(s, f.a)) &&   // botão "Bebidas grátis" (19/12/2026)
-        (!pr.length || pr.some(function (x) { return cumprePromo(x, s, f); })) &&   // Promoções: qualquer uma (21/12/2026)
+        (!uh || cumprePromo(ULTIMA, s, f)) &&   // Última hora é o "quando": as outras promoções filtram dentro dela (21/12/2026)
+        (!resto.length || resto.some(function (x) { return cumprePromo(x, s, f); })) &&   // Promoções: qualquer uma (21/12/2026)
         temTipo(s, f.k);   // sem nenhum dos tipos marcados (Costa com só Yacht Club) = fora da lista (11/12/2026)
     });
     var lista = [], esgotadas = [], semPreco = [];
@@ -730,6 +735,10 @@
     if (f.ate) return "embarque até " + dmA(f.ate);
     var ps = lerPeriodo(f.p);
     if (!ps.length) return "todas as datas";
+    if (ps.indexOf(ULTIMA) >= 0) {   // Última hora manda no Quando (21/12/2026)
+      var ou = ps.filter(function (x) { return ePromo(x) && x !== ULTIMA; }).map(function (x) { return PROMOS[x].nome; });
+      return "Última hora (embarque em até 30 dias)" + (ou.length ? ", só com " + juntarOu(ou).toLowerCase() : "");
+    }
     var nomes = [], meses = ps.filter(function (x) { return /^m/.test(x); });
     ps.forEach(function (x) { if (/^t/.test(x)) nomes.push("temporada " + nomeTemporada(temporada(x))); });
     meses.forEach(function (m, i) {
@@ -769,6 +778,7 @@
     if (f.ate) return "até " + dCurta(f.ate);
     var ps = lerPeriodo(f.p), nomes = [];
     if (!ps.length) return "Todas as datas";
+    if (ps.indexOf(ULTIMA) >= 0) ps = ps.filter(ePromo);   // Última hora: as datas não contam (21/12/2026)
     ps.forEach(function (x) { if (/^t/.test(x)) nomes.push("Temporada " + nomeTemporada(temporada(x))); });
     ps.forEach(function (x) { if (/^m/.test(x)) nomes.push(mesCurto(x)); });
     ps.forEach(function (x) { if (CARNAVAL[x]) nomes.push(CARNAVAL[x].nome); else if (ePromo(x)) nomes.push(PROMOS[x].nome); });
@@ -1116,7 +1126,7 @@
     };
   }
 
-  var api = { alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, saidaDaCalc: saidaDaCalc, saidasDaCalc: saidasDaCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
+  var api = { addDias: addDias, alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, saidaDaCalc: saidaDaCalc, saidasDaCalc: saidasDaCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,

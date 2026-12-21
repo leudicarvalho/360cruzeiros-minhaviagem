@@ -188,6 +188,13 @@
   .sec-quando { background: #f6f9fa; border: 1px solid #e3eaee; border-radius: 18px; padding: 14px; }
   .quando-topo { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
   .quando-topo .cartao-tit { margin-right: 2px; }
+  /* ÚLTIMA HORA MANDA NO QUANDO (Leonardo, 21/12/2026: "Pode fazer assim, com o Quando encolhido"): marcada, o Quando vira uma
+     linha "Próximos 30 dias" com "Trocar datas" (tira a Última hora). ANTES: o Quando inteiro aberto e Mar 27 + Última hora = zero. */
+  .uh-quando { display: none; flex: 1 1 auto; align-items: center; gap: 8px 12px; flex-wrap: wrap; font-size: 15px; color: var(--suave); }
+  .uh-quando b { color: var(--marca); }
+  .uh-quando button { margin-left: auto; background: #fff; border: 1px solid #c9d5db; border-radius: 999px; padding: 7px 14px; font: 600 14px var(--fonte); color: var(--marca); cursor: pointer; }
+  .sec-quando.so-uh .uh-quando { display: flex; }
+  .sec-quando.so-uh .temporadas, .sec-quando.so-uh .linha-datas, .sec-quando.so-uh #quando, .sec-quando.so-uh #fds-meses, .sec-quando.so-uh #festas { display: none !important; }
   .quando-topo .temporadas { flex: 0 1 400px; }
   .quando-topo .linha-datas { margin: 0 0 0 auto; }
   @media (max-width: 699px) { .quando-topo .temporadas { flex: 1 1 100%; } .quando-topo .linha-datas { margin: 0; width: 100%; } .quando-topo .linha-datas > * { flex: 1 1 0; justify-content: center; } }
@@ -1147,9 +1154,10 @@
          uma coisa muito larga e as outras menores"): cada filtro num cartão do mesmo tamanho, opções em grade com botões
          iguais; datas ao lado das temporadas; Réveillon e Carnaval no meio, com emoji. ANTES: linhas soltas, pílulas de
          tamanhos diferentes e o calendário embaixo dos meses. -->
-    <section class="sec-quando">
+    <section class="sec-quando" id="sec-quando">
       <div class="quando-topo">
         <div class="cartao-tit">Quando</div>
+        <div class="uh-quando" id="uh-quando"></div>
         <div class="temporadas" id="temporadas"></div>
         <div class="linha-datas">
           <button class="abrir-cal" id="abrir-cal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span id="txt-cal">Escolher os dias</span></button>
@@ -1170,7 +1178,7 @@
     <section class="sec-promo" id="sec-promo" hidden>
       <!-- Etiqueta (Leonardo, 21/12/2026: "Quero algo simples e eficiente"): diz que a promoção filtra as datas do Quando.
            ANTES "pode marcar mais de uma", que dava a ideia de somar saídas, como as datas. -->
-      <div class="cartao-tit">Promoções <small class="varias">só nas datas marcadas acima</small></div>
+      <div class="cartao-tit">Promoções <small class="varias" id="promo-etiq">só nas datas marcadas acima</small></div>
       <div class="promos" id="promos"></div>
     </section>
     <div class="grade-filtros">
@@ -1399,7 +1407,7 @@
     temporadaAberta = t;
     var ps = MV.lerPeriodo(e.p).filter(function (x) { return MV.temporada(x) === t && !/^t/.test(x); });
     if ((e.de && tempDe(e.de) !== t) || (e.ate && tempDe(e.ate) !== t)) { e.de = ''; e.ate = ''; }
-    e.p = (ps.length && !e.de && !e.ate ? ps : [codTemp(t)]).concat(promosE()).join('.');   // promoções continuam (21/12/2026)
+    e.p = (ps.length && !e.de && !e.ate ? ps : [codTemp(t)]).concat(promosE().filter(function (x) { return x !== 'uh'; })).join('.');   // promoções continuam, menos a Última hora (21/12/2026)
     marcar();
   }
   // Link antigo ou preferência com "todas" (as duas temporadas): abre na primeira temporada com saída.
@@ -1448,12 +1456,14 @@
     dr2: 'O pacote premium sai pelo preço da cabine sem bebida', cr1: 'Crédito para gastar a bordo' };
   function contarPromo(q) {
     var datas = MV.lerPeriodo(e.p).filter(function (x) { return !MV.ePromo(x); });
+    if (q !== 'uh' && promosE().indexOf('uh') >= 0) datas = ['uh'];   // Última hora marcada: conta dentro dela (21/12/2026)
     var g = Object.assign({}, e, { a: MV.lotacao(e), p: datas.concat([q]).join('.') });
     return MV.filtrar(dados.saidas, g, dados.leitura).lista.length;
   }
   // A outra temporada entre parênteses, com os mesmos filtros e sem as datas (Leonardo, 19/12/2026, no botão Bebidas grátis:
   // "1 saída" sozinho parecia erro): "4 saídas (63 em 27/28)". Última hora não tem (é sempre dos próximos 30 dias).
   function outrasPromo(q) {
+    if (promosE().indexOf('uh') >= 0) return '';   // Última hora marcada: não há temporada (21/12/2026)
     var o = MV.temporadas(dados.saidas, dados.leitura).filter(function (t) { return t !== temporadaAberta; }).map(function (t) {
       var n = MV.filtrar(dados.saidas, Object.assign({}, e, { a: MV.lotacao(e), p: codTemp(t) + '.' + q, de: '', ate: '' }), dados.leitura).lista.length;
       return n ? n + ' em ' + MV.nomeTemporada(t) : '';
@@ -1473,6 +1483,7 @@
     });
     $('promos').innerHTML = html;
     $('sec-promo').hidden = !html;
+    $('promo-etiq').textContent = on.indexOf('uh') >= 0 ? 'nos próximos 30 dias' : 'só nas datas marcadas acima';
   }
   // FINS DE SEMANA SEPARADO DOS MESES (Leonardo, 19/12/2026: "não quero mais que a pesquisa de fins de semana seja unida com os
   // meses"; "aparecer os meses do final de semana só quando selecionar finais de semana... por padrão já vem selecionado
@@ -1498,12 +1509,16 @@
   }
   function clicarQuando(q) {
     var pr = promosE();
+    if (!MV.ePromo(q)) pr = pr.filter(function (x) { return x !== 'uh'; });   // escolher data tira a Última hora (21/12/2026)
     if (MV.ePromo(q)) {   // promoção: liga e desliga junto com as datas, e põe o pacote que ela pede (21/12/2026)
       if (pr.indexOf(q) >= 0) pr.splice(pr.indexOf(q), 1); else pr.push(q);
       var datas = MV.lerPeriodo(e.p).filter(function (x) { return !MV.ePromo(x); });
       var bebida = pr.indexOf('dr1') >= 0 || pr.indexOf('dr2') >= 0;
       if (bebida && e.bAntes == null) e.bAntes = e.b;
-      e.p = (datas.length ? datas : e.de || e.ate ? [] : [codTemp(temporadaAberta)]).concat(pr).join('.');
+      // Última hora manda no Quando (21/12/2026): ligar tira as datas; desligar volta para a temporada aberta
+      if (pr.indexOf('uh') >= 0) { datas = []; e.de = ''; e.ate = ''; }
+      else if (q === 'uh') datas = [];
+      e.p = (datas.length ? datas : e.de || e.ate || pr.indexOf('uh') >= 0 ? [] : [codTemp(temporadaAberta)]).concat(pr).join('.');
       e.b = MV.comPacoteDaPromo(e).b;
       if (!bebida && e.bAntes != null) { e.b = e.bAntes; e.bAntes = null; }
       marcar(); return;
@@ -1578,7 +1593,7 @@
     var de = c.de, ate = c.ate;
     if (de && ate && ate < de) { var x = de; de = ate; ate = x; }
     e.de = de; e.ate = ate;
-    e.p = [codTemp(temporadaAberta)].concat(promosE()).join('.');   // promoções continuam (21/12/2026)
+    e.p = [codTemp(temporadaAberta)].concat(promosE().filter(function (x) { return x !== 'uh'; })).join('.');   // promoções continuam, menos a Última hora (21/12/2026)
     fecharCal(); marcar();
   }
 
@@ -1601,6 +1616,10 @@
   function marcar() {
     var ps = MV.lerPeriodo(e.p), datas = !!(e.de || e.ate);
     if (dados) montarQuando();
+    var soUh = ps.indexOf('uh') >= 0;   // Última hora: Quando encolhido (21/12/2026)
+    $('sec-quando').classList.toggle('so-uh', soUh);
+    if (soUh && dados) $('uh-quando').innerHTML = '<span><b>Próximos 30 dias</b> · ' + MV.dataBR(MV.addDias(dados.leitura, 1)).slice(0, 5) + ' a ' +
+      MV.dataBR(MV.addDias(dados.leitura, 30)).slice(0, 5) + '<i class="so-pc"> · Última hora</i></span><button data-q="uh">Trocar datas</button>';
     [].forEach.call($('quando').children, function (b) { b.classList.toggle('ativo', ehFds(b.dataset.q) ? ps.indexOf(b.dataset.q) >= 0 : !ps.some(ehFds) && ps.indexOf(b.dataset.q) >= 0); });
     if (dados) montarFds(ps);
     [].forEach.call($('festas').children, function (b) { b.classList.toggle('ativo', ps.indexOf(b.dataset.q) >= 0); });
