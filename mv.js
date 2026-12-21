@@ -96,7 +96,7 @@
   // trava do fluxo 1424 só aceita estas letras); "uh" continua abrindo (link já divulgado). 3º e 4º hóspede grátis ficou fora:
   // conferido no Visual Tour em 21/12, o Costa Diadema 07/02/2027 cobra o 3º hóspede (cabine 12.592 com 2, 16.917 com 3).
   // ANTES: Última hora era uma data do Quando (valia sozinha) e Bebidas grátis um botão do cartão Bebidas, que não ficava salvo.
-  var PROMOS = { uh: { nome: "Última hora" }, dr1: { nome: "Bebidas grátis", b: "basico" },
+  var PROMOS = { uh: { nome: "Última hora" }, dr1: { nome: "Bebidas básicas grátis", b: "basico" },   // nome com "básicas" (Leonardo 21/12/2026: "acho que troca"; ANTES "Bebidas grátis")
     dr2: { nome: "Bebidas premium grátis", b: "premium" }, cr1: { nome: "Crédito a bordo" } };
   var ORDEM_PROMO = ["dr1", "dr2", "cr1", "uh"];
   var PROMO_LINK = { uh: "fn1" }, PROMO_LIDO = { fn1: "uh" };
