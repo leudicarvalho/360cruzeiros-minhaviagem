@@ -13,7 +13,9 @@
   var DONO = "leudicarvalho";
   var GUARDA = "https://mv-pesquisas.360cruzeiros.workers.dev/c/";
   // "cia" (Leonardo, 18/12/2026, TAREFAS 593): cia=tematico abre a página já em "Temáticos". ANTES: a companhia não passava.
-  var CHAVES = ["t", "p", "de", "ate", "a", "c", "k", "b", "i", "cia", "id"];
+  // "n" (ERRO 11, Leonardo, 21/12/2026, "Pode aplicar"): código do número que o guarda-pesquisas põe na pesquisa quando
+  // recebe o telefone; a página passa à calculadora, que manda o "Usar este pacote" sem pedir o WhatsApp. ANTES: não passava.
+  var CHAVES = ["t", "p", "de", "ate", "a", "c", "k", "b", "i", "cia", "id", "n"];
 
   // "?k3F9x2" -> { codigo: "k3F9x2" } (guarda-pesquisas); "?0123abcd...(32)" -> { gist: "0123abcd..." }; outra coisa = null
   function lerCurto(busca) {

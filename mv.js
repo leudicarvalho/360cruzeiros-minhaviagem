@@ -1051,7 +1051,10 @@
   // pesq (opcional): a pesquisa da tela (MV.linkPesquisa(f, "")). Com ela a calculadora sabe que veio do site e, no
   // "Usar este pacote", volta para a pesquisa em vez de mandar ao WhatsApp (21/11/2026).
   // cr (opcional): crianças de 2 a 17 anos, as que pagam pacote de bebidas (22/11/2026); vai como "cr" (1 a 4).
-  function linkCalc(id, adultos, s, w, pesq, cr) {
+  // n (7º, opcional; ERRO 11, Leonardo, 21/12/2026): código do número do link curto (6 letras e números); a calculadora
+  // manda o "Usar este pacote" pelo guarda-pesquisas sem pedir o WhatsApp. ANTES: só o w, e quem veio do link curto
+  // (sem w) via a janela pedindo o número.
+  function linkCalc(id, adultos, s, w, pesq, cr, n) {
     var q = [];
     if (/^[A-Za-z0-9_-]{1,40}$/.test(String(id || ""))) q.push("id=" + id);
     var a = parseInt(adultos, 10);
@@ -1061,6 +1064,7 @@
     var nc = parseInt(cr, 10);
     if (nc >= 1 && nc <= 4) q.push("cr=" + nc);
     if (/^\?t=/.test(String(pesq || ""))) q.push("pesq=" + encodeURIComponent(String(pesq).slice(1)));
+    if (/^[A-Za-z0-9]{6}$/.test(String(n || ""))) q.push("n=" + n);
     return q.length ? "?" + q.join("&") : "";
   }
 

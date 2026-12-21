@@ -1092,13 +1092,15 @@
           guardar("mv_links", JSON.stringify(ls));
         }
         // Do site: volta para a pesquisa com o pacote novo (gravou de verdade, então pode aparecer como salva).
-        if (link.pesquisa) { location.href = "../" + MV.linkPesquisa(pesquisa, link.codigo) + "&w=" + w; return; }
+        // Com o código do número (n) volta com &n= e sem o w vazio (ERRO 11, 21/12/2026). ANTES: sempre "&w=" + w.
+        var volta = n ? "&n=" + n : "&w=" + w;
+        if (link.pesquisa) { location.href = "../" + MV.linkPesquisa(pesquisa, link.codigo) + volta; return; }
         aguarde.remove();
         var pac = nivel === "sem_pacote" ? "ficar sem pacote" : "o " + nomePac(nivel, ciaId || cia);
         janela([
           el("h2", { texto: "Pronto, escolha guardada!" }),
           el("p", { texto: "Já recebi aqui que você escolheu " + pac + ". Não precisa mandar mais nada." }),
-          pesquisa ? el("a", { "class": "btn", href: "../" + MV.linkPesquisa(pesquisa, link.codigo) + "&w=" + w, texto: "Ver minha pesquisa" }) : null,
+          pesquisa ? el("a", { "class": "btn", href: "../" + MV.linkPesquisa(pesquisa, link.codigo) + volta, texto: "Ver minha pesquisa" }) : null,
           botaoFechar("Fechar"),
         ]);
       }).catch(function () {

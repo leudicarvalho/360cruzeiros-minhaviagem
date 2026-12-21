@@ -1310,7 +1310,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261219b"></script>
+<script src="mv.js?v=20261221n"></script>
 <script src="registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
@@ -1358,6 +1358,11 @@
   // aparelho pode não guardar nada, e o Salvar do Leonardo dizia "Pronto" sem chegar ao CRM).
   var whatsLink = salva.w || '';
   function whatsCalc() { return MV.conferirWhats(whatsLink || ler('mv_whats') || '').num; }   // w do link da calculadora
+  // Código do número (n) do link curto (ERRO 11, Leonardo, 21/12/2026, "Pode aplicar"): fica no aparelho (mv_n), como o
+  // mv_whats, e vai no link da calculadora. ANTES: não existia, e a calculadora aberta daqui pedia o WhatsApp numa janela.
+  var nLink = (/[?&]n=([A-Za-z0-9]{6})(&|$)/.exec(location.search) || [])[1] || '';
+  if (nLink) guardar('mv_n', nLink);
+  function nCalc() { var v = nLink || ler('mv_n') || ''; return /^[A-Za-z0-9]{6}$/.test(v) ? v : ''; }
   if (salva.w) {
     guardar('mv_whats', salva.w);
   }
@@ -1980,7 +1985,7 @@
     calcSoTematico = MV.partesCia(g.cia).base === ''; calcNavio = g.navio || ''; pintarCalc();
   }
   function botaoCalc(s, rotulo) {
-    return '<a class="btn bebidas" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(f, ''), MV.criancasPagantes(f.i, f.c))) + '"><span>' + esc(rotulo) + '</span></a>';
+    return '<a class="btn bebidas" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(f, ''), MV.criancasPagantes(f.i, f.c), nCalc())) + '"><span>' + esc(rotulo) + '</span></a>';
   }
   function pintarCalc() {
     var calc = MV.conviteCalc(salva.b, f.b);
@@ -2011,7 +2016,7 @@
     // bebidas"). ANTES: "Pacote de bebidas ideal", que quebrava em 2 linhas ao lado do "Quero esta saída".
     // Botão azul (Leonardo, 23/11/2026: "trocar o bebidas por outra cor... Azul tá bom para bebidas"): o amarelo agora é das
     // barras do gráfico logo acima. ANTES: botão dourado (btn ouro).
-    return '<a class="btn bebidas" style="margin-top:12px" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(f, ''), MV.criancasPagantes(f.i, f.c))) + '"><span>' + '<i class="so-pc">' + esc(botao) + '</i><i class="so-cel">Bebidas</i>' + '</span></a>';
+    return '<a class="btn bebidas" style="margin-top:12px" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(f, ''), MV.criancasPagantes(f.i, f.c), nCalc())) + '"><span>' + '<i class="so-pc">' + esc(botao) + '</i><i class="so-cel">Bebidas</i>' + '</span></a>';
   }
 
   // Linha do pacote escolhido, à parte do histórico: valor por adulto e desde quando não muda.
