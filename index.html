@@ -1298,7 +1298,11 @@
       <p id="j-aviso">Se o preço desta pesquisa baixar, eu te aviso no WhatsApp.</p>
       <p>Quer trocar a data, as pessoas, a cabine ou as bebidas? Faça a nova pesquisa e toque em "Salvar e me avisar se baixar" de novo. Aí eu passo a acompanhar a pesquisa nova.<br><b id="j-resumo"></b></p>
       <div class="j-vend" id="j-vend"></div>
-      <button class="btn" id="j-ok">Ver as saídas</button>
+      <!-- BOTÃO VERDE (Leonardo, 21/12/2026, "Aprovo tudo"): abre o WhatsApp com a saída mais em conta da pesquisa salva
+           (MV.saidaQuero/MV.msgQuero). Extra: o Salvar já gravou no CRM. Sem saída com preço, some. ANTES: só "Ver as
+           saídas", verde (agora em contorno, para não ter dois botões verdes). -->
+      <a class="btn" id="j-quero" target="_blank" rel="noopener" hidden>Quero esta, chamar no WhatsApp</a>
+      <button class="btn contorno" id="j-ok" style="margin-top:8px">Ver as saídas</button>
     </div>
   </div>
 </div>
@@ -1314,13 +1318,16 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261221q"></script>
+<script src="mv.js?v=20261221w"></script>
 <script src="registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
   var WHATS = '5513996136183';   // número do Leonardo, de Santos (Leonardo, 25/11/2026; ANTES 5582993258783)
   var WEBHOOK_SALVAR = 'https://mkt.enturos.com/api/automations/hooks/2sub5P8fIwKeroFZs7T0l0Zo';   // webhook 53 "preferências salvas (site)"
+  // Salvar pelo código do número (n) do link curto (Leonardo, 21/12/2026, "Aprovo tudo"): o guarda-pesquisas troca o n
+  // pelo WhatsApp e repassa ao webhook 53. ANTES: sem w, o Salvar pedia o WhatsApp numa janela (link curto desde 15/12).
+  var GUARDA_SALVAR = 'https://mv-pesquisas.360cruzeiros.workers.dev/salvar';
   var CALCULADORA = 'calculadora/';   // passo 4B; recebe ?id=<código>&adultos=&cia=&noites=&saida= (calculadora/calc.js, lerLink)
   var NOME = MV.NOME_CABINE;
 
@@ -2524,22 +2531,30 @@
     guardar('mv_links', JSON.stringify(links));
     salva = MV.lerPesquisa(MV.linkPesquisa(p, salva.id)); temPref = true;
     var w = whatsLink || ler('mv_whats');
+    var n = w ? '' : nCalc();   // sem WhatsApp, o código do número do link curto (21/12/2026)
     var id = salva.id || 'site';
-    // endereço com a pesquisa salva E o WhatsApp (&w=), para o link copiado da barra continuar salvando no CRM
-    try { history.replaceState(null, '', location.pathname + MV.linkPesquisa(salva, id) + (w ? '&w=' + w : '')); } catch (e) {}
+    // endereço com a pesquisa salva E o WhatsApp (&w=) ou o código do número (&n=), para o link copiado da barra continuar salvando no CRM
+    try { history.replaceState(null, '', location.pathname + MV.linkPesquisa(salva, id) + (w ? '&w=' + w : n ? '&n=' + n : '')); } catch (e) {}
     if (w) {
       try { fetch(WEBHOOK_SALVAR, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(MV.montarEnvio(p, id, w, hp || '')) }).catch(function () {}); } catch (e) {}
+    } else if (n) {
+      var corpoN = MV.montarEnvio(p, id, '', hp || ''); delete corpoN.telefone; corpoN.n = n;   // o número fica só no guarda-pesquisas
+      try { fetch(GUARDA_SALVAR, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpoN) }).catch(function () {}); } catch (e) {}
     }
     $('j-resumo').textContent = MV.resumo(p);
     var al = MV.alertaVendido(lista, function (s) { return menorCabine(s); }, function (s, c) { return typeof MV.total(s, adultos(), c, f.b) === 'number'; });
     $('j-vend').innerHTML = al.linhas.map(function (x) { return '<p>' + x + '</p>'; }).join('');
     $('j-aviso').hidden = al.todas;
+    var sq = MV.saidaQuero(lista, f);
+    $('j-quero').hidden = !sq;
+    if (sq) $('j-quero').href = linkWhats(MV.msgQuero({ navio: sq.navio, embarque: sq.embarque, noites: sq.noites,
+      cabine: MV.nomeCab(sq, adultos(), menorCabine(sq)), pessoas: MV.gente(p), resumo: MV.resumo(p) }));
     $('j-pedir').hidden = true; $('j-pronto').hidden = false;
     $('janela').hidden = false;
     desenhar();
   }
   $('salvar').onclick = function () {
-    if (whatsLink || ler('mv_whats')) { salvarAgora(''); return; }
+    if (whatsLink || ler('mv_whats') || nCalc()) { salvarAgora(''); return; }   // com o n do link curto não pede o WhatsApp (21/12/2026)
     $('j-erro').textContent = ''; $('j-whats').classList.remove('falta');
     $('j-pronto').hidden = true; $('j-pedir').hidden = false;
     $('janela').hidden = false;

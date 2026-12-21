@@ -348,6 +348,26 @@
       " noites, cabine " + nomeCab(s, f.a, cab).toLowerCase() + ", para " + gente(f) + ". Quero o valor exato com as idades." +
       (textoIdades(lerIdades(f.i, f.c)) ? "" : (String(f.c) === "1" ? " Já te passo a idade da criança." : " Já te passo a idade de cada criança."));
   }
+  // BOTÃO VERDE "Quero esta, chamar no WhatsApp" (Leonardo, 21/12/2026: "Aprovo tudo"; no botão sem o nome dele, na
+  // mensagem com "Oi, Leonardo!"): depois do "Pronto, salvo!" da página e da escolha guardada na calculadora. É um extra:
+  // a gravação no CRM (webhooks 53 e 54) continua igual. o = {navio, embarque (AAAA-MM-DD), noites, cabine, pessoas,
+  // pacote ("com o pacote ..." ou "sem pacote de bebidas"), resumo (só o Salvar: a pesquisa em palavras)}.
+  // Calculadora: "Oi, Leonardo! Quero a MSC Divina de 23/01, 3 noites, Interna, 2 adultos, com o pacote alcoólico básico. Pode garantir para mim?"
+  // Salvar: "Oi, Leonardo! Salvei minha pesquisa: <resumo>. Quero o <navio> de dd/mm, N noites, <cabine>, <pessoas>. Pode garantir para mim?"
+  // ANTES: não existia; depois de salvar só havia "Ver as saídas", e a calculadora voltava sozinha para a pesquisa.
+  function msgQuero(o) {
+    var partes = [o.navio + " de " + diaMes(o.embarque), o.noites + " noites"];
+    if (o.cabine) partes.push(o.cabine);
+    if (o.pessoas) partes.push(o.pessoas);
+    if (o.pacote) partes.push(o.pacote);
+    return "Oi, Leonardo! " + (o.resumo ? "Salvei minha pesquisa: " + o.resumo + ". Quero o " : "Quero a ") + partes.join(", ") + ". Pode garantir para mim?";
+  }
+  // A saída do botão verde do Salvar: a mais em conta da pesquisa (qualquer companhia), a de embarque mais cedo no empate.
+  function saidaQuero(lista, f) {
+    var ok = (lista || []).filter(function (s) { return typeof precoOrdem(s, f) === "number"; });
+    ok.sort(function (x, y) { return precoOrdem(x, f) - precoOrdem(y, f) || (x.embarque < y.embarque ? -1 : x.embarque > y.embarque ? 1 : 0); });
+    return ok[0] || null;
+  }
   // Nome da cabine com a categoria do Yacht Club ("Yacht Club Interna"; 16/12/2026). Sem categoria (temático): "Yacht Club".
   function nomeCab(s, a, cab) {
     var o = s && (s.ocup || {})[String(a)], n = o && o.ycn && o.ycn[cab];
@@ -1188,7 +1208,7 @@
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
-    lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA, TEXTO_CUPOM: TEXTO_CUPOM, VOYAGERS: VOYAGERS, comCupom: comCupom,
+    lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, msgQuero: msgQuero, saidaQuero: saidaQuero, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA, TEXTO_CUPOM: TEXTO_CUPOM, VOYAGERS: VOYAGERS, comCupom: comCupom,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
     PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, comPacoteDaPromo: comPacoteDaPromo, temBebidaGratis: temBebidaGratis,
     incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, temGratis: temGratis, gratisOutras: gratisOutras, fraseGratis: fraseGratis,

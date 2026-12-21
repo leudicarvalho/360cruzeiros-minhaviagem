@@ -162,6 +162,7 @@
   .janela input[type=tel] { width: 100%; padding: 12px; border: 1px solid #c9d5db; border-radius: 10px; font: 600 16px var(--fonte); box-sizing: border-box; }
   .janela .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
   .btn-sec { display: block; width: 100%; margin-top: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--marca); background: #fff; color: var(--marca); font: 700 15px var(--fonte); cursor: pointer; }
+  a.btn-sec { text-align: center; text-decoration: none; box-sizing: border-box; }   /* "Ver minha pesquisa" ao lado do botão verde (21/12/2026) */
   .aviso-taxa { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--marca-clara); border: 1px solid #bcd6de; color: var(--texto); font-size: 13.5px; line-height: 1.4; }
   .aviso-taxa b { color: var(--marca); }
   .res-taxa { font-size: 12.5px; color: var(--suave); margin: -4px 0 10px; }
@@ -405,7 +406,7 @@
   <p class="rodape">Valores aproximados: preços avulsos com o dólar a <span id="rodape-dolar">R$ 5,20</span>; a bordo, dependem da cotação do dólar no dia. Os preços avulsos já incluem a taxa de serviço de 15%. Todos da mesma cabine precisam ter o mesmo pacote (com pacote alcoólico, menores de 18 ficam com o sem álcool).</p>
 </main>
 
-<script src="../mv.js?v=20261219a"></script>
+<script src="../mv.js?v=20261221w"></script>
 <script src="calc.js?v=20261219a"></script>
 <script src="../registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->
 <script>
@@ -1091,22 +1092,36 @@
           Object.keys(ls).forEach(function (k) { ls[k] = "superado"; });
           guardar("mv_links", JSON.stringify(ls));
         }
-        // Do site: volta para a pesquisa com o pacote novo (gravou de verdade, então pode aparecer como salva).
         // Com o código do número (n) volta com &n= e sem o w vazio (ERRO 11, 21/12/2026). ANTES: sempre "&w=" + w.
         var volta = n ? "&n=" + n : "&w=" + w;
-        if (link.pesquisa) { location.href = "../" + MV.linkPesquisa(pesquisa, link.codigo) + volta; return; }
         aguarde.remove();
+        // BOTÃO VERDE (Leonardo, 21/12/2026, "Aprovo tudo"): gravou, mostra a janela com "Quero esta, chamar no WhatsApp"
+        // (mensagem com a saída e o pacote, MV.msgQuero) e "Ver minha pesquisa". Extra: a escolha já está no CRM.
+        // ANTES: vindo do site voltava sozinha para a pesquisa (21/11/2026); por fora a janela dizia "Não precisa mandar
+        // mais nada." e não tinha o WhatsApp.
         var pac = nivel === "sem_pacote" ? "ficar sem pacote" : "o " + nomePac(nivel, ciaId || cia);
+        var q = msgQueroCalc(nivel, ciaId, pesquisa);
         janela([
           el("h2", { texto: "Pronto, escolha guardada!" }),
-          el("p", { texto: "Já recebi aqui que você escolheu " + pac + ". Não precisa mandar mais nada." }),
-          pesquisa ? el("a", { "class": "btn", href: "../" + MV.linkPesquisa(pesquisa, link.codigo) + volta, texto: "Ver minha pesquisa" }) : null,
-          botaoFechar("Fechar"),
+          el("p", { texto: "Já recebi aqui que você escolheu " + pac + "." }),
+          q ? el("a", { "class": "btn", id: "c-quero", target: "_blank", rel: "noopener", href: linkWhats(q), texto: "Quero esta, chamar no WhatsApp" }) : null,
+          pesquisa ? el("a", { "class": q ? "btn-sec" : "btn", href: "../" + MV.linkPesquisa(pesquisa, link.codigo) + volta, texto: "Ver minha pesquisa" }) : null,
+          pesquisa ? null : botaoFechar("Fechar"),
         ]);
       }).catch(function () {
         aguarde.remove();
         janelaWhats(nivel, ciaId, "Não consegui guardar sua escolha agora.");
       });
+    }
+    // Mensagem do botão verde (MV.msgQuero): navio, data, noites, cabine (só se a pesquisa tem uma), pessoas e pacote.
+    // Sem a saída do dia (calculadora sem navio), null: o botão não aparece.
+    function msgQueroCalc(nivel, ciaId, pesquisa) {
+      var saida = C.saidaDoDia(precosDia, link.saida);
+      if (!saida || !saida.navio || !saida.embarque) return null;
+      var k = pesquisa && pesquisa.k, cab = k && MV.CABINES.indexOf(k) >= 0 ? MV.NOME_CABINE[k] : "";
+      var pessoas = (estado.adultos === 1 ? "1 adulto" : estado.adultos + " adultos") + (estado.criancas ? " e " + (estado.criancas === 1 ? "1 criança" : estado.criancas + " crianças") : "");
+      var pacote = nivel === "sem_pacote" ? "sem pacote de bebidas" : "com o " + minusc(nomePac(nivel, ciaId || cia));
+      return MV.msgQuero({ navio: saida.navio, embarque: saida.embarque, noites: estado.noites, cabine: cab, pessoas: pessoas, pacote: pacote });
     }
     function usar(nivel, ciaId) {
       registrar('usou_pacote', (ciaId || cia || '') + ':' + nivel);
