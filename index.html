@@ -252,6 +252,19 @@
     .festas { flex-wrap: wrap; }
     .festas button { flex: 1 1 calc(50% - 4px); }
   }
+  /* Cartão Promoções (21/12/2026) */
+  .sec-promo { background: #f6f9fa; border: 1px solid #e3eaee; border-radius: 18px; padding: 14px; margin-top: 12px; }
+  .sec-promo[hidden] { display: none; }
+  .promos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+  .promos button { flex: 1 1 calc((100% - 24px) / 4); min-width: 0; border-radius: 12px; padding: 9px 8px; cursor: pointer; font: 800 14px var(--fonte); line-height: 1.15;
+    border: 1px solid #bfe3cf; background: #eefaf2; color: #1f6f43; text-align: center; }
+  .promos button small { display: block; font-size: 12.5px; font-weight: 600; opacity: .85; margin-top: 2px; }
+  .promos button.uh { border-color: #f4b99a; background: #fff1e8; color: #8a2c0d; }
+  .promos button.cr { border-color: #e8c98a; background: var(--ouro-claro); color: var(--ouro-texto); }
+  .promos button.ativo { background: var(--marca); border-color: var(--marca); color: #fff; box-shadow: 0 3px 10px rgba(15,76,92,.3); }
+  .promos button.ativo::before { content: '✓ '; }
+  @media (max-width: 699px) { .promos button { flex-basis: calc(50% - 4px); font-size: 13.5px; padding: 8px 4px; } }
+  .sec-quando .meses button.fds:not(.ativo) { background: linear-gradient(135deg, #e3f5ea, #f4fbf0); color: #14532d; border-color: #bfe3cf; }
   .ou-so { display: flex; align-items: center; gap: 12px; margin: 16px auto 0; max-width: 760px; font: 600 13.5px var(--fonte); color: var(--suave); }
   .ou-so::before, .ou-so::after { content: ''; flex: 1; height: 1px; background: #d3dee3; }
   .ou-so + .festas { margin-top: 10px; }
@@ -1140,12 +1153,19 @@
         </div>
       </div>
       <div class="meses" id="quando"></div>
-      <div class="festas" id="festas"></div>
-      <!-- Última hora e Fins de semana na última linha, separados (Leonardo, 19/12/2026: "são diferentes... deixe eles bem abaixo
-           na última linha"); texto escolhido por ele. ANTES: entre os meses e as festas. -->
-      <div class="ou-so"><span>Ou veja somente</span></div>
-      <div class="festas" id="festas2"></div>
+      <!-- FINS DE SEMANA AO LADO DOS MESES E PROMOÇÕES À PARTE (Leonardo, 21/12/2026, mockup aprovado: "Acho que vai ficar bom"):
+           Fins de semana é o último botão da linha dos meses e abre logo abaixo a faixa "Fins de semana de quais meses?"; depois
+           vêm Natal, feriadões, Réveillon, Carnaval e Páscoa. ANTES (19/12): linha "Ou veja somente" no fim, com Última hora e
+           Fins de semana (#festas2), e a faixa embaixo dela. -->
       <div class="fds-meses" id="fds-meses" hidden></div>
+      <div class="festas" id="festas"></div>
+    </section>
+    <!-- PROMOÇÕES (Leonardo, 21/12/2026): Bebidas grátis, Bebidas premium grátis, Crédito a bordo e Última hora. Cruzam com o
+         Quando, duas = qualquer uma das duas, e ficam na pesquisa salva (vão no período, mv.js PROMOS). Botão sem saída no dia
+         não aparece; o cartão some sem nenhuma. ANTES: Última hora no Quando e Bebidas grátis no cartão Bebidas. -->
+    <section class="sec-promo" id="sec-promo" hidden>
+      <div class="cartao-tit">Promoções <small class="varias">pode marcar mais de uma</small></div>
+      <div class="promos" id="promos"></div>
     </section>
     <div class="grade-filtros">
       <div class="cartao"><div class="cartao-tit">Noites</div><div class="pilulas opcoes c3" data-f="t">
@@ -1165,7 +1185,6 @@
         <!-- BEBIDAS GRÁTIS (Leonardo, 19/12/2026): mostra só as saídas e cabines em que a bebida sai pelo preço da cabine sem bebida.
              Conta as saídas da pesquisa do painel e some quando nenhuma saída do arquivo do dia tem a promoção. Não fica salva
              (como o navio) e passa a pesquisa para o pacote básico, que é o da promoção. ANTES: não existia. -->
-        <button class="bt-gratis" id="bt-gratis" hidden></button>
         <!-- Sem o link "Abrir a calculadora" (Leonardo, 21/11/2026: "só deixar clicar para calcular a bebida quando já tiver
              selecionado alguma saída... senão vai dar confusão"): sem a saída, a calculadora abria pedindo MSC ou Costa.
              ANTES: "Qual pacote vale a pena? Abrir a calculadora" sempre à vista aqui. --></div>
@@ -1374,7 +1393,7 @@
     temporadaAberta = t;
     var ps = MV.lerPeriodo(e.p).filter(function (x) { return MV.temporada(x) === t && !/^t/.test(x); });
     if ((e.de && tempDe(e.de) !== t) || (e.ate && tempDe(e.ate) !== t)) { e.de = ''; e.ate = ''; }
-    e.p = ps.length && !e.de && !e.ate ? ps.join('.') : codTemp(t);
+    e.p = (ps.length && !e.de && !e.ate ? ps : [codTemp(t)]).concat(promosE()).join('.');   // promoções continuam (21/12/2026)
     marcar();
   }
   // Link antigo ou preferência com "todas" (as duas temporadas): abre na primeira temporada com saída.
@@ -1397,27 +1416,57 @@
       html += '<button data-q="' + m + '">' + nome.charAt(0).toUpperCase() + nome.slice(1, 3) + ' ' + nome.slice(-2) +
         '<small>' + n + (n === 1 ? ' saída' : ' saídas') + '</small></button>';
     });
+    // Fins de semana da temporada aberta no fim da linha dos meses (21/12/2026)
+    Object.keys(MV.CARNAVAL).forEach(function (k) {
+      var n = contarSaidas(k);
+      if (MV.CARNAVAL[k].festa !== 'fds' || !n || MV.temporada(k) !== temporadaAberta) return;
+      html += '<button data-q="' + k + '" class="fds" title="No máximo 2 dias de trabalho">Fins de semana<small>' + n + (n === 1 ? ' saída' : ' saídas') + '</small></button>';
+    });
     $('quando').innerHTML = html;
     // Réveillon, Carnaval, fins de semana e feriadões da temporada aberta, numa linha só (sem emoji: Leonardo, 21/11/2026,
     // "ficou horrível com emojis"; fins de semana e feriadões juntos: Leonardo, 23/11/2026). Fins de semana primeiro, o resto pela data.
     var festas = [];
     Object.keys(MV.CARNAVAL).forEach(function (k) {
       var n = contarSaidas(k), x = MV.CARNAVAL[k];
-      if (!n || MV.temporada(k) !== temporadaAberta) return;
+      if (!n || MV.temporada(k) !== temporadaAberta || x.festa === 'fds') return;
       var ordem = x.festa === 'fds' ? '' : x.festa === 'reveillon' || x.festa === 'natal' ? x.ate : x.de;   // natal: 11/12/2026
       festas.push([ordem, '<button data-q="' + k + '" class="' + x.festa + '"' + (x.folga ? ' title="No máximo 2 dias de trabalho"' : '') + '><span>' +
         (x.folga ? x.curto : x.nome) + '<small>' + (x.dia ? x.dia + ' · ' : '') + n + (n === 1 ? ' saída' : ' saídas') + '</small></span></button>']);
     });
     festas.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
-    // ÚLTIMA HORA (Leonardo, 18/12/2026: "colocar no site"): primeiro botão, em qualquer temporada, só com saída marcada.
-    var nUh = contarSaidas('uh');
-    if (nUh) festas.unshift(['', '<button data-q="uh" class="ultima" title="Embarque em até 30 dias e preço que caiu"><span>Última hora <b class="uh-dias">30d até a saída</b><small>Preço caiu em ' +
-      nUh + (nUh === 1 ? ' saída' : ' saídas') + '</small></span></button>']);
-    // DUAS LINHAS: as datas (#festas: Natal, feriadões, Réveillon, Carnaval, Páscoa) e, por último, depois de "Ou veja somente",
-    // Última hora e Fins de semana (#festas2), que valem sozinhos (Leonardo, 19/12/2026). ANTES (18/12): #festas2 em cima.
-    var embaixo = function (x) { return /data-q="(uh|fds\d\d)"/.test(x[1]); };
-    $('festas').innerHTML = festas.filter(function (x) { return !embaixo(x); }).map(function (x) { return x[1]; }).join('');
-    $('festas2').innerHTML = festas.filter(embaixo).map(function (x) { return x[1]; }).join('');
+    $('festas').innerHTML = festas.map(function (x) { return x[1]; }).join('');
+    montarPromos();
+  }
+  // Promoções (21/12/2026): quantas saídas da pesquisa do painel (datas, pessoas, cabine, companhia) cada uma traz sozinha.
+  var DICA_PROMO = { uh: 'Embarque em até 30 dias e preço que caiu', dr1: 'A bebida sai pelo preço da cabine sem bebida',
+    dr2: 'O pacote premium sai pelo preço da cabine sem bebida', cr1: 'Crédito para gastar a bordo' };
+  function contarPromo(q) {
+    var datas = MV.lerPeriodo(e.p).filter(function (x) { return !MV.ePromo(x); });
+    var g = Object.assign({}, e, { a: MV.lotacao(e), p: datas.concat([q]).join('.') });
+    return MV.filtrar(dados.saidas, g, dados.leitura).lista.length;
+  }
+  // A outra temporada entre parênteses, com os mesmos filtros e sem as datas (Leonardo, 19/12/2026, no botão Bebidas grátis:
+  // "1 saída" sozinho parecia erro): "4 saídas (63 em 27/28)". Última hora não tem (é sempre dos próximos 30 dias).
+  function outrasPromo(q) {
+    var o = MV.temporadas(dados.saidas, dados.leitura).filter(function (t) { return t !== temporadaAberta; }).map(function (t) {
+      var n = MV.filtrar(dados.saidas, Object.assign({}, e, { a: MV.lotacao(e), p: codTemp(t) + '.' + q, de: '', ate: '' }), dados.leitura).lista.length;
+      return n ? n + ' em ' + MV.nomeTemporada(t) : '';
+    }).filter(Boolean).join(', ');
+    return o ? ' (' + o + ')' : '';
+  }
+  function montarPromos() {
+    var on = promosE(), html = '';
+    if (MV.lotacao(e) !== '5') MV.ORDEM_PROMO.forEach(function (q) {
+      var n = contarPromo(q), ativo = on.indexOf(q) >= 0;
+      // some só quando nenhuma saída do dia tem a promoção (como o botão Bebidas grátis de 19/12); sem saída nesta pesquisa
+      // aparece "nenhuma nesta pesquisa" e a outra temporada
+      if (!n && !ativo && !MV.filtrar(dados.saidas, Object.assign({}, MV.PADRAO, { cia: 'todas', p: q }), dados.leitura).lista.length) return;
+      var nome = q === 'uh' ? 'Última hora · preço caiu' : MV.PROMOS[q].nome;
+      html += '<button data-q="' + q + '" class="' + (q === 'uh' ? 'uh' : q === 'cr1' ? 'cr' : 'dr') + (ativo ? ' ativo' : '') + '" title="' + DICA_PROMO[q] + '">' + nome +
+        '<small>' + (n ? n + (n === 1 ? ' saída' : ' saídas') : 'nenhuma nesta pesquisa') + (q === 'uh' ? ' · 30d até a saída' : outrasPromo(q)) + '</small></button>';
+    });
+    $('promos').innerHTML = html;
+    $('sec-promo').hidden = !html;
   }
   // FINS DE SEMANA SEPARADO DOS MESES (Leonardo, 19/12/2026: "não quero mais que a pesquisa de fins de semana seja unida com os
   // meses"; "aparecer os meses do final de semana só quando selecionar finais de semana... por padrão já vem selecionado
@@ -1426,6 +1475,7 @@
   // de semana de janeiro). ANTES: o mês de cima filtrava os fins de semana, e as festas somavam com eles.
   function ehFds(x) { return /^fds/.test(x); }
   function ehMes(x) { return /^m\d/.test(x); }
+  function promosE() { return MV.lerPeriodo(e.p).filter(MV.ePromo); }
   function montarFds(ps) {
     var k = ps.filter(ehFds)[0], el = $('fds-meses');
     el.hidden = !k;
@@ -1441,17 +1491,27 @@
       }).join('') + '</div>';
   }
   function clicarQuando(q) {
-    var ps = MV.lerPeriodo(e.p).filter(function (x) { return !/^t/.test(x); });
+    var pr = promosE();
+    if (MV.ePromo(q)) {   // promoção: liga e desliga junto com as datas, e põe o pacote que ela pede (21/12/2026)
+      if (pr.indexOf(q) >= 0) pr.splice(pr.indexOf(q), 1); else pr.push(q);
+      var datas = MV.lerPeriodo(e.p).filter(function (x) { return !MV.ePromo(x); });
+      var bebida = pr.indexOf('dr1') >= 0 || pr.indexOf('dr2') >= 0;
+      if (bebida && e.bAntes == null) e.bAntes = e.b;
+      e.p = (datas.length ? datas : e.de || e.ate ? [] : [codTemp(temporadaAberta)]).concat(pr).join('.');
+      e.b = MV.comPacoteDaPromo(e).b;
+      if (!bebida && e.bAntes != null) { e.b = e.bAntes; e.bAntes = null; }
+      marcar(); return;
+    }
+    var ps = MV.lerPeriodo(e.p).filter(function (x) { return !/^t/.test(x) && !MV.ePromo(x); });
     if (q === 'fm:todos') { ps = ps.filter(ehFds); q = ''; }
     else if (/^fm:/.test(q)) q = q.slice(3);   // mês da faixa: junta com Fins de semana
     else if (ehFds(q)) ps = ps.filter(ehFds);   // Fins de semana vale sozinho
-    else if (ps.some(ehFds)) ps = [];   // data ou Última hora: sai o Fins de semana e os meses dele
+    else if (ps.some(ehFds)) ps = [];   // data: sai o Fins de semana e os meses dele
     if (!q) { /* Todos os fins de semana */ }
     else if (q === 'todas') ps = [];
-    else if (q === 'uh') ps = ps.indexOf('uh') >= 0 ? [] : ['uh'];   // Última hora vale sozinha (18/12/2026)
     else if (ps.indexOf(q) >= 0) ps.splice(ps.indexOf(q), 1);
-    else { ps = ps.filter(function (x) { return x !== 'uh'; }); ps.push(q); }
-    e.p = ps.join('.') || codTemp(temporadaAberta); e.de = ''; e.ate = '';
+    else ps.push(q);
+    e.p = (ps.length ? ps : [codTemp(temporadaAberta)]).concat(pr).join('.'); e.de = ''; e.ate = '';   // promoções continuam
     marcar();
   }
   function novaLista() { voltarInicio = true; }
@@ -1512,7 +1572,7 @@
     var de = c.de, ate = c.ate;
     if (de && ate && ate < de) { var x = de; de = ate; ate = x; }
     e.de = de; e.ate = ate;
-    e.p = codTemp(temporadaAberta);
+    e.p = [codTemp(temporadaAberta)].concat(promosE()).join('.');   // promoções continuam (21/12/2026)
     fecharCal(); marcar();
   }
 
@@ -1530,27 +1590,16 @@
   }
   function mudouPainel() { return !pesquisou || !MV.mesmaPesquisa(e, f) || (e.navio || '') !== (f.navio || '') || e.cia !== f.cia || (e.g || '') !== (f.g || ''); }
 
-  // Botão "Bebidas grátis" (19/12/2026): quantas saídas da pesquisa do painel têm a promoção.
-  function marcarGratis() {
-    var b = $('bt-gratis'), a = MV.lotacao(e);
-    b.hidden = !dados || a === '5' || !dados.saidas.some(function (s) { return MV.temGratis(MV.preparar(s, { b: 'basico', g: '1' }), a); });
-    if (b.hidden) return;
-    var n = MV.filtrar(dados.saidas, Object.assign({}, e, { a: a, b: 'basico', g: '1' }), dados.leitura).lista.length;
-    b.classList.toggle('ativo', !!e.g);
-    b.disabled = !n && !e.g;
-    // Com a outra temporada entre parênteses (Leonardo, 19/12/2026). ANTES: só a conta da pesquisa, e "1 saída" parecia erro.
-    var o = MV.gratisOutras(dados.saidas, Object.assign({}, e, { a: a }), dados.leitura, temporadaAberta).map(function (x) { return x.n + ' em ' + MV.nomeTemporada(x.t); }).join(', ');
-    b.innerHTML = 'Bebidas grátis <small>· ' + (n ? n + (n === 1 ? ' saída' : ' saídas') : o ? 'nenhuma' : 'nenhuma nesta pesquisa') + (o ? ' (' + o + ')' : '') + '</small>';
-  }
+
 
   function marcar() {
     var ps = MV.lerPeriodo(e.p), datas = !!(e.de || e.ate);
     if (dados) montarQuando();
-    [].forEach.call($('quando').children, function (b) { b.classList.toggle('ativo', !ps.some(ehFds) && ps.indexOf(b.dataset.q) >= 0); });
+    [].forEach.call($('quando').children, function (b) { b.classList.toggle('ativo', ehFds(b.dataset.q) ? ps.indexOf(b.dataset.q) >= 0 : !ps.some(ehFds) && ps.indexOf(b.dataset.q) >= 0); });
     if (dados) montarFds(ps);
     [].forEach.call($('festas').children, function (b) { b.classList.toggle('ativo', ps.indexOf(b.dataset.q) >= 0); });
-    [].forEach.call($('festas2').children, function (b) { b.classList.toggle('ativo', ps.indexOf(b.dataset.q) >= 0); });
-    var soTemp = !datas && (!ps.length || (ps.length === 1 && /^t/.test(ps[0])));
+    var pd = ps.filter(function (x) { return !MV.ePromo(x); });
+    var soTemp = !datas && (!pd.length || (pd.length === 1 && /^t/.test(pd[0])));
     $('todas-datas').classList.toggle('ativo', soTemp);
     if (temporadaAberta) $('todas-datas').innerHTML = 'Todas as datas<span class="so-pc"> de ' + MV.nomeTemporada(temporadaAberta) + '</span>';
     $('abrir-cal').classList.toggle('tem', datas);
@@ -1563,7 +1612,6 @@
       [].forEach.call(g.children, function (b) {
         var on = g.dataset.f === 'k' ? (e.k === 'todas' ? b.dataset.v === 'todas' : e.k.split('.').indexOf(b.dataset.v) >= 0) :
           g.dataset.f === 'cia' ? MV.ciaMarcada(e.cia, b.dataset.v) : b.dataset.v === String(e[g.dataset.f]);   // Temáticos junto (18/12/2026)
-        if (g.dataset.f === 'b' && e.g) on = false;   // com o botão "Bebidas grátis" ligado, só ele fica marcado (19/12/2026)
         b.classList.toggle('ativo', on);
         if (b.dataset.v === 'yc') {   // a Costa não tem Yacht Club (11/12/2026; temáticos liberados em 14/12/2026)
           var semYc = e.cia === 'Costa';   // temáticos são MSC e vendem Yacht Club (Leonardo, 14/12/2026). ANTES: Costa ou Temático
@@ -1572,7 +1620,6 @@
         }
       });
     });
-    marcarGratis();
     var pend = mudouPainel() && pesquisou;
     $('n-pesq').textContent = contarPainel();
     $('pesquisar').classList.toggle('pendente', pend);
@@ -1649,7 +1696,7 @@
     // (Costa, temático, MSC que não tem) não mostra a cabine; com ele, o card tem 5 preços na mesma altura (3 em cima, 2 embaixo).
     if (cabs.length > 1 && !(o && ('yc' in o.cab))) cabs = cabs.filter(function (c) { return c !== 'yc' && c !== 'yc2'; });
     // 2ª categoria do Yacht Club só quando a saída tem (16/12/2026): sem ela, o Yacht Club fica com 1 preço.
-    if (f.g && o) cabs = cabs.filter(function (c) { return c in o.cab; });   // "Bebidas grátis": só as cabines da promoção (19/12/2026)
+    if ((f.g || MV.temBebidaGratis(f)) && o) cabs = cabs.filter(function (c) { return c in o.cab; });   // "Bebidas grátis": só as cabines da promoção (19/12/2026; Promoções 21/12)
     if (!(o && ('yc2' in o.cab))) cabs = cabs.filter(function (c) { return c !== 'yc2'; });
     var menor = null;
     cabs.forEach(function (c) { var t = MV.total(s, a, c, f.b); if (typeof t === 'number' && (menor === null || t < MV.total(s, a, menor, f.b))) menor = c; });
@@ -2321,11 +2368,10 @@
     }
     if (grupo === 'cia') { e.cia = MV.tocarCia(e.cia, b.dataset.v);   // Temáticos marca junto com as outras (18/12/2026)
       if (e.cia === 'Costa') e.k = MV.semYachtClub(e.k); marcar(); return; }
-    if (b.id === 'bt-gratis') {   // liga com o pacote da promoção (básico) e, ao desligar, volta o pacote de antes (19/12/2026)
-      if (e.g) { e.g = ''; e.b = e.bAntes || 'sem'; } else { e.g = '1'; e.bAntes = e.b; e.b = 'basico'; }
-      marcar(); return;
-    }
-    if (grupo === 'b') e.g = '';
+    // Pacote abaixo do que a promoção de bebida pede: a promoção sai (21/12/2026). ANTES: tocar no pacote desligava o botão Bebidas grátis.
+    if (grupo === 'b') { e.bAntes = null; var nv = { sem: 0, entender: 0, soft: 1, basico: 2, premium: 3 }[b.dataset.v];
+      var pr = promosE().filter(function (x) { return !(x === 'dr1' && nv < 2) && !(x === 'dr2' && nv < 3); });
+      e.p = MV.lerPeriodo(e.p).filter(function (x) { return !MV.ePromo(x); }).concat(pr).join('.') || codTemp(temporadaAberta); }
     if (grupo) { e[grupo] = b.dataset.v; if (grupo === 'c') e.i = MV.lerIdades(e.i, e.c);
       marcar(); return; }
     if (b.dataset.quero) { abrirPerguntas(b.dataset.quero, b.dataset.qcab); return; }
@@ -2438,7 +2484,8 @@
   };
   $('j-whats').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('j-salvar').onclick(); });
   function abrirPerguntas(id, cab) {
-    var s = MV.comPromo(MV.comExperience(dados.saidas.filter(function (x) { return x.id === id; })[0], f.b), f.b, f.g); if (!s) return;   // Varanda Experience (16/12/2026)
+    var s0 = dados.saidas.filter(function (x) { return x.id === id; })[0]; if (!s0) return;
+    var s = MV.preparar(s0, f); if (!s) return;   // Varanda Experience (16/12/2026)
     $('q-lista').innerHTML = MV.PERGUNTAS_SAIDA.map(function (q) {
       return '<a class="btn contorno" href="' + esc(linkWhats(MV.msgSaida(s, f, cab, salva.b, q))) + '" target="_blank" rel="noopener">' + esc(q) + '</a>';
     }).join('');

@@ -88,12 +88,27 @@
   // período "uh" = as saídas marcadas com "uh" no precos.json (gerar_dados.py ultima_hora: embarque em 7 a 45 dias e uma
   // cabine 10%+ abaixo do maior preço dos últimos 21 dias). Não tem temporada nem janela de datas; no link vai como "uh".
   var ULTIMA = "uh";
+  // PROMOÇÕES (Leonardo, 21/12/2026: "vamos criar uma pesquisa diferente de promoções"; "Talvez precise entrar nas pesquisas
+  // salvas, porque tem clientes que querem só as promoções"): cartão Promoções com Bebidas grátis (dr1), Bebidas premium grátis
+  // (dr2), Crédito a bordo (cr1) e Última hora (uh). Os códigos vão no período (p), junto com as datas: assim o link, o Salvar,
+  // os campos mv_* do Entur e o aviso de queda levam a promoção sem campo novo. CRUZA com as datas (Bebidas grátis + janeiro =
+  // só janeiro com bebida grátis); duas promoções = qualquer uma das duas. No link e no Entur a Última hora vai como "fn1" (a
+  // trava do fluxo 1424 só aceita estas letras); "uh" continua abrindo (link já divulgado). 3º e 4º hóspede grátis ficou fora:
+  // conferido no Visual Tour em 21/12, o Costa Diadema 07/02/2027 cobra o 3º hóspede (cabine 12.592 com 2, 16.917 com 3).
+  // ANTES: Última hora era uma data do Quando (valia sozinha) e Bebidas grátis um botão do cartão Bebidas, que não ficava salvo.
+  var PROMOS = { uh: { nome: "Última hora" }, dr1: { nome: "Bebidas grátis", b: "basico" },
+    dr2: { nome: "Bebidas premium grátis", b: "premium" }, cr1: { nome: "Crédito a bordo" } };
+  var ORDEM_PROMO = ["dr1", "dr2", "cr1", "uh"];
+  var PROMO_LINK = { uh: "fn1" }, PROMO_LIDO = { fn1: "uh" };
+  function ePromo(x) { return !!PROMOS[x]; }
+  function promosDe(f) { return lerPeriodo(f && f.p).filter(ePromo); }
+  function semPromos(ps) { return ps.filter(function (x) { return !ePromo(x); }); }
   var ANTIGOS = { nd26: "m2611.m2612", jf27: "m2701.m2702", ma27: "m2703.m2704",   // códigos do Lead Ads
     fe261225: "nat26", fe271225: "nat27" };   // feriadões de Natal retirados (18/12/2026): só o botão Natal
   var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   function mesDe(iso) { return "m" + iso.slice(2, 4) + iso.slice(5, 7); }
   function nomeMes(m) { return MESES[+m.slice(3, 5) - 1] + " 20" + m.slice(1, 3); }
-  function chaveOrdem(x) { return x === ULTIMA ? "0" : CARNAVAL[x] ? CARNAVAL[x].de.slice(2, 4) + CARNAVAL[x].de.slice(5, 7) + "z" : /^t/.test(x) ? x.slice(1) + "00" : x.slice(1); }
+  function chaveOrdem(x) { return ePromo(x) ? "~" + ORDEM_PROMO.indexOf(x) : CARNAVAL[x] ? CARNAVAL[x].de.slice(2, 4) + CARNAVAL[x].de.slice(5, 7) + "z" : /^t/.test(x) ? x.slice(1) + "00" : x.slice(1); }
   // Temporada inteira como período (Leonardo, 21/11/2026, 6ª rodada: "todas as datas... vai ter que ser todas as datas da
   // temporada escolhida"): t27 = temporada 26/27 (jul/2026 a jun/2027). No link e no Salvar vai como os 12 meses dela
   // (m2607...m2706), que passam na trava de formato do fluxo 1424 do Entur; ao ler, os 12 meses juntos voltam a ser t27.
@@ -109,7 +124,8 @@
     if (ANTIGOS[v]) v = ANTIGOS[v];
     var ok = {};
     v.split(".").forEach(function (x) {
-      if (/^m\d\d(0[1-9]|1[0-2])$/.test(x) || /^t\d\d$/.test(x) || CARNAVAL[x] || x === ULTIMA) ok[x] = 1;
+      x = PROMO_LIDO[x] || x;
+      if (/^m\d\d(0[1-9]|1[0-2])$/.test(x) || /^t\d\d$/.test(x) || CARNAVAL[x] || ePromo(x)) ok[x] = 1;
     });
     Object.keys(ok).forEach(function (x) {
       if (!/^m/.test(x)) return;
@@ -123,7 +139,7 @@
   // Período para o link e o Entur: a temporada vira os 12 meses dela.
   function periodoLink(v) {
     var r = [];
-    lerPeriodo(v).forEach(function (x) { r = r.concat(/^t/.test(x) ? mesesDaTemporada(x) : [x]); });
+    lerPeriodo(v).forEach(function (x) { r = r.concat(/^t/.test(x) ? mesesDaTemporada(x) : [PROMO_LINK[x] || x]); });
     return r.join(".") || "todas";
   }
   function lerData(v) {
@@ -210,6 +226,7 @@
     r.k = lerCabines(q.k);
     r.i = lerIdades(q.i, r.c);
     r.p = lerPeriodo(q.p).join(".") || "todas";
+    r.b = comPacoteDaPromo(r).b;   // Bebidas grátis no link pede pelo menos o pacote básico (21/12/2026)
     r.de = lerData(q.de);
     r.ate = lerData(q.ate);
     if (r.de && r.ate && r.ate < r.de) { var x = r.de; r.de = r.ate; r.ate = x; }
@@ -242,10 +259,9 @@
     // ANTES: "a partir de" essa data, e o Virtuosa 02/01 vinha no meio de todas as seguintes).
     if (f.de && !f.ate) return s.embarque === f.de;
     if (f.de || f.ate) return (!f.de || s.embarque >= f.de) && (!f.ate || s.embarque <= f.ate);
-    var ps = lerPeriodo(f.p);
+    var ps = semPromos(lerPeriodo(f.p));   // promoção não é data: filtrar confere (21/12/2026)
     if (!ps.length) return true;
     function cabe(x) {
-      if (x === ULTIMA) return !!s.uh;
       var c = CARNAVAL[x];
       if (c && c.folga) return s.embarque <= c.ate && volta(s) >= c.de && diasDeTrabalho(s) <= MAX_DIAS_TRABALHO;
       return c ? (s.embarque <= c.ate && volta(s) >= c.de) : /^t/.test(x) ? temporada(mesDe(s.embarque)) === temporada(x) : mesDe(s.embarque) === x;
@@ -263,13 +279,12 @@
   // Janela do período pedido (para achar as saídas mais próximas): [de, ate] ou null.
   function janela(f) {
     if (f.de || f.ate) return [f.de || f.ate, f.ate || f.de];
-    var ps = lerPeriodo(f.p);
+    var ps = semPromos(lerPeriodo(f.p));
     if (!ps.length) return null;
     var ds = [], as = [];
     if (ps.some(eFds) && ps.some(function (x) { return /^[mt]/.test(x); })) ps = ps.filter(function (x) { return !eFds(x); });   // fds + mês: a janela é a do mês
     ps.forEach(function (x) {
       var c = CARNAVAL[x];
-      if (x === ULTIMA) return;
       if (c) { ds.push(c.de < c.ate ? c.de : c.ate); as.push(c.de < c.ate ? c.ate : c.de); return; }
       if (/^t/.test(x)) { var y = 2000 + +x.slice(1); ds.push((y - 1) + "-07-01"); as.push(y + "-06-30"); return; }
       var a = "20" + x.slice(1, 3), m = x.slice(3, 5), fim = new Date(Date.UTC(+a, +m, 0)).toISOString().slice(0, 10);
@@ -438,7 +453,25 @@
     return mudou ? Object.assign({}, s, { ocup: ocup, comPromo: true }) : s;
   }
   // A saída como a pesquisa mostra: Experience do temático e tarifa com bebida. Toda tela passa por aqui.
-  function preparar(s, f) { return comPromo(comExperience(s, f.b), f.b, f.g); }
+  function preparar(s, f) { return comPromo(comExperience(s, f.b), f.b, f.g || (temBebidaGratis(f) ? "1" : "")); }
+  function temBebidaGratis(f) { var pr = promosDe(f); return pr.indexOf("dr1") >= 0 || pr.indexOf("dr2") >= 0; }
+  // Pacote que a promoção de bebida pede: Bebidas grátis = pelo menos o básico; só premium grátis = premium (21/12/2026).
+  function comPacoteDaPromo(f) {
+    var pr = promosDe(f);
+    if (pr.indexOf("dr2") >= 0 && pr.indexOf("dr1") < 0 && f.b !== "premium") return Object.assign({}, f, { b: "premium" });
+    if (pr.indexOf("dr1") >= 0 && (NIVEL_ORDEM[f.b] || 0) < 2) return Object.assign({}, f, { b: "basico" });
+    return f;
+  }
+  // Crédito a bordo numa das cabines da pesquisa, com preço (ocup[N].ob do gerar_dados.py).
+  function temCredito(s, f) {
+    var o = (s.ocup || {})[lotacao(f)];
+    return !!o && !!o.ob && cabinesDe(f.k).some(function (c) { return o.ob[c] && typeof o.cab[c] === "number"; });
+  }
+  function cumprePromo(x, s, f) {
+    if (x === ULTIMA) return !!s.uh;
+    if (x === "cr1") return temCredito(s, f);
+    return temGratis(s, lotacao(f));   // dr1 e dr2: a saída já passou pelo preparar com o pacote da promoção
+  }
   function temGratis(s, a) {
     var o = (s.ocup || {})[String(a)];
     return !!o && Object.keys(o.inc || {}).some(function (c) { return o.inc[c].gratis; });
@@ -601,11 +634,19 @@
     return p.base === "todas" || s.cia === p.base;
   }
   function filtrar(saidas, f, hoje) {
-    saidas = saidas.map(function (s) { return preparar(s, f); });   // Varanda Experience (16/12/2026) e tarifa com bebida (19/12/2026)
+    f = comPacoteDaPromo(f);
+    var pr = promosDe(f), bg = temBebidaGratis(f), outras = pr.some(function (x) { return x !== "dr1" && x !== "dr2"; });
+    saidas = saidas.map(function (s) {
+      var p = preparar(s, f);   // Varanda Experience (16/12/2026) e tarifa com bebida (19/12/2026)
+      // Bebidas grátis junto com outra promoção: a saída que entra só pela outra mostra as cabines de sempre (21/12/2026)
+      if (bg && outras && !temGratis(p, lotacao(f))) p = comPromo(comExperience(s, f.b), f.b, "");
+      return p;
+    });
     var base = saidas.filter(function (s) {
       return s.embarque > hoje && doTipo(s, f.t) && noPeriodo(s, f) && (!f.navio || s.navio === f.navio) &&
         doCia(s, f.cia) &&   // companhia: MSC e Costa (padrão), MSC, Costa ou Temáticos (18/12/2026)
         (!f.g || temGratis(s, f.a)) &&   // botão "Bebidas grátis" (19/12/2026)
+        (!pr.length || pr.some(function (x) { return cumprePromo(x, s, f); })) &&   // Promoções: qualquer uma (21/12/2026)
         temTipo(s, f.k);   // sem nenhum dos tipos marcados (Costa com só Yacht Club) = fora da lista (11/12/2026)
     });
     var lista = [], esgotadas = [], semPreco = [];
@@ -659,6 +700,7 @@
     r.k = lerCabines(f.k);
     r.i = lerIdades(f.i, r.c);
     r.p = lerPeriodo(f.p).join(".") || "todas";
+    r.b = comPacoteDaPromo(r).b;
     r.de = lerData(f.de); r.ate = lerData(f.ate);
     return r;
   }
@@ -694,9 +736,13 @@
       var prox = meses[i + 1];
       nomes.push(MESES[+m.slice(3, 5) - 1] + (prox && prox.slice(1, 3) === m.slice(1, 3) ? "" : " 20" + m.slice(1, 3)));
     });
-    ps.forEach(function (x) { if (CARNAVAL[x]) nomes.push(CARNAVAL[x].nome); else if (x === ULTIMA) nomes.push("Última hora"); });
-    return nomes.length === 1 ? nomes[0] : nomes.slice(0, -1).join(", ") + " e " + nomes[nomes.length - 1];
+    ps.forEach(function (x) { if (CARNAVAL[x]) nomes.push(CARNAVAL[x].nome); });
+    var pr = ps.filter(ePromo).map(function (x) { return PROMOS[x].nome; });
+    if (!nomes.length) nomes.push("todas as datas");
+    var datas = nomes.length === 1 ? nomes[0] : nomes.slice(0, -1).join(", ") + " e " + nomes[nomes.length - 1];
+    return pr.length ? (ps.length === pr.length ? "" : datas + ", ") + "só com " + juntarOu(pr).toLowerCase().replace("última", "Última") : datas;
   }
+  function juntarOu(xs) { return xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " ou " + xs[xs.length - 1]; }
 
   // Resumo da pesquisa (mensagem do WhatsApp e "Você pesquisou"): as datas primeiro, a duração só se escolhida
   // (Leonardo, 21/11/2026: "a primeira informação que tem que aparecer são as datas"; "qualquer duração... não tem nada a
@@ -725,7 +771,8 @@
     if (!ps.length) return "Todas as datas";
     ps.forEach(function (x) { if (/^t/.test(x)) nomes.push("Temporada " + nomeTemporada(temporada(x))); });
     ps.forEach(function (x) { if (/^m/.test(x)) nomes.push(mesCurto(x)); });
-    ps.forEach(function (x) { if (CARNAVAL[x]) nomes.push(CARNAVAL[x].nome); else if (x === ULTIMA) nomes.push("Última hora"); });
+    ps.forEach(function (x) { if (CARNAVAL[x]) nomes.push(CARNAVAL[x].nome); else if (ePromo(x)) nomes.push(PROMOS[x].nome); });
+    if (!nomes.length) return "Todas as datas";
     return nomes.length === 1 ? nomes[0] : nomes.slice(0, -1).join(", ") + " e " + nomes[nomes.length - 1];
   }
   // Selo de companhia no topo (Leonardo, 17/12/2026: "Aquela parte do MSC e Costa poderia mudar de acordo com a pesquisa do
@@ -800,7 +847,7 @@
   // Temporada (Leonardo, 21/11/2026: "separar por 2027 ou 2028"): a temporada de Santos vai de novembro a abril e leva o
   // nome do ano do verão. nov/dez 2026 e jan a abr 2027 = "2027"; nov/dez 2027 e jan a abr 2028 = "2028".
   function temporada(x) {
-    if (x === ULTIMA) return "";
+    if (ePromo(x)) return "";
     if (CARNAVAL[x]) return CARNAVAL[x].temp || CARNAVAL[x].de.slice(0, 4);
     if (/^t\d\d$/.test(x)) return "20" + x.slice(1);
     var a = 2000 + +x.slice(1, 3), m = +x.slice(3, 5);
@@ -1075,6 +1122,7 @@
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
     lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
+    PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, comPacoteDaPromo: comPacoteDaPromo, temBebidaGratis: temBebidaGratis,
     incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, temGratis: temGratis, gratisOutras: gratisOutras, fraseGratis: fraseGratis,
     filtrar: filtrar, doCia: doCia, partesCia: partesCia, tocarCia: tocarCia, ciaMarcada: ciaMarcada, nomeCia: nomeCia, esgotadaNa: esgotadaNa, outraComPreco: outraComPreco, maisProximas: maisProximas, pesquisaDe: pesquisaDe, mesmaPesquisa: mesmaPesquisa, montarEnvio: montarEnvio,
     linkPesquisa: linkPesquisa, resumo: resumo, resumoBarra: resumoBarra, seloCia: seloCia, conferirWhats: conferirWhats, linhaDoTempo: linhaDoTempo };
