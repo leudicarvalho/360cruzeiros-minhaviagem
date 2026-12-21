@@ -204,7 +204,11 @@
   .sec-quando .meses { margin-top: 12px; gap: 8px; display: flex; flex-wrap: wrap; justify-content: center; }
   .sec-quando .meses button { flex: 0 0 calc((100% - 16px) / 3); }
   @media (min-width: 520px) { .sec-quando .meses button { flex-basis: calc((100% - 24px) / 4); } }
-  @media (min-width: 700px) { .sec-quando .meses button { flex-basis: calc((100% - 40px) / 6); } }
+  /* Computador: meses + Fins de semana sempre numa linha só, dividindo a largura (Leonardo, 21/12/2026: "os cards mais apertados
+     para caber o fim de semana... quero sempre que fique tudo numa linha só"). ANTES: 1/6 da largura cada, e o 7º (Fins de
+     semana da 27/28) descia sozinho para a linha de baixo. */
+  @media (min-width: 700px) { .sec-quando .meses { flex-wrap: nowrap; gap: 6px; } .sec-quando .meses button { flex: 1 1 0; min-width: 0; padding: 9px 2px; }
+    .sec-quando .meses button.fds { flex-grow: 1.35; } }
   .sec-quando .meses button { background: #fff; border: 1px solid #dbe4e8; border-radius: 12px; padding: 9px 4px; font: 700 14px var(--fonte); transition: border-color .15s, box-shadow .15s; }
   .sec-quando .meses button:hover:not(.ativo) { border-color: var(--marca); box-shadow: 0 2px 8px rgba(16,37,46,.08); }
   .sec-quando .meses button.ativo { background: var(--marca); border-color: var(--marca); color: #fff; box-shadow: 0 3px 10px rgba(15,76,92,.3); }
