@@ -364,6 +364,14 @@
   // Perguntas da janela do "Quero esta saída" (Leonardo, 21/11/2026: "aparecer uma lista de perguntas que a pessoa pode
   // fazer... só clicar"; escolheu parcelar, desconto à vista e "tudo incluso", que puxa o seguro).
   // 3 perguntas (Leonardo, 21/11/2026: "se der só três perguntas, pode tirar dois"; saiu "Esse preço ainda está valendo?").
+  // TEXTOS DO CUPOM E DO VOYAGERS (21/12/2026): num lugar só, para o Leonardo aprovar.
+  var TEXTO_CUPOM = {
+    msg: function (cod, economia) { return "Já com o cupom " + cod + " (" + economia + " a menos no total)"; },
+    selo: function (cod) { return "Cupom " + cod + " aplicado"; },   // Leonardo, 21/12/2026: sem % (ANTES "Cupom NATAL20: 14% a menos", o 20 do nome confundia)
+    dica: "Desconto de agência já aplicado no preço, só na tarifa do cruzeiro (não nas taxas). Vale enquanto o cupom estiver ativo."
+  };
+  var VOYAGERS = { botao: "Já viajei com a MSC",
+    pergunta: "Já viajei com a MSC. Pode conferir se eu tenho desconto de sócio do MSC Voyagers Club nesta saída?" };
   var PERGUNTAS_SAIDA = ["Em quantas vezes dá para parcelar?",
     "Esse valor já é com tudo incluso? Não tem nenhuma taxa a mais?", "Pode me ajudar a garantir esta cabine?"];
   // 16/12/2026, Leonardo: "retire o desconto a vista" e "quero uma pergunta mais tranquila, pra quem nao tem duvidas"
@@ -389,6 +397,8 @@
     else if (pk && pk.v) {
       l.push("💰 Cruzeiro: " + pp(v), "🥤 Pacote: " + pp(pk.v * na), "💰 Com o pacote: " + pp(v + na * pk.v));
     } else l.push("💰 " + pp(v));
+    // Cupom de agência (21/12/2026): o preço acima já é com ele; a linha diz o código e o preço sem ele, para conferir.
+    if (typeof v === "number" && o && o.cupDif && o.cupDif[cab]) l.push("🏷️ " + TEXTO_CUPOM.msg(o.cupCod, rs(o.cupDif[cab])));
     l.push("", "✅ Taxas portuárias e de serviço já incluídas");
     if (o && o.dia) l.push("Preço de " + diaMes(o.dia));
     l.push("", "*" + (pergunta || PERGUNTAS_SAIDA[0]) + "*");   // uma pergunta só, a tocada, em negrito (Leonardo, 21/11/2026)
@@ -455,8 +465,36 @@
     });
     return mudou ? Object.assign({}, s, { ocup: ocup, comPromo: true }) : s;
   }
-  // A saída como a pesquisa mostra: Experience do temático e tarifa com bebida. Toda tela passa por aqui.
-  function preparar(s, f) { return comPromo(comExperience(s, f.b), f.b, f.g || (temBebidaGratis(f) ? "1" : "")); }
+  // CUPOM DE AGÊNCIA (Leonardo, 21/12/2026, "A + V2" do estudo NATAL20): ocup[N].cup = {cod, cab: {c: valor com cupom}} vem do
+  // gerar_dados.py só onde o cupom baixa o preço do dia. Depois da tarifa com bebida (comPromo): cabine comum = preço com o
+  // cupom; cabine que só vende com bebida = sem cupom; tarifa com bebida escolhida = volta à cabine comum com cupom + pacote só
+  // se sair mais barato (no botão "Bebidas grátis", g, fica a grátis). o.cupDif = {c: quanto o total ficou mais barato}, para o
+  // "de R$ X" do card, o selo e a mensagem do WhatsApp; o.cupCod = o código. Devolve uma cópia; s não muda. Cupom fora da leitura
+  // do dia = não vem no arquivo e nada muda. ANTES: o site mostrava só o preço sem o cupom.
+  function comCupom(s, b, g) {
+    if (!s || s.comCupom) return s;
+    var ocup = {}, mudou = false, quer = NIVEL_ORDEM[b] || 0;
+    Object.keys(s.ocup || {}).forEach(function (a) {
+      var o = s.ocup[a];
+      if (!o.cup || !o.cup.cab) { ocup[a] = o; return; }
+      var cab = Object.assign({}, o.cab), inc = Object.assign({}, o.inc), dif = {}, tem = false, pk = quer ? pacote(s, b) : null;
+      Object.keys(o.cup.cab).forEach(function (c) {
+        var v = o.cup.cab[c], base = o.cab[c], x = inc[c];
+        if (typeof v !== "number" || typeof base !== "number" || !(c in cab)) return;
+        if (x && (!x.promo || g || !pk)) return;
+        var por = x ? v + Number(a) * pk.v : v;
+        if (por >= base - 0.5) return;
+        dif[c] = Math.round(base - por); cab[c] = v; tem = true;
+        if (x) delete inc[c];
+      });
+      if (!tem) { ocup[a] = o; return; }
+      mudou = true;
+      ocup[a] = Object.assign({}, o, { cab: cab, inc: inc, cupDif: dif, cupCod: o.cup.cod });
+    });
+    return mudou ? Object.assign({}, s, { ocup: ocup, comCupom: true }) : s;
+  }
+  // A saída como a pesquisa mostra: Experience do temático, tarifa com bebida e cupom de agência. Toda tela passa por aqui.
+  function preparar(s, f) { var g = f.g || (temBebidaGratis(f) ? "1" : ""); return comCupom(comPromo(comExperience(s, f.b), f.b, g), f.b, g); }
   function temBebidaGratis(f) { var pr = promosDe(f); return pr.indexOf("dr1") >= 0 || pr.indexOf("dr2") >= 0; }
   // Pacote que a promoção de bebida pede: Bebidas grátis = pelo menos o básico; só premium grátis = premium (21/12/2026).
   function comPacoteDaPromo(f) {
@@ -836,9 +874,13 @@
     // Tarifa com bebida do dia (19/12/2026): com pacote, vale a menor entre cabine + pacote e ela, dia a dia.
     var pr = {};
     if (pk) (h["pr_" + cab] || []).forEach(function (q) { if (q[2] >= NIVEL_ORDEM[b]) pr[q[0]] = q[1]; });
+    // Cupom de agência do dia (série cp_<cab>, 21/12/2026): o ponto leva o total com o cupom e, no 5º campo, o total SEM ele.
+    // O menor, o maior e o "Em alta/Em baixa" (faixaPreco) usam o sem cupom: o cupom não vira queda nem, quando acaba, alta.
+    var cp = {};
+    (h["cp_" + cab] || []).forEach(function (q) { cp[q[0]] = q[1]; });
     var out = [];
     h[cab].forEach(function (p) {
-      var dia = hist.dias[p[0]], v = p[1], extra = 0, com = pr[p[0]];
+      var dia = hist.dias[p[0]], v = p[1], extra = 0, com = pr[p[0]], vc = cp[p[0]];
       // Marca 2 = dia só com bebida inclusa (22/11/2026): o valor já tem o pacote, nunca soma; 4º campo true.
       if (p[2] === 2) { out.push([dia, v === 0 ? null : Math.round(v), false, true]); return; }
       if (pk) {
@@ -847,8 +889,10 @@
         if (!ult && typeof com === "number" && v) { out.push([dia, Math.round(com), p[2] === 1, false]); return; }
         if (!ult) return;   // sem pacote lido até esse dia: não dá para mostrar o total com pacote
         extra = Number(a) * ult[1];
+        var pac = extra;
         if (typeof com === "number" && v && com < v + extra) extra = com - v;
-      }
+        if (typeof vc === "number" && v && vc + pac < v + extra - 0.5) { out.push([dia, Math.round(vc + pac), p[2] === 1, false, Math.round(v + extra)]); return; }
+      } else if (typeof vc === "number" && v && vc < v - 0.5) { out.push([dia, Math.round(vc), p[2] === 1, false, Math.round(v)]); return; }
       out.push([dia, v === 0 ? null : Math.round(v + extra), p[2] === 1, false]);
     });
     return out;
@@ -973,12 +1017,13 @@
     if (n <= max) return pts || [];
     var sel = {}, qt = 0, mn = null, mx = null, lMin = -1, lMax = -1, i;
     function pega(k) { if (k >= 0 && !sel[k]) { sel[k] = true; qt++; } }
-    pts.forEach(function (p) { if (p[1] !== null && !p[3]) { if (mn === null || p[1] < mn) mn = p[1]; if (mx === null || p[1] > mx) mx = p[1]; } });
-    pts.forEach(function (p, k) { if (!p[3] && p[1] !== null && p[1] === mn) lMin = k; if (!p[3] && p[1] !== null && p[1] === mx) lMax = k; });
+    var vb = function (p) { return p[4] || p[1]; };   // dia com cupom: o preço sem ele (21/12/2026)
+    pts.forEach(function (p) { if (p[1] !== null && !p[3]) { if (mn === null || vb(p) < mn) mn = vb(p); if (mx === null || vb(p) > mx) mx = vb(p); } });
+    pts.forEach(function (p, k) { if (!p[3] && p[1] !== null && vb(p) === mn) lMin = k; if (!p[3] && p[1] !== null && vb(p) === mx) lMax = k; });
     pega(0); pega(n - 1); pega(lMin); pega(lMax);
     var mud = [];
     for (i = 1; i < n; i++) {
-      var a = pts[i - 1][1], b = pts[i][1];
+      var a = pts[i - 1][4] || pts[i - 1][1], b = pts[i][4] || pts[i][1];
       if (a !== b || !!pts[i - 1][3] !== !!pts[i][3]) mud.push([i, a === null || b === null ? 1 : Math.abs(b - a) / Math.max(a, b)]);
     }
     mud.sort(function (x, y) { return y[1] - x[1] || x[0] - y[0]; });
@@ -997,6 +1042,15 @@
   }
 
   function faixaPreco(pts) {
+    // CUPOM (21/12/2026): dia com cupom (p[4] = o total sem ele) conta pelo preço SEM o cupom no menor, no maior, na posição e
+    // no "Em alta/Em baixa"; o preço com o cupom vai só no hoje.cupom (o que o quadro mostra). Sem isso a entrada do cupom
+    // virava "Em baixa" e a saída dele "Em alta". ANTES: não havia cupom.
+    var semCupom = (pts || []).map(function (p) { return p[4] ? [p[0], p[4], p[2], p[3]] : p; });
+    var r0 = faixaSemCupom(semCupom), ul0 = pts && pts.length ? pts[pts.length - 1] : null;
+    if (r0 && r0.hoje && ul0 && ul0[4]) r0.hoje.cupom = ul0[1];
+    return r0;
+  }
+  function faixaSemCupom(pts) {
     // Dia só com bebida inclusa (p[3], 22/11/2026, Leonardo: "Não pode confundir tudo?") não entra no menor, no maior nem
     // no "Em alta/Em baixa": é outro tipo de preço. Hoje assim = "Preço de hoje" com o selo "Bebida inclusa" (nivel "inclusa").
     var ok = (pts || []).filter(function (p) { return p[1] !== null && !p[3]; });
@@ -1134,7 +1188,7 @@
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
-    lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA,
+    lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA, TEXTO_CUPOM: TEXTO_CUPOM, VOYAGERS: VOYAGERS, comCupom: comCupom,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
     PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, comPacoteDaPromo: comPacoteDaPromo, temBebidaGratis: temBebidaGratis,
     incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, temGratis: temGratis, gratisOutras: gratisOutras, fraseGratis: fraseGratis,

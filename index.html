@@ -319,6 +319,8 @@
   .card .cabs .cab.cab > .cab-inc.gratis.gratis { position: absolute; top: -12px; right: auto; left: 50%; transform: translateX(-50%); margin: 0; padding: 0 6px; font-size: 11px; line-height: 15px; border-radius: 8px; max-width: calc(100% - 10px); }
   .card .cabs .cab.cab:not(.menor) > .cab-inc.gratis.gratis { top: -14px; }   /* 19/12/2026: não encosta no nome da cabine */
   .cabs:not(.uma) .cab.menor:has(> .cab-inc.gratis)::before { content: none; }   /* os dois selos não cabem: fica o "Bebidas grátis", e a moldura verde marca o melhor preço */
+  /* Cupom de agência (21/12/2026): mesmo selo do crédito a bordo; o "de R$ X" riscado vai na linha do nome da cabine */
+  .cab .de-cupom s { text-decoration-thickness: 1.5px; opacity: .85; }
   .credito.frase-gratis { color: #fff; background: #1f6f43; font-size: 11.5px; font-weight: 700; padding: 0 8px; letter-spacing: -.2px; }
   .pilulas.opcoes button:hover:not(.ativo) { border-color: var(--marca); }
   .pilulas.opcoes button.ativo { background: var(--marca); border-color: var(--marca); color: #fff; box-shadow: 0 3px 10px rgba(15,76,92,.3); }
@@ -831,6 +833,8 @@
   .janela input.falta { border-color: var(--alta); box-shadow: 0 0 0 2px rgba(192,57,43,.25); }
   .q-lista { display: flex; flex-direction: column; gap: 8px; }
   .q-lista .btn { text-align: left; font-size: 15px; }
+  /* Voyagers Club (21/12/2026): link discreto embaixo das perguntas, só em saída MSC */
+  .q-voyagers { align-self: center; margin-top: 4px; font-size: 13.5px; font-weight: 600; color: var(--suave); text-decoration: underline; }
   .janela .fechar { position: absolute; top: 10px; right: 12px; background: none; border: 0; color: var(--suave); font-size: 24px; line-height: 1; cursor: pointer; }
   .erro { color: var(--alta); font-size: 14px; font-weight: 700; margin: 0 0 10px; }
   .erro:empty { display: none; }
@@ -1310,7 +1314,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261221n"></script>
+<script src="mv.js?v=20261221q"></script>
 <script src="registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
@@ -1747,7 +1751,12 @@
       // "por pessoa" e total um embaixo do outro.
       // Yacht Club com a categoria no lugar do "p/pessoa" ("Yacht Club · Interna"; nome inteiro ao passar o mouse; 16/12/2026).
       var ycn = (c === 'yc' || c === 'yc2') && o && o.ycn && o.ycn[c];
-      return '<div class="cab' + esc1 + (c === 'yc' || c === 'yc2' ? ' yc' : '') + '"' + (ycn ? ' title="' + esc(MV.nomeCab(s, a, c)) + '"' : '') + '><small>' + NOME[c] + (ycn ? '<i class="ycn"> · ' + esc(ycn) + '</i>' : '<i> · ' + (cabs.length > 1 ? 'p/pessoa' : 'por pessoa') + '</i>') + '</small><div class="cab-v"><b' + (t / a >= 10000 || ate ? ' class="longo"' : '') + '>' + ate + reais(t / a) + '</b>' +
+      // CUPOM (21/12/2026): "de R$ X" riscado no lugar do "p/pessoa", na mesma linha do nome (não muda a altura); o "por" é o
+      // preço grande. Com várias cabines vai só o número riscado, para caber. O valor é por pessoa, como o preço grande.
+      var dif = o && o.cupDif && o.cupDif[c], deP = dif ? Math.round((t + dif) / a) : 0;
+      var rotulo = ycn ? '<i class="ycn"> · ' + esc(ycn) + '</i>' : dif ? '<i class="de-cupom"> · ' + (cabs.length > 1 ? '' : 'de ') + '<s>' + (cabs.length > 1 ? reais(deP).replace('R$ ', '') : reais(deP)) + '</s></i>' : '<i> · ' + (cabs.length > 1 ? 'p/pessoa' : 'por pessoa') + '</i>';
+      var dica = ycn ? MV.nomeCab(s, a, c) : dif ? 'De ' + reais(deP) + ' por ' + reais(t / a) + ' por pessoa, com o cupom ' + o.cupCod : '';
+      return '<div class="cab' + esc1 + (c === 'yc' || c === 'yc2' ? ' yc' : '') + (dif ? ' com-cupom' : '') + '"' + (dica ? ' title="' + esc(dica) + '"' : '') + '><small>' + NOME[c] + rotulo + '</small><div class="cab-v"><b' + (t / a >= 10000 || ate ? ' class="longo"' : '') + '>' + ate + reais(t / a) + '</b>' +
         (a === '1' ? '' : '<span>Total ' + ate + reais(t).replace('R$ ', '<i class="so-pc">R$ </i>') + '</span>') + '</div>' + selo(c) + barraVendida(s, c) + '</div>';
     }).join('');
     var pk = MV.pacote(s, f.b);
@@ -1792,14 +1801,26 @@
       '<div class="cabs' + (troca ? ' troca' : cabs.length === 1 ? ' uma' : cabs.length === 5 ? ' cinco' : '') + '"' + (troca && alturaCabs[s.id] ? ' style="height:' + alturaCabs[s.id] + 'px"' : '') + '>' + celulas + '</div><p class="pp">' + nota + '</p>' +
       (temCrianca() ? '<div class="cri"><b>Com criança pode sair menos.</b> O valor depende da idade de cada uma.' +
         '<a class="btn" href="' + esc(linkWhats(MV.msgIdades(s, f, menor || cabs[0]))) + '" target="_blank" rel="noopener">Valor exato com as idades</a></div>' : '') +
-      seloGratis(s, a, cabs, menor) + detalhe(s) + seloVendido(s, cabDetalhe[s.id] || menorCabine(s), cabs, function (c) { return typeof MV.total(s, a, c, f.b) === 'number'; }) + seloCredito(s, a, cabs, menor) + '</div>';
+      seloGratis(s, a, cabs, menor) + detalhe(s) + seloVendido(s, cabDetalhe[s.id] || menorCabine(s), cabs, function (c) { return typeof MV.total(s, a, c, f.b) === 'number'; }) + seloCredito(s, a, cabs, menor) + seloCupom(s, a, cabs, menor) + '</div>';
   }
 
   // Frase "Varanda: só R$ X a mais que interna com pacote" na borda de baixo do card, como o crédito a bordo: não muda a altura (19/12/2026).
   function seloGratis(s, a, cabs, menor) {
-    if (seloCredito(s, a, cabs, menor)) return '';   // mesmo lugar: o crédito a bordo vem primeiro
+    if (seloCredito(s, a, cabs, menor) || seloCupom(s, a, cabs, menor)) return '';   // mesmo lugar: o crédito a bordo e o cupom vêm primeiro
     var t = f.b !== 'premium' && cabs.indexOf('var') >= 0 && !temCrianca() ? MV.fraseGratis(s, a) : '';
     return t ? '<span class="credito frase-gratis" title="Por pessoa: Varanda com bebidas grátis, comparada com a Interna com o pacote alcoólico básico">' + esc(t) + '</span>' : '';
+  }
+
+  // CUPOM DE AGÊNCIA (Leonardo, 21/12/2026, "A + V2" do estudo NATAL20): selo no mesmo lugar do crédito a bordo (borda de baixo,
+  // metade para fora: não muda a altura), só quando o cupom baixou o preço de alguma cabine mostrada (o.cupDif do MV.comCupom).
+  // Texto "Cupom NATAL20 aplicado", sem % (Leonardo, 21/12/2026: o "20" do nome ao lado de "14%" confundia). Crédito a bordo no mesmo card vem primeiro (o cupom fica no "de R$ X").
+  // Cupom que sai da leitura do dia some sozinho. ANTES: não existia.
+  function seloCupom(s, a, cabs, menor) {
+    var o = s.ocup[a], d = o && o.cupDif;
+    if (!d || seloCredito(s, a, cabs, menor)) return '';
+    var com = cabs.filter(function (c) { return d[c] && typeof o.cab[c] === 'number'; });
+    if (!com.length) return '';
+    return '<span class="credito cupom" title="' + esc(MV.TEXTO_CUPOM.dica) + '">' + esc(MV.TEXTO_CUPOM.selo(o.cupCod)) + '</span>';
   }
 
   // CRÉDITO A BORDO (Leonardo, 15/12/2026, "sim"; Costa Summer Sale): ocup[N].ob = {cab: R$ por pessoa} vem do gerar_dados.py,
@@ -1942,7 +1963,7 @@
   function pontosCab(s, a, cab) {
     var inc = MV.incluso(s, a, cab);
     var pk = !inc && (f.b === 'soft' || f.b === 'basico' || f.b === 'premium') ? MV.pacote(s, f.b) : null;   // bebida inclusa (Yacht Club): nunca soma pacote (14/12/2026)
-    var porPessoa = function (p) { return [p[0], p[1] === null ? null : Math.round(p[1] / a), p[2], p[3]]; };   // p[3] = dia só com bebida inclusa (22/11/2026)
+    var porPessoa = function (p) { var r = [p[0], p[1] === null ? null : Math.round(p[1] / a), p[2], p[3]]; if (p[4]) r.push(Math.round(p[4] / a)); return r; };   // p[4] = total sem o cupom (21/12/2026)   // p[3] = dia só com bebida inclusa (22/11/2026)
     var pts = pk && !pk.aBordo ? MV.linhaDoTempo(hist, s.id, a, cab, f.b).map(porPessoa) : [];
     // Tarifa com bebida (19/12/2026): cada dia com o menor entre cabine + pacote e ela; nunca mistura com o preço sem bebida.
     if (inc && inc.promo && f.b !== 'sem') return { pts: MV.linhaDoTempo(hist, s.id, a, cab, f.b).map(porPessoa), pk: null };
@@ -1961,8 +1982,9 @@
       if (!s.ocup[a] || !(c in s.ocup[a].cab)) return;
       MV.escolherDias(pontosCab(s, a, c).pts, 20).forEach(function (p) {
         if (p[1] === null || p[3]) return;
-        if (lo === null || p[1] < lo) lo = p[1];
-        if (hi === null || p[1] > hi) hi = p[1];
+        var v = p[4] || p[1];   // dia com cupom: o preço sem ele (21/12/2026)
+        if (lo === null || v < lo) lo = v;
+        if (hi === null || v > hi) hi = v;
       });
     });
     return lo !== null && hi > lo ? { min: lo, max: hi } : null;
@@ -2043,8 +2065,9 @@
     var txt = { baixo: 'Em baixa', medio: 'Na média', alto: 'Em alta', estavel: 'Sem mudança', esgotada: 'Esgotada', inclusa: 'Bebida inclusa' }[fx.nivel];   // inclusa: 22/11/2026
     // Esgotada hoje (Leonardo, 21/11/2026: "Por que que hoje não tem nada? Se é esgotada, tem que dizer que tá esgotado"):
     // quadro vermelho claro, "Esgotada" no lugar do valor e o último preço com o dia. ANTES: só um selo cinza "Esgotada".
+    // Hoje com cupom (21/12/2026): o valor com o cupom e "com cupom" no lugar de "por pessoa"; o nível segue o preço sem ele.
     var html = '<div class="nivel ' + fx.nivel + '">' + (fx.hoje ? '<span class="hoje-v"><span class="nv-topo"><small>Preço de hoje</small><b>' + txt + '</b></span><strong>' +
-      reais(fx.hoje.v) + '<em>por pessoa</em></strong></span>' : fx.ultimo ? '<span class="hoje-v"><span class="nv-topo"><small>Hoje</small></span><strong>Esgotada<em>' +
+      reais(fx.hoje.cupom || fx.hoje.v) + '<em>' + (fx.hoje.cupom ? 'com cupom' : 'por pessoa') + '</em></strong></span>' : fx.ultimo ? '<span class="hoje-v"><span class="nv-topo"><small>Hoje</small></span><strong>Esgotada<em>' +
       'último ' + reais(fx.ultimo.v) + ' · ' + dm(fx.ultimo.dia) + '</em></strong></span>' : '<b>' + txt + '</b>') + '</div>';
     // Marcas na barra (Leonardo, 21/11/2026, 6ª rodada: "não é para ter a linha tracejada... é para só marcar lá em cima...
     // o mais barato, um risco ali no verde, e o mais caro no vermelho. Se o hoje for igual a qualquer um dos dois, as
@@ -2126,7 +2149,7 @@
     function y(v) { return t + (H - t - b) * (1 - fr(v)); }
     // Todos os dias com o menor preço em verde e todos com o maior em vermelho (Leonardo, 21/11/2026, opção B). ANTES: só
     // o último dia de cada um ficava colorido.
-    function cor(i) { var v = pts[i][1]; return !igual && v === mx ? '#d64535' : !igual && v === mn ? '#1fa855' : i === hoje ? '#10252e' : '#f2c230'; }   // meio em amarelo, a cor do "na média" da faixa (Leonardo, 23/11/2026: "Trocar no gráfico de barras o cinza por amarelo"; ANTES: azul acinzentado #9cc3cc)
+    function cor(i) { var v = pts[i][4] || pts[i][1]; return !igual && v === mx ? '#d64535' : !igual && v === mn ? '#1fa855' : i === hoje ? '#10252e' : '#f2c230'; }   // meio em amarelo, a cor do "na média" da faixa (Leonardo, 23/11/2026: "Trocar no gráfico de barras o cinza por amarelo"; ANTES: azul acinzentado #9cc3cc)
     function corTxt(i) { return i === hoje ? '#10252e' : '#4b5f69'; }
     function ancora(cx, w) { return cx - w < e ? ['start', Math.max(e, cx - bw / 2)] : cx + w > W - d ? ['end', Math.min(W - d, cx + bw / 2)] : ['middle', cx]; }
     var barras = '', toques = '', rotulos = '';
@@ -2135,10 +2158,13 @@
       if (p[1] === null) { barras += '<rect x="' + x0 + '" y="' + (H - b - 8) + '" width="' + bw.toFixed(1) + '" height="8" rx="2" fill="#f2a69c"/>'; return; }
       // Dia só com bebida inclusa (p[3], 22/11/2026): barra dourada, fora da escala do menor/maior (presa dentro do gráfico),
       // e a dica diz "bebida inclusa". Nunca é comparada com os dias sem bebida.
-      var inc = p[3], yy = inc ? Math.max(t, Math.min(H - b - 6, y(p[1]))) : y(p[1]), corI = inc ? '#c99a1e' : cor(i);
+      // Dia com cupom (p[4] = sem ele, 21/12/2026): a barra fica na altura do preço SEM o cupom (a mesma régua dos outros dias)
+      // com um ponto dourado em cima; a dica diz os dois preços.
+      var inc = p[3], vb = p[4] || p[1], yy = inc ? Math.max(t, Math.min(H - b - 6, y(p[1]))) : y(vb), corI = inc ? '#c99a1e' : cor(i);
       barras += '<rect x="' + x0 + '" y="' + yy.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (H - b - yy).toFixed(1) + '" rx="' + Math.min(4, bw / 2).toFixed(1) + '" fill="' + corI + '"/>';
+      if (p[4]) barras += '<circle class="pt-cupom" cx="' + X(i).toFixed(1) + '" cy="' + Math.max(2.5, yy - 3.5).toFixed(1) + '" r="2.5" fill="#c99a1e"/>';
       toques += '<rect class="pt" data-topo="1" x="' + (X(i) - slot / 2).toFixed(1) + '" y="' + (yy - 6).toFixed(1) + '" width="' + slot.toFixed(1) + '" height="' + (H - b - yy + 6).toFixed(1) +
-        '" fill="transparent" data-tip="' + esc(reais(p[1]) + ' por pessoa' + (inc ? ', bebida inclusa' : '') + ' · ' + dm(p[0])) + '" data-cor="' + corI + '"/>';
+        '" fill="transparent" data-tip="' + esc(reais(p[1]) + ' por pessoa' + (inc ? ', bebida inclusa' : '') + (p[4] ? ' com cupom (sem: ' + reais(p[4]) + ')' : '') + ' · ' + dm(p[0])) + '" data-cor="' + corI + '"/>';
     });
     // Sem números em cima das barras e sem as datas do menor e do maior embaixo: estão na legenda em cima da faixa
     // (Leonardo, 21/11/2026, opção B). ANTES: valor em cima do menor e do maior, e a data deles no eixo.
@@ -2518,7 +2544,11 @@
     var s = MV.preparar(s0, f); if (!s) return;   // Varanda Experience (16/12/2026)
     $('q-lista').innerHTML = MV.PERGUNTAS_SAIDA.map(function (q) {
       return '<a class="btn contorno" href="' + esc(linkWhats(MV.msgSaida(s, f, cab, salva.b, q))) + '" target="_blank" rel="noopener">' + esc(q) + '</a>';
-    }).join('');
+    }).join('') +
+      // VOYAGERS CLUB (Leonardo, 21/12/2026, "V2" do estudo NATAL20): só em saída MSC, um link discreto que abre o WhatsApp com a
+      // saída e o pedido de conferir o desconto de sócio. O site não consulta o Voyagers (precisa do login do Leonardo). O
+      // desconto de sócio não soma com o cupom de agência: quem confere e diz qual vale é o Leonardo. ANTES: não existia.
+      (s.cia === 'MSC' ? '<a class="q-voyagers" href="' + esc(linkWhats(MV.msgSaida(s, f, cab, salva.b, MV.VOYAGERS.pergunta))) + '" target="_blank" rel="noopener">' + esc(MV.VOYAGERS.botao) + '</a>' : '');
     $('janela-q').hidden = false;
   }
   $('q-lista').onclick = function (ev) { if (ev.target.closest('a')) $('janela-q').hidden = true; };
