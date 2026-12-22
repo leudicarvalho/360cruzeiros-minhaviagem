@@ -1128,6 +1128,14 @@
   .card .cabs .cab > .cab-inc:not(.gratis) { font-size: 11px; line-height: 12px; margin-top: 0; }
   .card .cabs .cab:has(> .cab-inc:not(.gratis)) .cab-v span { margin-top: 0; }
   .card .cabs:not(.uma):not(.troca) .cab.cab:has(> .cab-inc:not(.gratis)) { padding-bottom: 0; }
+  /* TETO COM O PACOTE ALCOÓLICO BÁSICO (Leonardo, 22/12/2026: "sim, corrige o teto do card"): nas Costa com o My Drinks na tarifa
+     TODAS as cabines têm o selo e o Total quebra em 2 linhas; a célula ia a 66,8 px (sem selo 58,8) e o card a 606,7 no computador
+     (teto 600) e 538,7 no notebook (teto 531). Só nessas células: sem a margem de 2 px em cima do valor e com a entrelinha do valor igual à fonte, nome da cabine com
+     entrelinha 14 e Total com 12 (as fontes não mudam) e 2 px a menos em cima. ANTES: margem 2, entrelinha do valor 1,1, 15 e 13,1, topo 4 px. */
+  .card .cabs:not(.uma):not(.troca) .cab.cab:has(> .cab-inc:not(.gratis)) { padding-top: 2px; }
+  .card .cabs:not(.uma):not(.troca) .cab:has(> .cab-inc:not(.gratis)) small { line-height: 14px; }
+  .card .cabs:not(.uma):not(.troca) .cab:has(> .cab-inc:not(.gratis)) .cab-v b { margin-top: 0; line-height: 1; }
+  .card .cabs:not(.uma):not(.troca) .cab:has(> .cab-inc:not(.gratis)) .cab-v span { line-height: 12px; }
   /* TELA BAIXA DE NOTEBOOK (Leonardo, 17/12/2026: "quero que caiba no meu notebook... Todo card... tem que deixar o melhor possível
      para que não fique ruim de clicar"): notebook 1366x768 = 615 px de altura útil no Chrome; a barra da pesquisa (69) + o card
      (594) não cabiam e os botões ficavam escondidos. Só em computador com a janela até 700 px de altura: menos espaço em volta
@@ -1147,7 +1155,7 @@
     .card .termometro { margin-top: 0; }
     .card > .detalhe { padding-bottom: 6px; }
     .card .acoes .btn { padding-top: 7px; padding-bottom: 7px; }
-    .card .detalhe > .alerta-preco { margin-top: 4px; }
+    .card .detalhe > .alerta-preco { margin-top: 2px; }   /* 22/12/2026, teto com o básico: card com o alerta e cabine com selo ia a 531,9; ANTES 4 px */
     /* 2ª rodada (Leonardo, 17/12/2026: "Não ficou ok ainda... quero que fique menor para que caiba nesse meu notebook"):
        barra da pesquisa numa linha só, topo do card mais justo, gráfico mais baixo e "Hoje" 2 px mais perto. */
     .filtros:not(.aberto) .mudar .m-txt span#m-resumo { flex-direction: row; align-items: baseline; gap: 8px; }
@@ -1157,6 +1165,7 @@
     .card .c-topo .c-info .periodo { margin-top: 3px; padding-top: 3px; }
     .card .dia-bloco b { font-size: 24px; margin: 2px 0 1px; }
     .card .faixa { margin-top: 24px; }
+    .card .cabs:not(.uma):not(.troca) .cab.cab:has(> .cab-inc:not(.gratis)) { padding-top: 1px; }   /* teto com o básico (22/12/2026); ANTES 2 px */
   }
 </style>
 </head>
