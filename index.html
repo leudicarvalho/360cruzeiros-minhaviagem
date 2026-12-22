@@ -1487,7 +1487,9 @@
     dr2: 'O pacote premium sai pelo preço da cabine sem bebida', cr1: 'Crédito para gastar a bordo' };
   function contarPromo(q, troca) {
     var datas = MV.lerPeriodo(e.p).filter(function (x) { return !MV.ePromo(x); });
-    if (q !== 'uh' && promosE().indexOf('uh') >= 0) datas = ['uh'];   // Última hora marcada: conta dentro dela (21/12/2026)
+    // Uma por vez (22/12/2026): com a Última hora marcada, clicar outra promoção volta para a temporada aberta; conta lá.
+    // ANTES (21/12): contava dentro da Última hora.
+    if (q !== 'uh' && promosE().indexOf('uh') >= 0) datas = [codTemp(temporadaAberta)];
     var g = Object.assign({}, e, troca || {}, { a: MV.lotacao(e), p: datas.concat([q]).join('.') });
     return MV.filtrar(dados.saidas, g, dados.leitura).lista.length;
   }
@@ -1507,7 +1509,7 @@
   // A outra temporada entre parênteses, com os mesmos filtros e sem as datas (Leonardo, 19/12/2026, no botão Bebidas grátis:
   // "1 saída" sozinho parecia erro): "4 saídas (63 em 27/28)". Última hora não tem (é sempre dos próximos 30 dias).
   function outrasPromo(q) {
-    if (promosE().indexOf('uh') >= 0) return '';   // Última hora marcada: não há temporada (21/12/2026)
+    if (q === 'uh') return '';   // Última hora não tem temporada
     var o = MV.temporadas(dados.saidas, dados.leitura).filter(function (t) { return t !== temporadaAberta; }).map(function (t) {
       var n = MV.filtrar(dados.saidas, Object.assign({}, e, { a: MV.lotacao(e), p: codTemp(t) + '.' + q, de: '', ate: '' }), dados.leitura).lista.length;
       return n ? n + ' em ' + MV.nomeTemporada(t) : '';
@@ -1527,7 +1529,7 @@
     });
     $('promos').innerHTML = html;
     $('sec-promo').hidden = !html;
-    $('promo-etiq').textContent = on.indexOf('uh') >= 0 ? 'nos próximos 30 dias' : 'só nas datas marcadas acima';
+    $('promo-etiq').textContent = on.indexOf('uh') >= 0 ? 'uma por vez' : 'só nas datas marcadas acima';
   }
   // FINS DE SEMANA SEPARADO DOS MESES (Leonardo, 19/12/2026: "não quero mais que a pesquisa de fins de semana seja unida com os
   // meses"; "aparecer os meses do final de semana só quando selecionar finais de semana... por padrão já vem selecionado
@@ -1555,7 +1557,9 @@
     var pr = promosE();
     if (!MV.ePromo(q)) pr = pr.filter(function (x) { return x !== 'uh'; });   // escolher data tira a Última hora (21/12/2026)
     if (MV.ePromo(q)) {   // promoção: liga e desliga junto com as datas, e põe o pacote que ela pede (21/12/2026)
-      if (pr.indexOf(q) >= 0) pr.splice(pr.indexOf(q), 1); else pr.push(q);
+      // UMA PROMOÇÃO POR VEZ (Leonardo, 22/12/2026, "1"): marcar uma desmarca a outra; clicar de novo desmarca. O número do
+      // botão passa a ser o que a lista mostra. ANTES: várias juntas (Última hora e (bebida ou crédito)), o botão dizia 6 e a lista 3.
+      pr = pr.indexOf(q) >= 0 ? [] : [q];
       var datas = MV.lerPeriodo(e.p).filter(function (x) { return !MV.ePromo(x); });
       var bebida = pr.indexOf('dr1') >= 0 || pr.indexOf('dr2') >= 0;
       if (bebida && e.bAntes == null) e.bAntes = e.b;
