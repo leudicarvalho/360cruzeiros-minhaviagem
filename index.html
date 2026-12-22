@@ -352,8 +352,13 @@
   .cal-grade button.meio { background: var(--marca-clara); }
   .cal-grade button.ponta { background: var(--marca); color: #fff; font-weight: 800; border-radius: 10px; }
   .cal-grade button.ponta::after { background: #fff; }
-  .cal-legenda { font-size: 13.5px; color: var(--suave); margin: 8px 0 12px; display: flex; align-items: center; gap: 6px; }
-  .cal-legenda::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ouro-escuro); }
+  /* Legenda em 2 linhas (Leonardo, 22/12/2026: "deixa em uma linha só... o toque em outra linha e destaque o dia com saída
+     de cruzeiro"): 1ª linha = ponto + "Dia com saída de cruzeiro" em destaque; 2ª = como tocar. ANTES: tudo num parágrafo em
+     flex, o ponto encolhia e virava um risco. */
+  .cal-legenda { font-size: 13.5px; color: var(--suave); margin: 8px 0 12px; }
+  .cal-legenda .cal-ponto { display: flex; align-items: center; gap: 7px; font-weight: 700; color: var(--texto); margin-bottom: 2px; }
+  .cal-legenda .cal-ponto::before { content: ''; flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--ouro-escuro); }
+  .cal-legenda .cal-como { display: block; }
   .cal-acoes { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
   /* Pesquisar x Salvar (Leonardo, 21/11/2026: "um botão para fazer a pesquisa, mas ainda não é o de salvar... bem
      didático... principalmente no celular"): os filtros só valem ao tocar em Pesquisar (o botão diz quantas saídas vai
@@ -1287,7 +1292,7 @@
     </div>
     <div class="cal-mes"><button id="cal-ant" aria-label="Mês anterior">‹</button><b id="cal-nome"></b><button id="cal-prox" aria-label="Próximo mês">›</button></div>
     <div class="cal-grade" id="cal-grade"></div>
-    <p class="cal-legenda">Dia com saída de cruzeiro. Toque na data inicial e na data final e mostramos todos os navios que saem entre elas. Só um dia? Toque só nele.</p>
+    <p class="cal-legenda"><span class="cal-ponto">Dia com saída de cruzeiro</span><span class="cal-como">Toque na data inicial e na data final e mostramos todos os navios que saem entre elas. Só um dia? Toque só nele.</span></p>
     <div class="cal-acoes"><button class="btn contorno" id="cal-limpar">Limpar</button><button class="btn" id="cal-ok">Ver as saídas</button></div>
   </div>
 </div>
