@@ -852,17 +852,7 @@
   .q-lista { display: flex; flex-direction: column; gap: 8px; }
   /* Alerta de vendido na janela do "Quero esta" (21/12/2026) */
   .q-vend { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #fff4e5; border: 1px solid #f3c58b; color: #8a3b00; font-size: 14px; line-height: 1.35; }
-  /* As 3 melhores primeiro (Leonardo, 21/12/2026: "algo a direita... embaixo nao vai ficar visivel"): botao dourado
-     "Ver todas as N saidas" na linha do titulo, a direita, junto da ordem; no celular tambem um cartao no fim do carrossel. */
-  .ordem .ver-todas { margin-left: auto; }
-  @media (max-width: 380px) { .ordem .ver-todas { padding: 5px 9px; font-size: 12.5px; } .ordem h2 { font-size: 17px; } }
-  .ver-todas { background: var(--ouro-claro); color: var(--ouro-texto); border: 2px solid var(--ouro-escuro); border-radius: 999px; padding: 6px 14px;
-    font: 800 14px var(--fonte); cursor: pointer; white-space: nowrap; }
-  .ver-todas:hover { background: var(--ouro); }
-  .grade > .vt-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; align-self: stretch;
-    border: 2px dashed var(--ouro-escuro); border-radius: 16px; padding: 18px; background: var(--ouro-claro); font-weight: 700; color: var(--ouro-texto); }
-  .grade > .vt-card .ver-todas { white-space: normal; }
-  @media (min-width: 700px) { .grade > .vt-card { display: none; } }
+  /* "Ver todas as N saidas" (21/12/2026) saiu em 22/12/2026: a lista volta a mostrar todas as saidas (ver desenhar). */
   .q-lista .btn { text-align: left; font-size: 15px; }
   /* Voyagers Club (21/12/2026): link discreto embaixo das perguntas, só em saída MSC */
   .q-voyagers { align-self: center; margin-top: 4px; font-size: 13.5px; font-weight: 600; color: var(--suave); text-decoration: underline; }
@@ -1284,7 +1274,6 @@
   </div>
 
   <div class="ordem" id="topo-lista"><h2 id="titulo-lista">Saídas</h2>
-    <button class="ver-todas" id="ver-todas" data-vertodas="1" hidden></button>
     <div class="pilulas" id="ordem"><button data-v="preco" class="ativo">Menor preço primeiro</button><button data-v="data">Por data</button></div></div>
   <p class="dica" id="dica">Arraste para o lado para ver as outras saídas <span class="seta">→</span></p>
   <div id="lista"></div>
@@ -1638,8 +1627,7 @@
     e.p = (ps.length ? ps : [codTemp(temporadaAberta)]).concat(pr).join('.'); e.de = ''; e.ate = '';   // promoções continuam
     marcar();
   }
-  function novaLista() { voltarInicio = true; verTodas = false; }
-  var verTodas = false;   // "Ver todas as N saidas" tocado (21/12/2026); volta a false em nova pesquisa ou nova ordem
+  function novaLista() { voltarInicio = true; }
 
   // Calendário: c = o que está sendo escolhido (só vale ao tocar em "Ver as saídas").
   var c = { de: '', ate: '', mes: '' };
@@ -2299,7 +2287,6 @@
     if (!dados) return;
     var hoje = dados.leitura;
     $('contagem').textContent = ''; $('sem-preco').innerHTML = '';
-    $('ver-todas').hidden = true;
     $('topo-lista').hidden = !pesquisou;
     $('dica').classList.remove('tem');
     $('dica2').classList.remove('tem');
@@ -2352,13 +2339,14 @@
     // e setas ‹ › dos lados; embaixo, só a contagem ("Saídas 4 a 6 de 88"). ANTES: no celular carrossel com paginador que
     // acompanhava; no computador 3 por página com os números das páginas.
     var gAntes = $('grade'), kAntes = gAntes && !voltarInicio ? cartaoAVista(gAntes) : 0;
-    // As 3 melhores primeiro (Leonardo, 21/12/2026): pesquisa ampla em "Menor preco primeiro" mostra 3 e "Ver todas".
-    var corte = MV.cortarMelhores(todas, f, f.ordem, verTodas, r.lista.length); listaToda = todas;
-    voltarInicio = false; lista = corte.itens; mostradas = corte.itens;
-    if (corte.cortou) $('titulo-lista').innerHTML = '<em>As ' + MV.MELHORES + ' mais em conta</em><span class="so-pc"> de ' + nLista + ' saídas</span>';
-    var txVer = 'Ver todas as ' + nLista + ' →';
-    var html = mostradas.map(card).join('') + (corte.cortou ? '<div class="vt-card"><span>Mais ' + (nLista - MV.MELHORES) + ' saídas nesta pesquisa</span><button class="ver-todas" data-vertodas="1">' + txVer + '</button></div>' : '');
-    $('ver-todas').textContent = txVer; $('ver-todas').hidden = !corte.cortou;
+    // TODAS AS SAÍDAS DE UMA VEZ (Leonardo, 22/12/2026: "Tudo bem mostrar todas, já vai mostrar as 3 primeiras antes. Não tem
+    // por que clicar num botão para poder continuar rodando"): a lista mostra todas as saídas, as mais em conta já vêm primeiro.
+    // ANTES (21/12 a 22/12/2026): pesquisa ampla em "Menor preço primeiro" mostrava só as 3 ("As 3 mais em conta de N saídas")
+    // e o resto ficava atrás do botão "Ver todas as N"; depois dele a seta do computador travava (o redesenho disparava a
+    // animação de arrastar, feita para o celular, por cima da seta).
+    listaToda = todas;
+    voltarInicio = false; lista = todas; mostradas = todas;
+    var html = mostradas.map(card).join('');
     $('lista').innerHTML = aviso + '<div class="carrossel"><button class="car-seta esq" data-car="-1" aria-label="Saídas anteriores">‹</button>' +
       '<div class="grade" id="grade">' + html + '</div><button class="car-seta dir" data-car="1" aria-label="Próximas saídas">›</button></div>';
     $('dica').classList.toggle('tem', mostradas.length > 1);
@@ -2451,7 +2439,8 @@
     var g = $('grade'); if (!g) return;
     g.onscroll = contar;
     if ('onscrollend' in g) g.addEventListener('scrollend', contar);   // a contagem acompanha até o fim da rolagem
-    if (mostrouArraste || g.scrollWidth <= g.clientWidth + 10 || !window.IntersectionObserver) return;
+    // Só no celular (22/12/2026): no computador há as setas, e a animação brigava com a seta clicada logo depois (travava).
+    if (mostrouArraste || !celular() || g.scrollWidth <= g.clientWidth + 10 || !window.IntersectionObserver) return;
     var obs = new IntersectionObserver(function (itens) {
       if (!itens[0].isIntersecting) return;
       obs.disconnect(); mostrouArraste = true;
@@ -2534,12 +2523,17 @@
     if (b.dataset.quero) { abrirPerguntas(b.dataset.quero, b.dataset.qcab); return; }
     if (b.dataset.q) { clicarQuando(b.dataset.q); return; }
     if (b.dataset.temp) { trocarTemporada(b.dataset.temp); return; }
-    if (b.dataset.vertodas) { verTodas = true; desenhar(); return; }
     if (b.dataset.car) {   // seta do computador: anda 3 cartões até o início do cartão certo (scrollBy com o encaixe falhava)
       var g = $('grade'); if (!g) return;
       // "alvo", não "c" (21/11/2026): um "var c" aqui tapava o "c" do calendário em todo o clique e o toque no dia dava erro
-      var k = Math.max(0, Math.min(g.children.length - 1, cartaoAVista(g) + 3 * b.dataset.car)), alvo = g.children[k];
-      g.scrollTo({ left: alvo.offsetLeft - g.firstElementChild.offsetLeft, behavior: 'smooth' }); setTimeout(contar, 800); return;
+      // Clique seguido (ainda andando) conta do destino anterior, para cada clique andar 3 inteiros (22/12/2026).
+      var base = g._encaixe && typeof g._alvoK === 'number' ? g._alvoK : cartaoAVista(g);
+      var k = Math.max(0, Math.min(g.children.length - 1, base + 3 * b.dataset.car)), alvo = g.children[k]; g._alvoK = k;
+      // Encaixe desligado enquanto anda (22/12/2026): com o encaixe ligado o Chrome às vezes parava a rolagem suave no meio
+      // e a seta não andava mais. Volta ao parar (ou em 900 ms).
+      g.style.scrollSnapType = 'none'; clearTimeout(g._encaixe);
+      g._encaixe = setTimeout(function () { g._encaixe = 0; g.style.scrollSnapType = ''; contar(); }, 900);
+      g.scrollTo({ left: alvo.offsetLeft - g.firstElementChild.offsetLeft, behavior: 'smooth' }); return;
     }
     if (b.dataset.dia) { var t = MV.tocarDia(c.de, c.ate, b.dataset.dia); c.de = t.de; c.ate = t.ate; desenharCal(true); return; }
     if (b.parentNode && b.parentNode.id === 'ordem') { f.ordem = b.dataset.v; novaLista(); desenhar(); return; }
