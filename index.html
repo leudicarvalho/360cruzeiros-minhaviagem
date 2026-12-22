@@ -330,8 +330,10 @@
   .card .cabs .cab.cab > .cab-inc.gratis.gratis { position: absolute; top: -12px; right: auto; left: 50%; transform: translateX(-50%); margin: 0; padding: 0 6px; font-size: 11px; line-height: 15px; border-radius: 8px; max-width: calc(100% - 10px); }
   .card .cabs .cab.cab:not(.menor) > .cab-inc.gratis.gratis { top: -14px; }   /* 19/12/2026: não encosta no nome da cabine */
   .cabs:not(.uma) .cab.menor:has(> .cab-inc.gratis)::before { content: none; }   /* os dois selos não cabem: fica o "Bebidas grátis", e a moldura verde marca o melhor preço */
-  /* Cupom de agência (21/12/2026): mesmo selo do crédito a bordo; o "de R$ X" riscado vai na linha do nome da cabine */
-  .cab .de-cupom s { text-decoration-thickness: 1.5px; opacity: .85; }
+  /* Cupom de agência (21/12/2026): mesmo selo do crédito a bordo. ETIQUETA "com cupom" na linha do nome da cabine (Leonardo,
+     22/12/2026: "eles inventam o preço quando tem cupom... não combina com o nosso histórico"; "ao invés do preço antigo riscado,
+     pode pôr só... com um fundo diferente, escrito com cupom"). ANTES: "de R$ X" riscado (o preço "de" da companhia). */
+  .cab small .tag-cupom { display: inline-block; background: var(--ouro); color: #5a3d00; font-weight: 800; font-size: 10.5px; line-height: 15px; padding: 0 5px; border-radius: 6px; margin-left: 3px; vertical-align: 1px; letter-spacing: -.1px; }
   .credito.frase-gratis { color: #fff; background: #1f6f43; font-size: 11.5px; font-weight: 700; padding: 0 8px; letter-spacing: -.2px; }
   .pilulas.opcoes button:hover:not(.ativo) { border-color: var(--marca); }
   .pilulas.opcoes button.ativo { background: var(--marca); border-color: var(--marca); color: #fff; box-shadow: 0 3px 10px rgba(15,76,92,.3); }
@@ -1834,10 +1836,11 @@
       // "por pessoa" e total um embaixo do outro.
       // Yacht Club com a categoria no lugar do "p/pessoa" ("Yacht Club · Interna"; nome inteiro ao passar o mouse; 16/12/2026).
       var ycn = (c === 'yc' || c === 'yc2') && o && o.ycn && o.ycn[c];
-      // CUPOM (21/12/2026): "de R$ X" riscado no lugar do "p/pessoa", na mesma linha do nome (não muda a altura); o "por" é o
-      // preço grande. Com várias cabines vai só o número riscado, para caber. O valor é por pessoa, como o preço grande.
+      // CUPOM: etiqueta "com cupom" no lugar do "p/pessoa", na mesma linha do nome (não muda a altura), em toda cabine que o
+      // cupom baixou (o.cupDif). Leonardo, 22/12/2026: o "de" da companhia não bate com o nosso histórico. ANTES (21/12/2026):
+      // "de R$ X" riscado. O "de/por" fica só na dica do mouse.
       var dif = o && o.cupDif && o.cupDif[c], deP = dif ? Math.round((t + dif) / a) : 0;
-      var rotulo = ycn ? '<i class="ycn"> · ' + esc(ycn) + '</i>' : dif ? '<i class="de-cupom"> · ' + (cabs.length > 1 ? '' : 'de ') + '<s>' + (cabs.length > 1 ? reais(deP).replace('R$ ', '') : reais(deP)) + '</s></i>' : '<i> · ' + (cabs.length > 1 ? 'p/pessoa' : 'por pessoa') + '</i>';
+      var rotulo = ycn ? '<i class="ycn"> · ' + esc(ycn) + '</i>' : dif ? '<i class="tag-cupom">com cupom</i>' : '<i> · ' + (cabs.length > 1 ? 'p/pessoa' : 'por pessoa') + '</i>';
       var dica = ycn ? MV.nomeCab(s, a, c) : dif ? 'De ' + reais(deP) + ' por ' + reais(t / a) + ' por pessoa, com o cupom ' + o.cupCod : '';
       return '<div class="cab' + esc1 + (c === 'yc' || c === 'yc2' ? ' yc' : '') + (dif ? ' com-cupom' : '') + '"' + (dica ? ' title="' + esc(dica) + '"' : '') + '><small>' + NOME[c] + rotulo + '</small><div class="cab-v"><b' + (t / a >= 10000 || ate ? ' class="longo"' : '') + '>' + ate + reais(t / a) + '</b>' +
         (a === '1' ? '' : '<span>Total ' + ate + reais(t).replace('R$ ', '<i class="so-pc">R$ </i>') + '</span>') + '</div>' + selo(c) + barraVendida(s, c) + '</div>';
