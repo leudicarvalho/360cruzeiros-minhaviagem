@@ -619,7 +619,9 @@
   .cab .cab-inc { display: block; font-style: normal; font-size: 11.5px; font-weight: 700; color: #1f6f43; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* Na borda de cima, à direita, sem linha a mais (17/12/2026, Experience dos temáticos: o selo numa linha a mais levava o card
      de 596 para 615 px, teto 600). ANTES: linha própria embaixo do Total. A cabine "Melhor preço" (selo à esquerda) continua assim. */
-  .cabs .cab:not(.menor) > .cab-inc { position: absolute; top: -9px; right: 8px; margin: 0; padding: 0 6px; font-size: 11px; line-height: 16px; background: #e6f4ea; border: 1px solid #bfe3cb; border-radius: 8px; max-width: calc(100% - 16px); }
+  /* SUBSTITUÍDO (Leonardo, 22/12/2026: "padronizar isso do bebida inclusa... deixar só ali abaixo, porque quando está em cima ele
+     esconde o por pessoa"): o selo fica embaixo do Total em TODA cabine, como na "Melhor preço". ANTES (17/12): nas outras
+     cabines ia na borda de cima, à direita, e cobria o "· p/pessoa". */
   .cab.menor::before { content: 'Melhor preço'; position: absolute; top: -10px; left: 8px; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
     padding: 2px 7px; border-radius: 999px; background: var(--verde-btn); color: #fff; }
 
@@ -1104,10 +1106,13 @@
   /* "Bebida inclusa" na cabine "Melhor preço" mais justo, só no computador (Leonardo, 17/12/2026: "pode corrigir... vai diminuir
      no notebook. No celular não precisa mexer"): temático Réveillon 26/27 com Premium levava o card a 605,6 px (teto 600) porque
      o selo da cabine mais barata fica numa linha a mais. Agora a linha é 5 px mais baixa e a célula 2 px. ANTES: 16 + 3 px. */
-  @media (min-width: 700px) {
-    .card .cabs .cab.menor > .cab-inc { font-size: 11px; line-height: 13px; margin-top: 1px; }
-    .card .cabs:not(.uma):not(.troca) .cab.menor.cab:has(> .cab-inc) { padding-bottom: 2px; }
-  }
+  /* SELO EMBAIXO EM TODA CABINE (Leonardo, 22/12/2026: "padronizar isso do bebida inclusa... deixar só ali abaixo"): as regras
+     valem para toda cabine com o selo, não só a "Melhor preço", e também no celular. Linha do selo 12 px sem margem, Total colado
+     ao valor e sem folga embaixo nessa célula, para o card não crescer com o selo embaixo em mais cabines.
+     ANTES: só a "Melhor preço" e só no computador, line-height 13px, margin-top 1px e padding-bottom 2px. */
+  .card .cabs .cab > .cab-inc:not(.gratis) { font-size: 11px; line-height: 12px; margin-top: 0; }
+  .card .cabs .cab:has(> .cab-inc:not(.gratis)) .cab-v span { margin-top: 0; }
+  .card .cabs:not(.uma):not(.troca) .cab.cab:has(> .cab-inc:not(.gratis)) { padding-bottom: 0; }
   /* TELA BAIXA DE NOTEBOOK (Leonardo, 17/12/2026: "quero que caiba no meu notebook... Todo card... tem que deixar o melhor possível
      para que não fique ruim de clicar"): notebook 1366x768 = 615 px de altura útil no Chrome; a barra da pesquisa (69) + o card
      (594) não cabiam e os botões ficavam escondidos. Só em computador com a janela até 700 px de altura: menos espaço em volta
