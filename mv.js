@@ -97,9 +97,12 @@
   // conferido no Visual Tour em 21/12, o Costa Diadema 07/02/2027 cobra o 3º hóspede (cabine 12.592 com 2, 16.917 com 3).
   // ANTES: Última hora era uma data do Quando (valia sozinha) e Bebidas grátis um botão do cartão Bebidas, que não ficava salvo.
   var PROMOS = { uh: { nome: "Última hora" }, dr1: { nome: "Bebidas básicas grátis", b: "basico" },   // nome com "básicas" (Leonardo 21/12/2026: "acho que troca"; ANTES "Bebidas grátis")
-    dr2: { nome: "Bebidas premium grátis", b: "premium" }, cr1: { nome: "Crédito a bordo" } };
-  var ORDEM_PROMO = ["dr1", "dr2", "cr1", "uh"];
-  var PROMO_LINK = { uh: "fn1" }, PROMO_LIDO = { fn1: "uh" };
+    dr2: { nome: "Bebidas premium grátis", b: "premium" }, cr1: { nome: "Crédito a bordo" }, cu1: { nome: "Com cupom" } };
+  // COM CUPOM (Leonardo, 22/12/2026: "faz a faixa com o botão 'Com cupom'"): cu1 = saídas em que o cupom de agência do dia
+  // (hoje NATAL20, ocup[N].cup) baixa o preço de uma cabine da pesquisa. No link e no Entur vai como "cr2" (a trava do fluxo
+  // 1424 só aceita dr, cr e fn no início), como a Última hora vai como fn1. Cupom acaba = botão e faixa somem sozinhos.
+  var ORDEM_PROMO = ["dr1", "dr2", "cr1", "cu1", "uh"];
+  var PROMO_LINK = { uh: "fn1", cu1: "cr2" }, PROMO_LIDO = { fn1: "uh", cr2: "cu1" };
   function ePromo(x) { return !!PROMOS[x]; }
   function promosDe(f) { return lerPeriodo(f && f.p).filter(ePromo); }
   function semPromos(ps) { return ps.filter(function (x) { return !ePromo(x); }); }
@@ -529,9 +532,24 @@
     var o = (s.ocup || {})[lotacao(f)];
     return !!o && !!o.ob && cabinesDe(f.k).some(function (c) { return o.ob[c] && typeof o.cab[c] === "number"; });
   }
+  // Cupom de agência numa das cabines da pesquisa (cupDif do comCupom: a saída já passou pelo preparar).
+  function temCupom(s, f) {
+    var o = (s.ocup || {})[lotacao(f)];
+    return !!o && !!o.cupDif && cabinesDe(f.k).some(function (c) { return o.cupDif[c] > 0; });
+  }
+  // Faixa do topo (22/12/2026): o código do cupom do dia e em quantas saídas da pesquisa g ele baixa o preço (g = a pesquisa
+  // do painel com o período da faixa, ex. "t27.cu1": o mesmo número que a lista mostra ao tocar). Sem cupom = null e a faixa some.
+  function cupomDoDia(saidas, hoje, g) {
+    var cod = null;
+    saidas.some(function (s) { return Object.keys(s.ocup || {}).some(function (a) { var o = s.ocup[a]; if (o.cup && o.cup.cod) { cod = o.cup.cod; return true; } return false; }); });
+    if (!cod) return null;
+    var n = filtrar(saidas, g, hoje).lista.length;
+    return n ? { cod: cod, n: n } : null;
+  }
   function cumprePromo(x, s, f) {
     if (x === ULTIMA) return !!s.uh;
     if (x === "cr1") return temCredito(s, f);
+    if (x === "cu1") return temCupom(s, f);
     return temGratis(s, lotacao(f));   // dr1 e dr2: a saída já passou pelo preparar com o pacote da promoção
   }
   function temGratis(s, a) {
@@ -1230,7 +1248,7 @@
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
     lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, msgQuero: msgQuero, saidaQuero: saidaQuero, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA, TEXTO_CUPOM: TEXTO_CUPOM, VOYAGERS: VOYAGERS, comCupom: comCupom,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
-    PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, comPacoteDaPromo: comPacoteDaPromo, temBebidaGratis: temBebidaGratis,
+    PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, temCupom: temCupom, cupomDoDia: cupomDoDia, comPacoteDaPromo: comPacoteDaPromo, temBebidaGratis: temBebidaGratis,
     incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, temGratis: temGratis, gratisOutras: gratisOutras, fraseGratis: fraseGratis,
     filtrar: filtrar, doCia: doCia, partesCia: partesCia, tocarCia: tocarCia, ciaMarcada: ciaMarcada, nomeCia: nomeCia, esgotadaNa: esgotadaNa, outraComPreco: outraComPreco, maisProximas: maisProximas, pesquisaDe: pesquisaDe, mesmaPesquisa: mesmaPesquisa, montarEnvio: montarEnvio,
     linkPesquisa: linkPesquisa, resumo: resumo, resumoBarra: resumoBarra, seloCia: seloCia, conferirWhats: conferirWhats, linhaDoTempo: linhaDoTempo };
