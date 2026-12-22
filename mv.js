@@ -546,6 +546,23 @@
     var n = filtrar(saidas, g, hoje).lista.length;
     return n ? { cod: cod, n: n } : null;
   }
+  // FAIXA SEGUE O TOQUE (revisão de 22/12/2026, itens 1, 2, 3 e 5): a faixa conta a pesquisa que o toque vai abrir: pessoas
+  // e pacote do painel (o pacote de antes de uma Bebidas grátis, que o toque devolve), MSC e Costa, qualquer cabine e navio,
+  // a temporada inteira com cu1. Temporada = a aberta se tem cupom, senão a outra que tiver. Devolve {cod, n, t} ou null.
+  // ANTES: contava com a companhia, a cabine e o navio do painel e só na temporada aberta (faixa sumia em 27/28, com Costa ou
+  // Yacht Club) e o toque, com Com cupom já ligado junto de um mês, só pesquisava (faixa 42, lista 13).
+  function pesquisaDaFaixa(f, t) {
+    return Object.assign({}, f, { a: lotacao(f), cia: "todas", k: "todas", navio: "", b: f.bAntes != null ? f.bAntes : f.b,
+      p: "t" + t.slice(2) + ".cu1", de: "", ate: "", g: "" });
+  }
+  function faixaCupom(saidas, hoje, f, aberta) {
+    var ts = temporadas(saidas, hoje), ordem = (ts.indexOf(aberta) >= 0 ? [aberta] : []).concat(ts.filter(function (t) { return t !== aberta; }));
+    for (var i = 0; i < ordem.length; i++) {
+      var c = cupomDoDia(saidas, hoje, pesquisaDaFaixa(f, ordem[i]));
+      if (c) { c.t = ordem[i]; return c; }
+    }
+    return null;
+  }
   function cumprePromo(x, s, f) {
     if (x === ULTIMA) return !!s.uh;
     if (x === "cr1") return temCredito(s, f);
@@ -1248,7 +1265,7 @@
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
     lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, msgQuero: msgQuero, saidaQuero: saidaQuero, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA, TEXTO_CUPOM: TEXTO_CUPOM, VOYAGERS: VOYAGERS, comCupom: comCupom,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
-    PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, temCupom: temCupom, cupomDoDia: cupomDoDia, comPacoteDaPromo: comPacoteDaPromo, temBebidaGratis: temBebidaGratis,
+    PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, temCupom: temCupom, cupomDoDia: cupomDoDia, faixaCupom: faixaCupom, pesquisaDaFaixa: pesquisaDaFaixa, comPacoteDaPromo: comPacoteDaPromo, temBebidaGratis: temBebidaGratis,
     incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, temGratis: temGratis, gratisOutras: gratisOutras, fraseGratis: fraseGratis,
     filtrar: filtrar, doCia: doCia, partesCia: partesCia, tocarCia: tocarCia, ciaMarcada: ciaMarcada, nomeCia: nomeCia, esgotadaNa: esgotadaNa, outraComPreco: outraComPreco, maisProximas: maisProximas, pesquisaDe: pesquisaDe, mesmaPesquisa: mesmaPesquisa, montarEnvio: montarEnvio,
     linkPesquisa: linkPesquisa, resumo: resumo, resumoBarra: resumoBarra, seloCia: seloCia, conferirWhats: conferirWhats, linhaDoTempo: linhaDoTempo };

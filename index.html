@@ -281,7 +281,8 @@
   .promos button.uh { border-color: #f4b99a; background: #fff1e8; color: #8a2c0d; }
   .promos button.cr { border-color: #e8c98a; background: var(--ouro-claro); color: var(--ouro-texto); }
   .promos button.cu { border-color: var(--ouro); background: linear-gradient(135deg, #fff7e6, #fde9bf); color: var(--ouro-texto); }
-  .promos.cinco button { flex-basis: calc((100% - 32px) / 5); }   /* 5 promoções numa linha no computador (22/12/2026) */
+  /* 5 promoções numa linha só no computador (22/12/2026; revisão: no celular ficavam 5 espremidas, ANTES valia em toda tela) */
+  @media (min-width: 700px) { .promos.cinco button { flex-basis: calc((100% - 32px) / 5); } }
   .promos button.ativo { background: var(--marca); border-color: var(--marca); color: #fff; box-shadow: 0 3px 10px rgba(15,76,92,.3); }
   .promos button.ativo::before { content: '✓ '; }
   @media (max-width: 699px) { .promos button { flex-basis: calc(50% - 4px); font-size: 13.5px; padding: 8px 4px; } }
@@ -1363,7 +1364,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261222c"></script>
+<script src="mv.js?v=20261222d"></script>
 <script src="registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
@@ -1548,17 +1549,24 @@
     return o ? ' (' + o + ')' : '';
   }
   // Faixa do cupom no topo (22/12/2026): "Promoção de Natal · Cupom NATAL20 já aplicado no preço de 45 saídas MSC [Ver as
-  // saídas com cupom]". Conta na temporada aberta (para onde o botão leva), com pessoas, cabine e pacote do painel. Tocar = liga a
-  // promoção "Com cupom" (cu1) e pesquisa. Sem cupom no dia = some.
+  // saídas com cupom]". MV.faixaCupom conta a pesquisa que o toque abre (revisão de 22/12: MSC e Costa, qualquer cabine e
+  // navio, pessoas e pacote do painel, a temporada aberta ou a outra que tiver cupom). Tocar = essa pesquisa + Pesquisar.
+  // Sem cupom no dia = some.
+  var cupomFaixa = null;
   function faixaCupom() {
-    var el = $('cupom-topo'), c = dados && temporadaAberta ? MV.cupomDoDia(dados.saidas, dados.leitura, Object.assign({}, e, { a: MV.lotacao(e), p: codTemp(temporadaAberta) + '.cu1', de: '', ate: '' })) : null;
+    var el = $('cupom-topo'), c = dados && temporadaAberta ? MV.faixaCupom(dados.saidas, dados.leitura, e, temporadaAberta) : null;
+    cupomFaixa = c;
     el.hidden = !c;
     if (!c) return;
     el.innerHTML = '<span><b>' + (/^NATAL/i.test(c.cod) ? 'Promoção de Natal' : 'Cupom de desconto') + '</b> · Cupom ' + c.cod +
       ' já aplicado no preço de ' + c.n + (c.n === 1 ? ' saída' : ' saídas') + ' MSC</span><span class="ver">Ver as saídas com cupom</span>';
   }
   $('cupom-topo').onclick = function () {
-    if (promosE().join('.') !== 'cu1') { e.p = ''; e.de = ''; e.ate = ''; clicarQuando('cu1'); }
+    if (!cupomFaixa) return;
+    // sempre a pesquisa da faixa (revisão 22/12, item 1): sem as datas e promoções de antes, na temporada do cupom
+    temporadaAberta = cupomFaixa.t;
+    e.p = ''; e.de = ''; e.ate = ''; e.cia = 'todas'; e.k = 'todas'; e.navio = ''; e.g = '';
+    clicarQuando('cu1');   // liga o cupom na temporada aberta e devolve o pacote de antes de uma Bebidas grátis
     $('pesquisar').onclick();
   };
   function montarPromos() {
