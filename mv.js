@@ -539,6 +539,12 @@
   }
   // Faixa do topo (22/12/2026): o código do cupom do dia e em quantas saídas da pesquisa g ele baixa o preço (g = a pesquisa
   // do painel com o período da faixa, ex. "t27.cu1": o mesmo número que a lista mostra ao tocar). Sem cupom = null e a faixa some.
+  // Código do cupom de agência do dia (ex. "NATAL20") ou null: vai no nome do botão Com cupom (Leonardo, 22/12/2026).
+  function codCupom(saidas) {
+    var cod = null;
+    (saidas || []).some(function (s) { return Object.keys(s.ocup || {}).some(function (a) { var o = s.ocup[a]; if (o.cup && o.cup.cod) { cod = o.cup.cod; return true; } return false; }); });
+    return cod;
+  }
   function cupomDoDia(saidas, hoje, g) {
     var cod = null;
     saidas.some(function (s) { return Object.keys(s.ocup || {}).some(function (a) { var o = s.ocup[a]; if (o.cup && o.cup.cod) { cod = o.cup.cod; return true; } return false; }); });
@@ -1249,7 +1255,7 @@
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
     lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, msgQuero: msgQuero, saidaQuero: saidaQuero, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA, TEXTO_CUPOM: TEXTO_CUPOM, VOYAGERS: VOYAGERS, comCupom: comCupom,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
-    PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, temCupom: temCupom, cupomDoDia: cupomDoDia, faixaCupom: faixaCupom, pesquisaDaFaixa: pesquisaDaFaixa, comPacoteDaPromo: comPacoteDaPromo, temBebidaGratis: temBebidaGratis,
+    PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, temCupom: temCupom, codCupom: codCupom, cupomDoDia: cupomDoDia, faixaCupom: faixaCupom, pesquisaDaFaixa: pesquisaDaFaixa, comPacoteDaPromo: comPacoteDaPromo, temBebidaGratis: temBebidaGratis,
     incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, temGratis: temGratis, gratisOutras: gratisOutras, fraseGratis: fraseGratis,
     filtrar: filtrar, doCia: doCia, partesCia: partesCia, tocarCia: tocarCia, ciaMarcada: ciaMarcada, nomeCia: nomeCia, esgotadaNa: esgotadaNa, outraComPreco: outraComPreco, maisProximas: maisProximas, pesquisaDe: pesquisaDe, mesmaPesquisa: mesmaPesquisa, montarEnvio: montarEnvio,
     linkPesquisa: linkPesquisa, resumo: resumo, resumoBarra: resumoBarra, seloCia: seloCia, conferirWhats: conferirWhats, linhaDoTempo: linhaDoTempo };

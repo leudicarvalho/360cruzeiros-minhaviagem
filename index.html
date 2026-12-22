@@ -1516,19 +1516,6 @@
     var g = Object.assign({}, e, troca || {}, { a: MV.lotacao(e), p: datas.concat([q]).join('.') });
     return MV.filtrar(dados.saidas, g, dados.leitura).lista.length;
   }
-  // Sem saída nesta pesquisa: diz se foi a cabine ou o pacote (Leonardo, 21/12/2026, "pode fazer as recomendações": a pesquisa
-  // salva com Yacht Club e premium mostrava "nenhuma nesta pesquisa" nas Bebidas grátis e parecia erro). Ex.: "nenhuma com Yacht
-  // Club · 63 em outra cabine". ANTES: só "nenhuma nesta pesquisa".
-  function semPromoTxt(q) {
-    var cab = e.k && e.k !== 'todas', pac = e.b && e.b !== 'sem' && e.b !== 'entender';
-    var nomeK = cab ? e.k.split('.').map(function (c) { return MV.NOME_CABINE[c]; }).filter(function (x, i, l) { return l.indexOf(x) === i; }).join('/') : '';
-    var nomeB = pac ? (e.b === 'premium' ? 'premium' : e.b === 'basico' ? 'básico' : 'sem álcool') : '';
-    var n;
-    if (cab && (n = contarPromo(q, { k: 'todas' }))) return 'nenhuma com ' + nomeK + ' · ' + n + ' em outra cabine';
-    if (pac && (n = contarPromo(q, { b: 'sem' }))) return 'nenhuma com pacote ' + nomeB + ' · ' + n + ' sem esse pacote';
-    if (cab && pac && (n = contarPromo(q, { k: 'todas', b: 'sem' }))) return 'nenhuma com ' + nomeK + ' e ' + nomeB + ' · ' + n + ' sem esses filtros';
-    return 'nenhuma nesta pesquisa';
-  }
   // A outra temporada entre parênteses, com os mesmos filtros e sem as datas (Leonardo, 19/12/2026, no botão Bebidas grátis:
   // "1 saída" sozinho parecia erro): "4 saídas (63 em 27/28)". Última hora não tem (é sempre dos próximos 30 dias).
   function outrasPromo(q) {
@@ -1564,12 +1551,14 @@
     var on = promosE(), html = '';
     if (MV.lotacao(e) !== '5') MV.ORDEM_PROMO.forEach(function (q) {
       var n = contarPromo(q), ativo = on.indexOf(q) >= 0;
-      // some só quando nenhuma saída do dia tem a promoção (como o botão Bebidas grátis de 19/12); sem saída nesta pesquisa
-      // aparece "nenhuma nesta pesquisa" e a outra temporada
-      if (!n && !ativo && !MV.filtrar(dados.saidas, Object.assign({}, MV.PADRAO, { cia: 'todas', p: q }), dados.leitura).lista.length) return;
-      var nome = q === 'uh' ? 'Última hora · preço caiu' : MV.PROMOS[q].nome;
+      // TODAS AS PROMOÇÕES SEMPRE À VISTA (Leonardo, 22/12/2026: "Já deixa os dois, e quando não tiver o premium, daí mostra 0
+      // [...] vão ficar todas as promoções possíveis"; "mostre o cupom que está sendo do momento"): os 5 botões aparecem sempre,
+      // sem saída = "0 saídas" (e a outra temporada); o Com cupom leva o código do dia ("Cupom NATAL20"). ANTES: botão sumia sem
+      // saída no dia, e com 0 na pesquisa dizia o motivo ("nenhuma com pacote premium · 1 sem esse pacote", semPromoTxt).
+      var cod = q === 'cu1' ? MV.codCupom(dados.saidas) : null;
+      var nome = q === 'uh' ? 'Última hora · preço caiu' : cod ? 'Cupom ' + cod : MV.PROMOS[q].nome;
       html += '<button data-q="' + q + '" class="' + (q === 'uh' ? 'uh' : q === 'cr1' ? 'cr' : q === 'cu1' ? 'cu' : 'dr') + (ativo ? ' ativo' : '') + '" title="' + DICA_PROMO[q] + '">' + nome +
-        '<small>' + (n ? n + (n === 1 ? ' saída' : ' saídas') : semPromoTxt(q)) + (q === 'uh' ? ' · 30d até a saída' : outrasPromo(q)) + '</small></button>';
+        '<small>' + n + (n === 1 ? ' saída' : ' saídas') + (q === 'uh' ? ' · 30d até a saída' : outrasPromo(q)) + '</small></button>';
     });
     $('promos').innerHTML = html;
     $('promos').classList.toggle('cinco', (html.match(/<button/g) || []).length === 5);
