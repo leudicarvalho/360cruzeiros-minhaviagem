@@ -1355,7 +1355,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261222d"></script>
+<script src="mv.js?v=20261223a"></script>
 <script src="registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
@@ -1508,12 +1508,14 @@
   var DICA_PROMO = { uh: 'Embarque em até 30 dias e preço que caiu', dr1: 'A bebida sai pelo preço da cabine sem bebida',
     dr2: 'O pacote premium sai pelo preço da cabine sem bebida', cr1: 'Crédito para gastar a bordo',
     cu1: 'Cupom de desconto da agência já aplicado no preço (só na tarifa do cruzeiro, não nas taxas)' };
+  // Pacote da conta = o que o clique vai deixar: com uma promoção de bebida ligada, as outras devolvem o pacote de antes (23/12/2026).
+  function pacoteBase() { return e.bAntes != null ? e.bAntes : e.b; }
   function contarPromo(q, troca) {
     var datas = MV.lerPeriodo(e.p).filter(function (x) { return !MV.ePromo(x); });
     // Uma por vez (22/12/2026): com a Última hora marcada, clicar outra promoção volta para a temporada aberta; conta lá.
     // ANTES (21/12): contava dentro da Última hora.
     if (q !== 'uh' && promosE().indexOf('uh') >= 0) datas = [codTemp(temporadaAberta)];
-    var g = Object.assign({}, e, troca || {}, { a: MV.lotacao(e), p: datas.concat([q]).join('.') });
+    var g = Object.assign({}, e, { b: pacoteBase() }, troca || {}, { a: MV.lotacao(e), p: datas.concat([q]).join('.') });
     return MV.filtrar(dados.saidas, g, dados.leitura).lista.length;
   }
   // A outra temporada entre parênteses, com os mesmos filtros e sem as datas (Leonardo, 19/12/2026, no botão Bebidas grátis:
@@ -1521,7 +1523,7 @@
   function outrasPromo(q) {
     if (q === 'uh') return '';   // Última hora não tem temporada
     var o = MV.temporadas(dados.saidas, dados.leitura).filter(function (t) { return t !== temporadaAberta; }).map(function (t) {
-      var n = MV.filtrar(dados.saidas, Object.assign({}, e, { a: MV.lotacao(e), p: codTemp(t) + '.' + q, de: '', ate: '' }), dados.leitura).lista.length;
+      var n = MV.filtrar(dados.saidas, Object.assign({}, e, { a: MV.lotacao(e), b: pacoteBase(), p: codTemp(t) + '.' + q, de: '', ate: '' }), dados.leitura).lista.length;
       return n ? n + ' em ' + MV.nomeTemporada(t) : '';
     }).filter(Boolean).join(', ');
     return o ? ' (' + o + ')' : '';
@@ -2506,9 +2508,9 @@
     }
     if (grupo === 'cia') { e.cia = MV.tocarCia(e.cia, b.dataset.v);   // Temáticos marca junto com as outras (18/12/2026)
       if (e.cia === 'Costa') e.k = MV.semYachtClub(e.k); marcar(); return; }
-    // Pacote abaixo do que a promoção de bebida pede: a promoção sai (21/12/2026). ANTES: tocar no pacote desligava o botão Bebidas grátis.
+    // Pacote diferente do que a promoção de bebida pede: a promoção sai (básicas só com o básico desde 23/12/2026; 21/12/2026). ANTES: tocar no pacote desligava o botão Bebidas grátis.
     if (grupo === 'b') { e.bAntes = null; var nv = { sem: 0, entender: 0, soft: 1, basico: 2, premium: 3 }[b.dataset.v];
-      var pr = promosE().filter(function (x) { return !(x === 'dr1' && nv < 2) && !(x === 'dr2' && nv < 3); });
+      var pr = promosE().filter(function (x) { return !(x === 'dr1' && nv !== 2) && !(x === 'dr2' && nv < 3); });
       e.p = MV.lerPeriodo(e.p).filter(function (x) { return !MV.ePromo(x); }).concat(pr).join('.') || codTemp(temporadaAberta); }
     if (grupo) { e[grupo] = b.dataset.v; if (grupo === 'c') e.i = MV.lerIdades(e.i, e.c);
       marcar(); return; }

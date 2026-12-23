@@ -406,7 +406,7 @@
   <p class="rodape">Valores aproximados: preços avulsos com o dólar a <span id="rodape-dolar">R$ 5,20</span>; a bordo, dependem da cotação do dólar no dia. Os preços avulsos já incluem a taxa de serviço de 15%. Todos da mesma cabine precisam ter o mesmo pacote (com pacote alcoólico, menores de 18 ficam com o sem álcool).</p>
 </main>
 
-<script src="../mv.js?v=20261221x"></script>
+<script src="../mv.js?v=20261223a"></script>
 <script src="calc.js?v=20261219a"></script>
 <script src="../registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->
 <script>
@@ -1073,9 +1073,7 @@
     function pesquisaDoEnvio(nivel) {
       var fonte = link.pesquisa || ler("mv_pref") || "";
       if (!fonte) return null;
-      var p = MV.lerPesquisa(fonte);
-      p.b = C.NIVEL_PARA_B[nivel];
-      return p;
+      return MV.trocarPacote(MV.lerPesquisa(fonte), C.NIVEL_PARA_B[nivel]);   // tira a promoção de bebida de outro pacote (23/12/2026)
     }
     function enviar(nivel, ciaId, w, hp, n) {
       var final = document.getElementById("final");

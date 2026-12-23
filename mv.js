@@ -229,7 +229,7 @@
     r.k = lerCabines(q.k);
     r.i = lerIdades(q.i, r.c);
     r.p = lerPeriodo(q.p).join(".") || "todas";
-    r.b = comPacoteDaPromo(r).b;   // Bebidas grátis no link pede pelo menos o pacote básico (21/12/2026)
+    r.b = comPacoteDaPromo(r).b;   // a promoção de bebida do link manda no pacote: básicas = básico, premium = premium (23/12/2026)
     r.de = lerData(q.de);
     r.ate = lerData(q.ate);
     if (r.de && r.ate && r.ate < r.de) { var x = r.de; r.de = r.ate; r.ate = x; }
@@ -520,12 +520,19 @@
   // A saída como a pesquisa mostra: Experience do temático, tarifa com bebida e cupom de agência. Toda tela passa por aqui.
   function preparar(s, f) { var g = f.g || (temBebidaGratis(f) ? "1" : ""); return comCupom(comPromo(comExperience(s, f.b), f.b, g), f.b, g); }
   function temBebidaGratis(f) { var pr = promosDe(f); return pr.indexOf("dr1") >= 0 || pr.indexOf("dr2") >= 0; }
-  // Pacote que a promoção de bebida pede: Bebidas grátis = pelo menos o básico; só premium grátis = premium (21/12/2026).
+  // Pacote que a promoção de bebida pede: Bebidas básicas grátis = sempre o básico; só premium grátis = premium. ANTES (21/12 a
+  // 23/12/2026): as básicas mantinham o premium do painel e o botão dizia "0 saídas" com 63 em 27/28 (Leonardo, 23/12/2026).
   function comPacoteDaPromo(f) {
     var pr = promosDe(f);
     if (pr.indexOf("dr2") >= 0 && pr.indexOf("dr1") < 0 && f.b !== "premium") return Object.assign({}, f, { b: "premium" });
-    if (pr.indexOf("dr1") >= 0 && (NIVEL_ORDEM[f.b] || 0) < 2) return Object.assign({}, f, { b: "basico" });
+    if (pr.indexOf("dr1") >= 0 && f.b !== "basico") return Object.assign({}, f, { b: "basico" });
     return f;
+  }
+  // Pacote escolhido na calculadora (revisão de 23/12/2026): a promoção de bebida que pede outro pacote sai do período, como no
+  // painel. ANTES: com "Bebidas básicas grátis" na pesquisa, escolher premium salvava básico.
+  function trocarPacote(f, b) {
+    var ps = lerPeriodo(f.p).filter(function (x) { return !PROMOS[x] || !PROMOS[x].b || PROMOS[x].b === b; });
+    return Object.assign({}, f, { b: b, p: ps.join(".") || "todas" });
   }
   // Crédito a bordo numa das cabines da pesquisa, com preço (ocup[N].ob do gerar_dados.py).
   function temCredito(s, f) {
@@ -1255,7 +1262,7 @@
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
     lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, msgQuero: msgQuero, saidaQuero: saidaQuero, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA, TEXTO_CUPOM: TEXTO_CUPOM, VOYAGERS: VOYAGERS, comCupom: comCupom,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
-    PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, temCupom: temCupom, codCupom: codCupom, cupomDoDia: cupomDoDia, faixaCupom: faixaCupom, pesquisaDaFaixa: pesquisaDaFaixa, comPacoteDaPromo: comPacoteDaPromo, temBebidaGratis: temBebidaGratis,
+    PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, temCupom: temCupom, codCupom: codCupom, cupomDoDia: cupomDoDia, faixaCupom: faixaCupom, pesquisaDaFaixa: pesquisaDaFaixa, comPacoteDaPromo: comPacoteDaPromo, trocarPacote: trocarPacote, temBebidaGratis: temBebidaGratis,
     incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, temGratis: temGratis, gratisOutras: gratisOutras, fraseGratis: fraseGratis,
     filtrar: filtrar, doCia: doCia, partesCia: partesCia, tocarCia: tocarCia, ciaMarcada: ciaMarcada, nomeCia: nomeCia, esgotadaNa: esgotadaNa, outraComPreco: outraComPreco, maisProximas: maisProximas, pesquisaDe: pesquisaDe, mesmaPesquisa: mesmaPesquisa, montarEnvio: montarEnvio,
     linkPesquisa: linkPesquisa, resumo: resumo, resumoBarra: resumoBarra, seloCia: seloCia, conferirWhats: conferirWhats, linhaDoTempo: linhaDoTempo };
