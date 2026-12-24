@@ -245,6 +245,15 @@
   .dividir .pac { margin: 0 0 10px; }
   .dividir .pac .nota { margin-top: 3px; }
   .dividir .div-texto { margin: 0 0 6px; color: var(--texto); font-size: 13.5px; }
+  /* Só no Instagram (?o=ig, 24/12/2026) */
+  .cia-escolha { flex-wrap: wrap; }
+  .cia-escolha .larga { flex-basis: 100%; }
+  .dia-inteiro { margin: 16px 0; padding: 16px; border-radius: 14px; background: var(--ouro); color: #3d2c00; font-size: 16px; line-height: 1.4; }
+  .dia-inteiro b { display: block; font-size: 19px; line-height: 1.3; margin-bottom: 6px; }
+  .pergunta + .pergunta { margin-top: 18px; }
+  .pergunta p { margin: 0 0 10px; }
+  #final .pergunta { margin-bottom: 14px; }
+  #ig-ts { display: flex; justify-content: center; margin: 0 0 12px; }
   .btn:disabled { opacity: .45; cursor: default; }
   .ok { color: var(--queda); font-weight: 700; }
   .rodape { color: var(--suave); font-size: 13px; }
@@ -283,6 +292,7 @@
     <div id="cia-caixa" hidden>
       <p class="cia-pergunta" id="cia-pergunta">Para começar: seu cruzeiro é MSC ou Costa?</p>
       <div class="cia-escolha" id="cia-escolha"></div>
+      <p class="aviso-taxa" id="cia-nao-sei" hidden>Vou fazer a conta com os preços da MSC. Você pode trocar quando quiser.</p>
     </div>
     <div class="v-grade">
       <div class="v-campo"><span class="v-rot">Noites</span><span class="passo" data-campo="noites"></span></div>
@@ -356,6 +366,8 @@
          estão preenchidos"): zera a lista da tela, inclusive as marcas. ANTES: só baixando no − uma por uma. -->
     <div class="zerar"><button type="button" class="btn-zerar" id="btn-zerar">Zerar tudo</button></div>
     <div id="itens-voce"></div>
+    <!-- Só no Instagram, em destaque (Leonardo, 24/12/2026: "destaque mais essa parte"). -->
+    <p class="dia-inteiro" id="dia-inteiro" hidden><b>Pense no dia inteiro: piscina, almoço, jantar, show e festa.</b> A bordo é comum beber mais do que se planeja.</p>
     <div class="passo-pessoas" id="passo-pessoas" hidden></div>
   </section>
 
@@ -416,12 +428,13 @@
 <script src="../mv.js?v=20261223a"></script>
 <script src="calc.js?v=20261224b"></script>
 <script src="../registro.js?v=20261224a"></script>  <!-- registro de uso por visita (18/12/2026) -->
-<script src="instagram.js?v=20261224e"></script>  <!-- versão do Instagram, só com ?o=ig (24/12/2026) -->
+<script src="instagram.js?v=20261224f"></script>  <!-- versão do Instagram, só com ?o=ig (24/12/2026) -->
 <script>
 (function () {
   "use strict";
-  // Veio do Instagram (?o=ig): as telas são as do instagram.js (Leonardo, 24/12/2026); o resto daqui não roda.
-  if (window.CalcInstagram && CalcInstagram.ativo(location.search)) { CalcInstagram.iniciar(); return; }
+  // Veio do Instagram (?o=ig): a mesma calculadora, com o portão do instagram.js no lugar do resultado (Leonardo, 24/12/2026:
+  // "Refaz com a original"). ANTES: telas próprias do instagram.js, e o resto daqui não rodava. IG = null fora do Instagram.
+  var IG = window.CalcInstagram && CalcInstagram.ativo(location.search) ? CalcInstagram : null, portao = null;
   var C = window.CalcBebidas, MV = window.MV;
   var WHATS = '5513996136183';   // número do Leonardo, de Santos (o mesmo da página; 25/11/2026, ANTES 5582993258783)
   // Webhook 54 "pacote calculado (calculadora)", fluxo 1425 do Entur (docs/ideias/minha-viagem-4.md, seção 2).
@@ -443,7 +456,7 @@
   var daPagina = document.referrer && document.referrer.indexOf(location.origin + '/') === 0 && document.referrer.indexOf('/calculadora') < 0;
   // Registro de uso (18/12/2026, "KV por visita"): esta visita da calculadora vira um registro no guarda-pesquisas,
   // mandado em silêncio ao sair (../registro.js). Só o código do cliente; o n (código do número) e o w ficam fora.
-  var visita = window.Registro ? Registro.iniciar('calc', link.codigo, daPagina ? 'pagina' : 'mensagem') : null;
+  var visita = window.Registro && !IG ? Registro.iniciar('calc', link.codigo, daPagina ? 'pagina' : 'mensagem') : null;
   function registrar(tipo, dado, unico) { try { if (visita) Registro.anotar(visita, tipo, dado, null, unico); } catch (e) {} }
   if (daPagina) {
     var v = document.getElementById('voltar');
@@ -475,11 +488,11 @@
     }
     // Pesquisa que a página guardou no aparelho (mv_pref): noites e pacote já vêm dela como padrão, e dá para mudar
     // (Leonardo, 21/11/2026). Vale o link primeiro; a pesquisa só preenche o que o link não traz.
-    var pref = ler("mv_pref"), pesq = pref ? MV.lerPesquisa(pref) : null;
+    var pref = IG ? null : ler("mv_pref"), pesq = pref ? MV.lerPesquisa(pref) : null;
     var foco0 = C.focoDaPesquisa(link.b || (pesq && pesq.b) || "");
     // Dia já preenchido contra a diária REAL do pacote desta saída (Leonardo, 22/11/2026: "ficar o mínimo possível para
     // valer a pena o pacote"); sem a saída, contra a referência. ANTES: sempre contra a referência.
-    var noites0 = link.noites || (saida && saida.noites) || (pesq && C.noitesDaPesquisa(pesq.t)) || 4;
+    var noites0 = link.noites || (saida && saida.noites) || (pesq && C.noitesDaPesquisa(pesq.t)) || (IG ? IG.NOITES : 4);
     function pacotesIni(c) { return saida && saida.cia === c && noites0 === saida.noites ? saida.pacotes : null; }
     function pessoa() { return { alcool: true, consumo: C.diaMinimo(ciaDia, true, foco0, pacotesIni(ciaDia), noites0) }; }
     var estado = {
@@ -540,9 +553,15 @@
       document.getElementById("cia-pergunta").textContent = cia ? "Companhia do seu cruzeiro" : "Para começar: seu cruzeiro é MSC ou Costa?";
       if (ciaFixa) return;
       caixa.innerHTML = "";
-      ["msc", "costa"].forEach(function (c) {
-        var b = el("button", { type: "button", "aria-pressed": String(cia === c), texto: nomeCia(c) });
+      // "Ainda não sei" só no Instagram: faz a conta com os preços da MSC e avisa.
+      document.getElementById("cia-nao-sei").hidden = !estado.naoSei;
+      ["msc", "costa"].concat(IG ? ["nao"] : []).forEach(function (o) {
+        var c = o === "nao" ? "msc" : o;
+        var b = el("button", { type: "button", "aria-pressed": String(o === "nao" ? !!estado.naoSei : cia === c && !estado.naoSei), texto: o === "nao" ? "Ainda não sei" : nomeCia(c) });
+        if (o === "nao") b.className = "larga";
         b.onclick = function () {
+          estado.naoSei = o === "nao";
+          if (IG && cia === c) { montarCia(); return; }
           cia = c; ciaDia = c; cias = [c];
           [estado.voce].concat(estado.outros).forEach(function (p) { p.consumo = p.zerou ? C.diaZerado(c) : C.diaMinimo(c, p.alcool, estado.foco, pacotesDaSaida(c), estado.noites, estado.gosto); p.mexeu = false; });
           estado.filhos.forEach(function (p) { p.consumo = p.zerou ? C.diaZerado(c) : C.diaMinimoCrianca(c); });
@@ -924,14 +943,17 @@
 
     // Resultado em cartões: avulso no topo, um cartão por pacote, o mais em conta (pacote ou avulso) em verde com selo,
     // e em cada pacote a diferença para o avulso (os dois são da cabine toda, viagem toda). Mesmas contas de antes.
-    function cartao(r) {
+    // ig (só no Instagram): { titulo, textos } aprovados no lugar do título e da sugestão daqui.
+    function cartao(r, ig) {
       var c = C.CIAS[r.cia];
-      var menor = Math.min.apply(null, [r.avulsoViagem].concat(r.pacotes.map(function (p) { return p.total; })));
+      // No Instagram o selo compara os valores inteiros, os mesmos do título e da mensagem.
+      function vl(v) { return IG ? Math.round(v) : v; }
+      var menor = Math.min.apply(null, [vl(r.avulsoViagem)].concat(r.pacotes.map(function (p) { return vl(p.total); })));
       // Empate (revisão Opus, 22/11/2026): avulso igual ao pacote = indica o pacote (pelo mesmo preço, sem fazer conta).
       // ANTES: o selo "Mais em conta" ia para o avulso e a indicação para o pacote, ao mesmo tempo.
-      var avulsoMelhor = r.pacotes.length > 0 && r.avulsoViagem < Math.min.apply(null, r.pacotes.map(function (p) { return p.total; }));
+      var avulsoMelhor = r.pacotes.length > 0 && vl(r.avulsoViagem) < Math.min.apply(null, r.pacotes.map(function (p) { return vl(p.total); }));
       var pacs = r.pacotes.map(function (p) {
-        var dif = Math.round(r.avulsoViagem - p.total), melhor = !avulsoMelhor && p.total === menor;
+        var dif = IG ? Math.round(r.avulsoViagem) - Math.round(p.total) : Math.round(r.avulsoViagem - p.total), melhor = !avulsoMelhor && vl(p.total) === menor;
         var chip = dif > 0 ? el("span", { "class": "chip menos", texto: reais(dif) + " a menos que avulso" })
           : dif < 0 ? el("span", { "class": "chip mais", texto: reais(-dif) + " a mais que avulso" }) : null;
         var extra = p.foraDoPacote > 0 ? el("div", { "class": "nota", texto: "+ " + reais(p.foraDoPacote) + " do que o pacote não cobre" }) : null;
@@ -943,11 +965,11 @@
           el("div", { "class": "pac-valor", texto: reais(p.total) }),
         ]);
       });
-      var sug = el("div", { "class": "sugestao" }, textoSugestao(r).map(function (t) { return el("p", { texto: t }); }));
+      var sug = el("div", { "class": "sugestao" }, (ig ? ig.textos : textoSugestao(r)).map(function (t) { return el("p", { texto: t }); }));
       var temRef = r.pacotes.some(function (p) { return p.fonte === "referencia"; });
       var gente = (r.adultos === 1 ? "1 adulto" : r.adultos + " adultos") + (r.criancas ? " e " + (r.criancas === 1 ? "1 criança" : r.criancas + " crianças") : "");
       return el("section", {}, [
-        el("h2", { texto: "Resultado na " + c.nome }),
+        el("h2", { texto: ig ? ig.titulo : "Resultado na " + c.nome }),
         el("div", { "class": "res-avulso" + (avulsoMelhor ? " melhor" : "") }, [
           avulsoMelhor ? el("span", { "class": "selo", texto: "Mais em conta" }) : null,
           el("div", {}, [el("div", { "class": "res-rot", texto: "Comprando avulso" }), el("div", { "class": "res-sub", texto: reais(r.avulsoDiaPessoa) + " por dia, por pessoa" })]),
@@ -996,6 +1018,7 @@
       return " (" + (n ? n.pacote + ", " : "") + nomeCia(c) + ")";
     }
     function botaoUsar(nivel, ciaId, pequeno) {
+      if (IG) return null;   // no Instagram não há pesquisa para guardar: o botão é "Abrir o WhatsApp"
       var b = el("button", { type: "button", "class": "btn" + (pequeno ? " pequeno" : ""),
         texto: nivel === "sem_pacote" ? "Seguir sem pacote na minha pesquisa" : nivel === "dividir" ? "Usar o pacote para dividir na minha pesquisa" : "Usar este pacote na minha pesquisa" });
       b.onclick = function () { usar(nivel, ciaId); };
@@ -1176,6 +1199,7 @@
       var caixa = document.getElementById("resultados");
       // Alguém bebe e ainda não escolheu básico ou premium: nada de resultado misturando os dois (21/11/2026).
       if (algumBebe() && !estado.foco) {
+        if (IG) portao.limpar();
         caixa.innerHTML = "";
         // Diz o que falta (revisão Opus, 22/11/2026; ANTES o resultado sumia sem aviso).
         caixa.appendChild(el("p", { "class": "aviso-foco espera", texto: "Para ver o resultado, escolha acima o pacote alcoólico básico ou o alcoólico premium." }));
@@ -1185,6 +1209,7 @@
       // Tudo em zero (24/12/2026): sem pacote indicado nem "avulso compensa"; o resultado volta na primeira bebida marcada.
       if (rs.every(function (r) { return !(r.avulsoViagem > 0); })) {
         estado.ultimo = null;
+        if (IG) portao.limpar();
         caixa.className = "colunas";
         caixa.innerHTML = "";
         caixa.appendChild(el("p", { "class": "aviso-foco espera", texto: "Marque as bebidas de um dia a bordo para ver o resultado." }));
@@ -1192,6 +1217,7 @@
         return;
       }
       estado.ultimo = rs;
+      if (IG) { caixa.className = "colunas"; portao.mostrar(rs[0]); return; }   // pergunta e WhatsApp antes do resultado
       caixa.className = "colunas" + (rs.length > 1 ? " duas" : "");
       caixa.innerHTML = "";
       rs.forEach(function (r) { caixa.appendChild(cartao(r)); });
@@ -1246,6 +1272,10 @@
       });
     }
 
+    if (IG) {
+      document.getElementById("dia-inteiro").hidden = false;
+      portao = IG.portao({ el: el, estado: estado, caixa: document.getElementById("resultados"), final: document.getElementById("final"), secFinal: document.getElementById("sec-final"), cartao: cartao });
+    }
     tituloCia();
     avisoTaxa();
     montarCia();
@@ -1268,7 +1298,10 @@
     if (link.saida) fetch('../dados/precos.json').then(function (r) { return r.json(); }).then(iniciar).catch(function () { iniciar(null); });
     else iniciar(null);
   }
-  fetch('../dados/dolar.json', { cache: "no-store" }).then(function (r) { return r.json(); })
+  var dolarDia = fetch('../dados/dolar.json', { cache: "no-store" });
+  // No Instagram (rede do celular), o dólar segura a tela por no máximo 2 s; depois vale o câmbio base.
+  if (IG) dolarDia = Promise.race([dolarDia, new Promise(function (ok, nao) { setTimeout(nao, 2000); })]);
+  dolarDia.then(function (r) { return r.json(); })
     .then(function (d) { if (d && d.valor) C.aplicarCambio(d.valor, d.dia); })
     .catch(function () {}).then(comPrecos);
 })();
