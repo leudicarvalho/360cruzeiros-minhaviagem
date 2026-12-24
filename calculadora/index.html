@@ -428,13 +428,17 @@
 <script src="../mv.js?v=20261223a"></script>
 <script src="calc.js?v=20261224b"></script>
 <script src="../registro.js?v=20261224a"></script>  <!-- registro de uso por visita (18/12/2026) -->
-<script src="instagram.js?v=20261224f"></script>  <!-- versão do Instagram, só com ?o=ig (24/12/2026) -->
+<script src="instagram.js?v=20261224g"></script>  <!-- versão do Instagram, só com ?o=ig (24/12/2026) -->
+<script src="guia.js?v=20261224a"></script>  <!-- entrada do guia em PDF, só com ?o=guia (24/12/2026) -->
 <script>
 (function () {
   "use strict";
   // Veio do Instagram (?o=ig): a mesma calculadora, com o portão do instagram.js no lugar do resultado (Leonardo, 24/12/2026:
   // "Refaz com a original"). ANTES: telas próprias do instagram.js, e o resto daqui não rodava. IG = null fora do Instagram.
   var IG = window.CalcInstagram && CalcInstagram.ativo(location.search) ? CalcInstagram : null, portao = null;
+  // Veio do guia em PDF (?o=guia): já comprou o cruzeiro. Só muda o fim: aviso do valor e pedido pelo WhatsApp dele, sem
+  // pedir o número e sem mandar nada (guia.js; Leonardo, 24/12/2026: "Sim, com revisão"). GUIA = null fora do guia.
+  var GUIA = window.CalcGuia && CalcGuia.ativo(location.search) ? CalcGuia : null;
   var C = window.CalcBebidas, MV = window.MV;
   var WHATS = '5513996136183';   // número do Leonardo, de Santos (o mesmo da página; 25/11/2026, ANTES 5582993258783)
   // Webhook 54 "pacote calculado (calculadora)", fluxo 1425 do Entur (docs/ideias/minha-viagem-4.md, seção 2).
@@ -456,7 +460,7 @@
   var daPagina = document.referrer && document.referrer.indexOf(location.origin + '/') === 0 && document.referrer.indexOf('/calculadora') < 0;
   // Registro de uso (18/12/2026, "KV por visita"): esta visita da calculadora vira um registro no guarda-pesquisas,
   // mandado em silêncio ao sair (../registro.js). Só o código do cliente; o n (código do número) e o w ficam fora.
-  var visita = window.Registro && !IG ? Registro.iniciar('calc', link.codigo, daPagina ? 'pagina' : 'mensagem') : null;
+  var visita = window.Registro && !IG && !GUIA ? Registro.iniciar('calc', link.codigo, daPagina ? 'pagina' : 'mensagem') : null;
   function registrar(tipo, dado, unico) { try { if (visita) Registro.anotar(visita, tipo, dado, null, unico); } catch (e) {} }
   if (daPagina) {
     var v = document.getElementById('voltar');
@@ -480,7 +484,7 @@
       var bruta = ((precos && precos.saidas) || []).filter(function (x) { return x.id === link.saida; })[0];
       var ocG = bruta && MV.preparar ? (MV.preparar(bruta, { b: 'basico' }).ocup || {})[String(link.adultos || 2)] : null;
       var gr = ocG ? MV.CABINES.filter(function (c) { return ocG.inc && ocG.inc[c] && ocG.inc[c].gratis; }).map(function (c) { return MV.NOME_CABINE[c]; }) : [];
-      if (gr.length) {
+      if (gr.length && !GUIA) {  // no guia a reserva já existe: a promoção de hoje não é a dele
         var ig = document.getElementById('saida-gratis');
         ig.textContent = 'Bebidas grátis em ' + gr.join(' e ') + ': já inclui o pacote alcoólico básico';
         ig.hidden = false;
@@ -488,7 +492,7 @@
     }
     // Pesquisa que a página guardou no aparelho (mv_pref): noites e pacote já vêm dela como padrão, e dá para mudar
     // (Leonardo, 21/11/2026). Vale o link primeiro; a pesquisa só preenche o que o link não traz.
-    var pref = IG ? null : ler("mv_pref"), pesq = pref ? MV.lerPesquisa(pref) : null;
+    var pref = IG || GUIA ? null : ler("mv_pref"), pesq = pref ? MV.lerPesquisa(pref) : null;
     var foco0 = C.focoDaPesquisa(link.b || (pesq && pesq.b) || "");
     // Dia já preenchido contra a diária REAL do pacote desta saída (Leonardo, 22/11/2026: "ficar o mínimo possível para
     // valer a pena o pacote"); sem a saída, contra a referência. ANTES: sempre contra a referência.
@@ -987,6 +991,7 @@
         // Limite da MSC, discreto (Leonardo, 24/12/2026): só na MSC e só com pacote alcoólico na tela. A Costa não tem limite.
         r.cia === "msc" && r.pacotes.some(function (p) { return p.nivel !== "sem_alcool"; }) ? el("p", { "class": "nota", texto: "Na MSC, são até 15 bebidas alcoólicas por dia, por pessoa." }) : null,
         blocoDividir(r),
+        GUIA && r.pacotes.length ? el("p", { "class": "nota-perto", style: "margin:8px 0 12px", texto: GUIA.AVISO }) : null,
         temRef ? el("p", { "class": "nota", texto: "Pacotes pelo preço médio por dia; o valor exato depende da saída." }) : null,
         sug,
       ]);
@@ -1017,8 +1022,16 @@
       var n = C.CIAS[c] && C.CIAS[c].niveis[nivel];
       return " (" + (n ? n.pacote + ", " : "") + nomeCia(c) + ")";
     }
+    // Pedido de quem veio do guia: pacote, pessoas e noites da tela; navio e data só com a saída do link.
+    function msgGuia(nivel, ciaId) {
+      var n = C.CIAS[ciaId].niveis[nivel];
+      return GUIA.mensagem({ pacote: n ? n.pacote : minusc(nomePac(nivel, ciaId)), cia: nomeCia(ciaId), adultos: estado.adultos,
+        criancas: estado.criancas, noites: estado.noites, saida: C.saidaDoDia(precosDia, link.saida) });
+    }
     function botaoUsar(nivel, ciaId, pequeno) {
       if (IG) return null;   // no Instagram não há pesquisa para guardar: o botão é "Abrir o WhatsApp"
+      if (GUIA) return nivel === "sem_pacote" ? el("p", { style: "margin:10px 0 0", texto: GUIA.SEM_PACOTE })
+        : el("a", { "class": "btn" + (pequeno ? " pequeno" : ""), href: linkWhats(msgGuia(nivel, ciaId)), target: "_blank", rel: "noopener", texto: GUIA.BOTAO });
       var b = el("button", { type: "button", "class": "btn" + (pequeno ? " pequeno" : ""),
         texto: nivel === "sem_pacote" ? "Seguir sem pacote na minha pesquisa" : nivel === "dividir" ? "Usar o pacote para dividir na minha pesquisa" : "Usar este pacote na minha pesquisa" });
       b.onclick = function () { usar(nivel, ciaId); };
