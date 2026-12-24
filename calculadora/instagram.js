@@ -73,7 +73,7 @@
     principal.insertBefore(caixa, rodape);
     doc.head.appendChild(el("style", { texto:
       "#ig>section:first-child{position:relative;margin-top:-34px;box-shadow:0 8px 24px rgba(16,37,46,.12);border:0}" +
-      "#ig .v-grade{grid-template-columns:1fr 1fr;margin-bottom:14px}#ig p{margin:0 0 10px}#ig .dica{margin:0 0 10px}" +
+      "#ig-ts{display:flex;justify-content:center;margin:0 0 12px}#ig .v-grade{grid-template-columns:1fr 1fr;margin-bottom:14px}#ig p{margin:0 0 10px}#ig .dica{margin:0 0 10px}" +
       "#ig .conta{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1.5px solid var(--linha);border-radius:14px;padding:14px 16px;margin:0 0 10px}" +
       "#ig .conta.melhor{border:2px solid var(--verde)}#ig .conta b{font-size:20px;white-space:nowrap}#ig .conta small{display:block;color:var(--suave)}" +
       "#ig .pergunta+.pergunta{margin-top:18px}#ig .ligar{background:none;border:0;color:var(--marca);font:700 14px var(--fonte);cursor:pointer;padding:6px 0;margin-bottom:6px}" }));
@@ -192,7 +192,8 @@
       return C.calcular({ cia: estado.cia, noites: estado.noites, adultos: estado.adultos, perfis: [{ consumo: estado.consumo, pessoas: estado.adultos }], criancas: [] });
     }
 
-    // Proteção: carrega ao abrir a tela do WhatsApp. "pede" = a Cloudflare quer que a pessoa toque na caixinha.
+    // Proteção: começa ao abrir a página, num quadro fixo embaixo do cartão (a verificação pode levar 30 s, medido em
+    // 24/12; assim ela termina enquanto a pessoa escolhe as bebidas). O código se renova sozinho a cada 5 min. "pede" = a Cloudflare quer que a pessoa toque na caixinha.
     var prova = { id: null, codigo: "", pede: false, falhou: false };
     function carregarProva() {
       if (raiz.turnstile || doc.getElementById("ig-ts-js")) return;
@@ -200,8 +201,11 @@
       s.onerror = function () { s.remove(); prova.falhou = true; };
       doc.head.appendChild(s);
     }
-    function abrirProva(caixaTs) {
-      if (prova.id !== null) { try { raiz.turnstile.remove(prova.id); } catch (e) { /* já saiu */ } }
+    var caixaTs = el("div", { id: "ig-ts" });
+    principal.insertBefore(caixaTs, rodape);
+    function fecharProva() { if (prova.id !== null) { try { raiz.turnstile.remove(prova.id); } catch (e) { /* já saiu */ } prova.id = null; } }
+    function abrirProva() {
+      fecharProva();
       var esta = prova = { id: null, codigo: "", pede: false, falhou: false };
       carregarProva();
       (function tentar(n) {
@@ -245,15 +249,15 @@
         ver.disabled = true; ver.textContent = "Aguarde...";
         var n = numeros(r), caso = casoDe(r, estado.preferencia);
         esperarProva().then(function (ts) {
-          if (ts === null) { ver.disabled = false; ver.textContent = "Ver o resultado"; aviso.textContent = "Marque a caixinha acima para confirmar que você é uma pessoa."; return; }
+          if (ts === null) { ver.disabled = false; ver.textContent = "Ver o resultado"; aviso.textContent = "Marque a caixinha abaixo para confirmar que você é uma pessoa."; return; }
           return (ts ? mandar(montarCorpo(n, caso, estado.comprou, w.num, mel.value, ts)) : Promise.resolve(null)).then(function (nova) {
           estado.enviado = nova !== null; estado.nova = nova === true;
+          if (estado.enviado) fecharProva(); else abrirProva();   // o código vale uma vez: se não mandou, pede outro
           if (estado.enviado) registrar("salvou", estado.comprou + "|" + caso);
           telaResultado(r);
           });
         });
       });
-      var caixaTs = el("div", { id: "ig-ts" });
       mostrar([el("section", {}, [
         botao("← Voltar para as bebidas", "ligar", telaLista),
         el("h2", { texto: "Sua conta está pronta!" }),
@@ -264,9 +268,9 @@
           p("Coloque seu WhatsApp para ver o que compensa e os valores. Eu te mando a conta por lá também."),
           el("label", { "for": "ig-whats" }, ["Seu WhatsApp, com DDD", campo]),
           el("div", { "class": "mel", "aria-hidden": "true" }, [mel])]),
-        estado.enviado ? null : caixaTs, aviso, ver,
+        aviso, ver,
         estado.enviado ? null : p("Uso seu número só para falar com você sobre o seu cruzeiro.", "nota")])]);
-      if (!estado.enviado) abrirProva(caixaTs);
+      if (!estado.enviado && prova.falhou) abrirProva();
     }
     // true = mandou agora; false = já tinha mandado há pouco; null = não deu (a tela mostra o resultado do mesmo jeito).
     function mandar(corpo) {
@@ -292,6 +296,7 @@
     }
 
     telaCia();
+    abrirProva();
   }
 
   var api = { ativo: ativo, reais: reais, numeros: numeros, casoDe: casoDe, resultado: resultado, limite: limite, montarCorpo: montarCorpo, iniciar: iniciar, GUARDA_IG: GUARDA_IG };
