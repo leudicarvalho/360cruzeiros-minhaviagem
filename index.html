@@ -78,6 +78,9 @@
   .selos span { font-size: 13.5px; font-weight: 600; color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 4px 10px; }
   .resumo { margin: 10px auto 0; max-width: 620px; text-align: center; color: #d3e3e9; font-size: 13.5px; }
   .resumo b { color: #fff; font-weight: 600; }
+  /* 3 passos no topo antes de pesquisar (24/12/2026) */
+  .resumo.passos { text-align: left; font-size: 14px; line-height: 1.4; }
+  .resumo.passos span { display: block; margin-top: 4px; }
   @media (min-width: 700px) { .barra { justify-content: flex-start; } .atualizado { margin-left: auto; } }
 
   /* Caixas de aviso: info (azul claro, ✓) e base (dourado claro, i). */
@@ -1174,7 +1177,7 @@
       <span class="selo">MINHA VIAGEM</span>
       <p class="atualizado" id="atualizado">Carregando preços...</p>
     </div>
-    <h1>Seu cruzeiro saindo de Santos</h1>
+    <h1 id="titulo-topo">Seu cruzeiro saindo de Santos</h1>
     <p class="chamada" id="chamada"><small>Carregando os preços de hoje...</small></p>
     <div class="selos"><span id="selo-cia">MSC e Costa</span><span>Ida e volta por Santos</span><span>Taxas inclusas</span></div>
     <button type="button" class="cupom-topo" id="cupom-topo" hidden></button>
@@ -1317,7 +1320,7 @@
          ANTES: sem WhatsApp o Salvar só guardava no aparelho. -->
     <div id="j-pedir" hidden>
       <h3>Salvar minha pesquisa</h3>
-      <p>Coloque seu WhatsApp para eu guardar a sua pesquisa. Se o preço dela baixar, eu te aviso por lá.</p>
+      <p>Coloque seu WhatsApp para eu guardar a sua pesquisa.<span id="j-pedir-aviso"> Se o preço dela baixar, eu te aviso por lá.</span></p>
       <label for="j-whats"><b>Seu WhatsApp, com DDD</b></label>
       <input id="j-whats" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999">
       <input id="j-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
@@ -1332,7 +1335,7 @@
            agora é a sua preferência." e o botão "Salvar esta pesquisa". O alerta j-vend (mais de 50% vendido) é montado
            em alertaVendido(); com TODAS as saídas acima de 50%, a linha j-aviso some (não promete aviso que não vem). -->
       <p id="j-aviso">Se o preço desta pesquisa baixar, eu te aviso no WhatsApp.</p>
-      <p>Quer trocar a data, as pessoas, a cabine ou as bebidas? Faça a nova pesquisa e toque em "Salvar e me avisar se baixar" de novo. Aí eu passo a acompanhar a pesquisa nova.<br><b id="j-resumo"></b></p>
+      <p><span id="j-troca">Quer trocar a data, as pessoas, a cabine ou as bebidas? Faça a nova pesquisa e toque em "Salvar e me avisar se baixar" de novo. Aí eu passo a acompanhar a pesquisa nova.</span><span id="j-troca-cri" hidden>Quer trocar a data, as pessoas, a cabine ou as bebidas? Faça a nova pesquisa e salve de novo.</span><br><b id="j-resumo"></b></p>
       <div class="j-vend" id="j-vend"></div>
       <!-- BOTÃO VERDE (Leonardo, 21/12/2026, "Aprovo tudo"): abre o WhatsApp com a saída mais em conta da pesquisa salva
            (MV.saidaQuero/MV.msgQuero). Extra: o Salvar já gravou no CRM. Sem saída com preço, some. ANTES: só "Ver as
@@ -1398,6 +1401,13 @@
     try { history.replaceState(null, '', location.pathname + MV.linkPesquisa(salva, salva.id) + (salva.w ? '&w=' + salva.w : '') + location.hash); } catch (e) {}
   }
   if (!salva.id && !temLink) salva.id = (MV.lerPesquisa('?id=' + (ler('mv_id') || '')).id);
+  // SALVOU DE VERDADE (Leonardo, 24/12/2026, "Aprovo tudo"): abrir o link do WhatsApp já guarda a pesquisa em mv_pref, então
+  // mv_pref não diz que o cliente tocou em Salvar. mv_salvou = a pesquisa do último Salvar neste aparelho. Aparelho de antes
+  // de 24/12 (sem mv_salvou): conta como salvo o link superado ou a pesquisa guardada sem nenhum link só visto.
+  // ANTES: quem vinha do WhatsApp nunca via o Salvar (103 leads, 26 abriram, 3 salvaram).
+  var chavesLink = Object.keys(links), salvouAqui = ler('mv_salvou');
+  var jaSalvou = salvouAqui ? salvouAqui === MV.linkPesquisa(salva, '') :
+    linkVelho || (!temLink && temPref && (!chavesLink.length || chavesLink.some(function (k) { return links[k] === 'superado'; })));
   if (temLink && !linkVelho) { guardar('mv_pref', MV.linkPesquisa(salva, '')); if (salva.id) guardar('mv_id', salva.id); }
   // WhatsApp do link: fica guardado no aparelho (é com ele que o Salvar acha o contato no CRM) e CONTINUA na barra de
   // endereço (Leonardo, 21/11/2026: "os parâmetros estão ficando sem o telefone... tem que ser atualizado quando salvar").
@@ -1442,6 +1452,8 @@
   function adultos() { var l = MV.lotacao(f); return l === '5' ? '4' : l; }
   function adultosReais() { return f.a === '5' ? '4' : f.a; }
   function temCrianca() { return f.c !== '0'; }
+  // Sem aviso de queda: com criança ou 5+ pessoas o alerta_queda.py nunca avisa, então a página não promete (revisão, 24/12/2026).
+  function semAviso(x) { x = x || f; return x.c !== '0' || MV.lotacao(x) === '5'; }
 
   // Quando (Leonardo, 21/11/2026): um botão por mês com saída, os Carnavais à parte e as datas de/até. Pode marcar vários
   // meses; marcar mês limpa as datas, e escolher data desmarca os meses (as datas valem sobre os meses).
@@ -1741,24 +1753,33 @@
     var rb = MV.resumoBarra(Object.assign({}, p, { cia: f.cia, navio: f.navio, g: f.g }));
     $('m-resumo').innerHTML = '<b class="m-datas">' + esc(rb.datas) + '</b>' + (rb.resto ? '<span class="m-resto">' + esc(rb.resto) + '</span>' : '');
     if (dados) navios();
-    if (!pesquisou) $('resumo').innerHTML = 'Escolha a data, as pessoas e a cabine, e veja os preços de hoje.';
+    // Topo antes de pesquisar (Leonardo, 24/12/2026, texto aprovado). ANTES: "Escolha a data, as pessoas e a cabine, e veja os preços de hoje."
+    $('titulo-topo').textContent = pesquisou ? 'Seu cruzeiro saindo de Santos' : 'Acompanhe aqui as melhores promoções de cruzeiro saindo de Santos';
+    $('resumo').classList.toggle('passos', !pesquisou);
+    if (!pesquisou) $('resumo').innerHTML = '<span>1. Escolha a data, as pessoas e a cabine.</span>' +
+      '<span>2. Compare o preço final. Não se prenda a um tipo só de promoção: a mais barata hoje pode ser cupom, Super Bingo ou outra tarifa.</span>' +
+      '<span>3. Salve a pesquisa. ' + (semAviso(e) ? 'Assim a página abre sempre nela.' : 'Se o preço baixar, eu te aviso no WhatsApp.') + '</span>';
     // Caixa das preferências: azul quando a tela mostra a pesquisa salva; dourada, com Salvar e Voltar, quando não.
     // Sem link (sem preferências salvas): só aparece depois de pesquisar, com o Salvar (que leva ao WhatsApp).
     var igualSalva = temPref && igual && !f.navio && !f.g && f.cia === (salva.cia || 'todas');
     // Só companhia ou navio filtrados (o resto igual à salva): sem caixa (Leonardo, 25/11/2026: "acho que não precisa ter essa
     // mensagem. Isso daí vai só confundir mais"). ANTES: "Você filtrou a companhia ou o navio, que não ficam salvos..." e Voltar.
-    var soCiaNavio = temPref && igual && !igualSalva;
-    $('prefs').hidden = !pesquisou || semResultado() || igualSalva || soCiaNavio;   // sem nada não vira preferência; salva = aviso na barra
-    $('mudar').classList.toggle('salva', pesquisou && igualSalva);
-    $('m-rot').textContent = pesquisou && igualSalva ? 'Salva' : '';   // numa linha só (21/11/2026); ANTES: 'Sua preferência salva' : 'Sua pesquisa'
+    var soCiaNavio = jaSalvou && temPref && igual && !igualSalva;   // quem ainda não salvou continua vendo o Salvar (24/12/2026)
+    $('prefs').hidden = !pesquisou || semResultado() || (igualSalva && jaSalvou) || soCiaNavio;   // sem nada não vira preferência; salva = aviso na barra
+    $('mudar').classList.toggle('salva', pesquisou && igualSalva && jaSalvou);
+    $('m-rot').textContent = pesquisou && igualSalva && jaSalvou ? 'Salva' : '';   // numa linha só (21/11/2026); ANTES: 'Sua preferência salva' : 'Sua pesquisa'
     $('ordem').hidden = semResultado();
-    $('prefs').className = 'prefs ' + (igualSalva ? 'salva' : 'nova');
+    $('prefs').className = 'prefs ' + (igualSalva && jaSalvou ? 'salva' : 'nova');
     // Menos texto e "Voltar" como botão (Leonardo, 25/11/2026: "deixar menos escrito, explicando mais fácil, e voltar à minha
     // preferência pode virar um botão"). ANTES: "Esta pesquisa ainda não é a sua preferência" / "Gostou? Salve como sua
     // preferência: da próxima vez, a página já abre nela. Ou volte à sua preferência." e "Voltar à minha preferência" em link.
-    $('prefs-titulo').textContent = igualSalva ? 'Você está vendo a sua pesquisa salva' : !temPref ? 'Quer salvar esta pesquisa?' : 'Esta pesquisa não está salva';
-    $('prefs-sub').textContent = 'Salve e a página abre sempre nela.';
-    $('salvar').hidden = temPref && igual;
+    // Quem ainda não salvou vê o convite do aviso (Leonardo, 24/12/2026). Com criança não promete aviso: ele não sai (alerta_queda.py).
+    var cri = semAviso();
+    $('prefs-titulo').textContent = igualSalva && jaSalvou ? 'Você está vendo a sua pesquisa salva' : jaSalvou ? 'Esta pesquisa não está salva' :
+      cri ? 'Quer salvar esta pesquisa?' : 'Quer que eu acompanhe esta pesquisa?';
+    $('prefs-sub').textContent = cri || jaSalvou ? 'Salve e a página abre sempre nela.' : 'Salve, e se o preço baixar eu te aviso no WhatsApp.';
+    $('salvar').textContent = cri ? 'Salvar esta pesquisa' : 'Salvar e me avisar se baixar';
+    $('salvar').hidden = temPref && igual && jaSalvou;
     $('voltar').hidden = !temPref || igualSalva;
     $('convite-calc').classList.toggle('forte', salva.b === 'entender');
     $('aviso-criancas').hidden = !temCrianca() || MV.lotacao(f) === '5';
@@ -2284,7 +2305,7 @@
     $('topo-lista').hidden = !pesquisou;
     $('dica').classList.remove('tem');
     $('dica2').classList.remove('tem');
-    if (!pesquisou) { $('selo-cia').textContent = 'MSC e Costa'; $('lista').innerHTML = ''; $('chamada').innerHTML = '<small>Cruzeiros com o preço de hoje</small>'; return; }
+    if (!pesquisou) { $('selo-cia').textContent = 'MSC e Costa'; $('lista').innerHTML = ''; $('chamada').innerHTML = '<small>Os preços são atualizados todo dia, e promoção nova que baixa o preço já entra aqui.</small>'; return; }
     if (MV.lotacao(f) === '5') {
       $('chamada').innerHTML = '<small>Para 5 ou mais pessoas, eu monto as opções pelo WhatsApp</small>';
       $('titulo-lista').innerHTML = 'Para <em>5 ou mais</em> pessoas';
@@ -2595,7 +2616,7 @@
   // pesquisa, o código e o WhatsApp SEMPRE (ANTES: só quando a página veio por um link).
   function salvarAgora(hp) {
     var p = pesquisaAtual();
-    guardar('mv_pref', MV.linkPesquisa(p, ''));
+    guardar('mv_pref', MV.linkPesquisa(p, '')); guardar('mv_salvou', MV.linkPesquisa(p, '')); jaSalvou = true;
     registrar('salvou', MV.linkPesquisa(p, ''));
     Object.keys(links).forEach(function (k) { links[k] = 'superado'; });
     guardar('mv_links', JSON.stringify(links));
@@ -2618,7 +2639,8 @@
     $('j-resumo').textContent = MV.resumo(p);
     var al = MV.alertaVendido(listaToda, function (s) { return menorCabine(s); }, function (s, c) { return typeof MV.total(s, adultos(), c, f.b) === 'number'; });
     $('j-vend').innerHTML = al.linhas.map(function (x) { return '<p>' + x + '</p>'; }).join('');
-    $('j-aviso').hidden = al.todas;
+    $('j-aviso').hidden = al.todas || semAviso();   // com criança ou 5+ o aviso não sai (24/12/2026)
+    $('j-troca').hidden = semAviso(); $('j-troca-cri').hidden = !semAviso();
     var sq = MV.saidaQuero(listaToda, f);
     $('j-quero').hidden = !sq;
     if (sq) $('j-quero').href = linkWhats(MV.msgQuero({ navio: sq.navio, embarque: sq.embarque, noites: sq.noites,
@@ -2646,6 +2668,7 @@
   }
   function pedirWhatsSalvar() {
     $('j-erro').textContent = ''; $('j-whats').classList.remove('falta');
+    $('j-pedir-aviso').hidden = semAviso();
     $('j-pronto').hidden = true; $('j-pedir').hidden = false;
     $('janela').hidden = false;
     try { $('j-whats').focus(); } catch (e) {}
@@ -2653,6 +2676,7 @@
   $('salvar').onclick = function () {
     if (whatsLink || nLink || ler('mv_whats')) { salvarAgora(''); return; }   // com o n do link curto não pede o WhatsApp (21/12/2026)
     $('j-erro').textContent = ''; $('j-whats').classList.remove('falta');
+    $('j-pedir-aviso').hidden = semAviso();
     $('j-pronto').hidden = true; $('j-pedir').hidden = false;
     $('janela').hidden = false;
     try { $('j-whats').focus(); } catch (e) {}
