@@ -415,10 +415,13 @@
 
 <script src="../mv.js?v=20261223a"></script>
 <script src="calc.js?v=20261224a"></script>
-<script src="../registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->
+<script src="../registro.js?v=20261224a"></script>  <!-- registro de uso por visita (18/12/2026) -->
+<script src="instagram.js?v=20261224a"></script>  <!-- versão do Instagram, só com ?o=ig (24/12/2026) -->
 <script>
 (function () {
   "use strict";
+  // Veio do Instagram (?o=ig): as telas são as do instagram.js (Leonardo, 24/12/2026); o resto daqui não roda.
+  if (window.CalcInstagram && CalcInstagram.ativo(location.search)) { CalcInstagram.iniciar(); return; }
   var C = window.CalcBebidas, MV = window.MV;
   var WHATS = '5513996136183';   // número do Leonardo, de Santos (o mesmo da página; 25/11/2026, ANTES 5582993258783)
   // Webhook 54 "pacote calculado (calculadora)", fluxo 1425 do Entur (docs/ideias/minha-viagem-4.md, seção 2).
