@@ -7,13 +7,17 @@
 (function (raiz) {
   "use strict";
   var GUARDA_IG = "https://mv-pesquisas.360cruzeiros.workers.dev/ig";
-  var WHATS = "https://wa.me/5513996136183";   // sem texto pronto (aprovado em 24/12)
   // Proteção contra robô (Turnstile da Cloudflare, chave pública; Leonardo, 24/12/2026: "Pode usar o Chrome"). Quase sempre
   // invisível; o Worker confere o código e só manda a conta de quem passou. Sem código, a pessoa vê o resultado igual.
   var TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", CHAVE = "0x4AAAAAAHAA623SR3Ot5mxE";
   var NOITES = 3;   // começa em 3 noites (Leonardo, 24/12/2026); a original começa em 4
 
   var TEL_WORKER = /^55[1-9][1-9](9\d{8}|[2-5]\d{7})$/;   // o mesmo formato que o Worker aceita (contaIg)
+
+  // Nome da pessoa (Leonardo, 24/12/2026: "só pegar o nome, para já cadastrar tudo"): só letras, espaço, hífen e apóstrofo,
+  // de 2 a 40. É o único texto que a pessoa digita e que sai daqui; o Worker confere com a mesma regra (nomeIg).
+  var NOME = /^(?=.*\p{L}.*\p{L})\p{L}[\p{L}\p{M}' -]{1,39}$/u;
+  function limpaNome(t) { return String(t || "").normalize("NFC").replace(/[\u2018\u2019`\u00b4]/g, "'").replace(/\s+/g, " ").trim(); }
 
   function ativo(busca) { return /[?&]o=ig(&|$)/.test(String(busca || "")); }
   function reais(v) { return "R$ " + String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, "."); }
@@ -46,8 +50,8 @@
       "Pelo que você marcou, você economiza " + reais(n.dif) + " sem o pacote.",
       "Só leve em conta que a bordo é comum beber mais do que se planeja. Se você acha que vai se empolgar, volte e some mais algumas bebidas para ver se muda."] };
   }
-  function montarCorpo(n, caso, comprou, telefone, hp, ts) {
-    return { telefone: String(telefone), cia: n.cia, noites: n.noites, adultos: n.adultos, criancas: n.criancas, nivel: n.nivel, va: n.va, vp: n.vp,
+  function montarCorpo(n, caso, comprou, telefone, hp, ts, nome) {
+    return { nome: limpaNome(nome), telefone: String(telefone), cia: n.cia, noites: n.noites, adultos: n.adultos, criancas: n.criancas, nivel: n.nivel, va: n.va, vp: n.vp,
       fora: n.fora, caso: caso, comprou: comprou, hp: String(hp || ""), ts: String(ts || "") };
   }
 
@@ -56,7 +60,7 @@
   // preferência é a mesma da original (t.estado.preferencia). Devolve { mostrar(r), limpar() }, chamados a cada mudança na tela.
   function portao(t) {
     var MV = raiz.MV, doc = raiz.document, el = t.el, estado = t.estado;
-    var g = { comprou: "", telefone: "", num: "", hp: "", aviso: "", falta: false, aguarda: false, toque: 0, liberado: false, pendente: false, chaveMandada: "" };
+    var g = { comprou: "", nome: "", telefone: "", num: "", hp: "", aviso: "", falta: "", aguarda: false, toque: 0, liberado: false, pendente: false };
     var visita = null, ultimo = null;
     function registrar(tipo, dado, unico) {
       if (!visita && raiz.Registro) visita = raiz.Registro.iniciar("calc", "", "instagram");
@@ -79,7 +83,6 @@
       return el("div", { "class": "pergunta" }, [p("A bordo, você prefere pedir sem se preocupar com a conta ou controlar cada pedido?"),
         opcoes([["sem_preocupar", "Pedir sem me preocupar"], ["controlar", "Controlar cada pedido"]], prefDe(r, estado.preferencia), function (v) { estado.preferencia = v; mudar(); })]);
     }
-    function chave(r) { return JSON.stringify([numeros(r), casoDe(r, prefDe(r, estado.preferencia))]); }
 
     // Proteção: começa ao abrir a página, num quadro fixo no pé (a verificação pode levar 30 s, medido em 24/12; assim ela
     // termina enquanto a pessoa escolhe as bebidas). O código se renova sozinho a cada 5 min. "pede" = a Cloudflare quer
@@ -133,21 +136,20 @@
     }
     function faltaPref() { return perguntaPref(ultimo) && !prefDe(ultimo, estado.preferencia); }
     // Manda a conta que está na tela NESTE momento (revisão, 24/12/2026: antes ia a de quando a pessoa clicou, mesmo se ela
-    // mudasse as noites ou a companhia depois). O aviso "Vou te mandar essa conta" só fica enquanto a tela é a mesma.
+    // mudasse as noites ou a companhia depois).
     function enviar() {
-      var caso = casoDe(ultimo, prefDe(ultimo, estado.preferencia)), qual = chave(ultimo), comprou = g.comprou;
-      var corpo = montarCorpo(numeros(ultimo), caso, comprou, g.num, g.hp, prova.codigo);
+      var caso = casoDe(ultimo, prefDe(ultimo, estado.preferencia)), comprou = g.comprou;
+      var corpo = montarCorpo(numeros(ultimo), caso, comprou, g.num, g.hp, prova.codigo, g.nome);
       g.pendente = false; prova.codigo = "";
       fecharProva();   // o código vale uma vez
       return mandar(corpo).then(function (nova) {
         if (nova !== null) registrar("salvou", comprou + "|" + caso);
-        if (nova) g.chaveMandada = qual;
       });
     }
     // A verificação demorou mais que a pessoa: o resultado já abriu, e a conta sai assim que o código chegar (uma vez só).
     function mandarPendente() {
       if (!g.pendente || !prova.codigo || !ultimo || faltaPref()) return;
-      enviar().then(function () { if (ultimo) mostrar(ultimo); });
+      enviar();
     }
     function abrirResultado() {
       g.liberado = true; g.aguarda = false;
@@ -155,16 +157,17 @@
       mostrar(ultimo);
       t.caixa.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-    function avisar(texto, falta) { g.aviso = texto; g.falta = !!falta; g.aguarda = false; if (ultimo) mostrar(ultimo); }
+    function avisar(texto, falta) { g.aviso = texto; g.falta = falta === true ? "whats" : falta || ""; g.aguarda = false; if (ultimo) mostrar(ultimo); }
     // Botão "Ver o resultado". Também é chamado sozinho quando a pessoa marca a caixinha.
     function verResultado() {
       if (g.aguarda || !ultimo) return;
       if (!g.comprou) return avisar("Responda se você já comprou o cruzeiro.");
       if (faltaPref()) return avisar("Responda como você prefere pedir a bordo.");
+      if (!NOME.test(limpaNome(g.nome))) return avisar("Escreva seu nome, só com letras.", "nome");
       var w = MV.conferirWhats(g.telefone);
       if (!w.num) return avisar(w.motivo, true);
       if (!TEL_WORKER.test(w.num)) return avisar("Confira o número do seu WhatsApp.", true);
-      g.num = w.num; g.aviso = ""; g.falta = false; g.aguarda = true;
+      g.num = w.num; g.aviso = ""; g.falta = ""; g.aguarda = true;
       mostrar(ultimo);
       esperarProva().then(function (ts) {
         if (!ultimo) { g.aguarda = false; return; }   // zerou a lista enquanto esperava: nada sai
@@ -182,9 +185,13 @@
     function telaPerguntas(r) {
       var aviso = el("p", { "class": "erro", role: "alert", texto: g.aviso });
       var campo = el("input", { type: "tel", id: "ig-whats", autocomplete: "tel-national", inputmode: "tel", placeholder: "(11) 99999-9999" });
-      function limpa() { g.aviso = ""; g.falta = false; aviso.textContent = ""; campo.classList.remove("falta"); }
+      var campoNome = el("input", { type: "text", id: "ig-nome", autocomplete: "name", autocapitalize: "words", maxlength: "40" });
+      function limpa() { g.aviso = ""; g.falta = ""; aviso.textContent = ""; campo.classList.remove("falta"); campoNome.classList.remove("falta"); }
+      campoNome.value = g.nome; campoNome.disabled = g.aguarda;
+      if (g.falta === "nome") campoNome.classList.add("falta");
+      campoNome.oninput = function () { g.nome = campoNome.value; limpa(); };
       campo.value = g.telefone; campo.disabled = g.aguarda;
-      if (g.falta) campo.classList.add("falta");
+      if (g.falta === "whats") campo.classList.add("falta");
       campo.oninput = function () { g.telefone = campo.value; limpa(); };
       var mel = el("input", { type: "text", name: "site", tabindex: "-1", autocomplete: "off" });
       mel.value = g.hp; mel.oninput = function () { g.hp = mel.value; };
@@ -198,11 +205,12 @@
         el("div", { "class": "pergunta" }, [p("Você já comprou o cruzeiro?"), opcoes([["nao", "Ainda não"], ["direto", "Sim, direto na companhia"], ["agencia", "Sim, com uma agência"]], g.comprou, function (v) { g.comprou = v; limpa(); })]),
         perguntaPref(r) ? pergunta(r, limpa) : null,
         el("div", { "class": "pergunta confirmar" }, [
-          p("Coloque seu WhatsApp para ver o que compensa e os valores. Eu te mando a conta por lá também."),
+          p("Coloque seu nome e seu WhatsApp para ver o que compensa e os valores. Eu te mando a conta por lá também."),
+          el("label", { "for": "ig-nome" }, ["Seu nome", campoNome]),
           el("label", { "for": "ig-whats" }, ["Seu WhatsApp, com DDD", campo]),
           el("div", { "class": "mel", "aria-hidden": "true" }, [mel])]),
         aviso, ver, p("Uso seu número só para falar com você sobre o seu cruzeiro.", "nota")]));
-      if (g.falta) campo.focus();
+      if (g.falta) (g.falta === "nome" ? campoNome : campo).focus();
       if (prova.falhou && !g.aguarda) abrirProva();
     }
 
@@ -211,12 +219,10 @@
       var pref = prefDe(r, estado.preferencia), falta = perguntaPref(r) && !pref;
       t.caixa.innerHTML = "";
       t.caixa.appendChild(t.cartao(r, falta ? null : resultado(numeros(r), casoDe(r, pref))));
-      t.secFinal.classList.remove("oculto");
+      // Sem "Vou te mandar essa conta" nem "Abrir o WhatsApp" (Leonardo, 24/12/2026: "Eu acho que não precisa ter essa parte").
       t.final.innerHTML = "";
-      [perguntaPref(r) ? pergunta(r, function () { telaResultado(r); mandarPendente(); }) : null,
-        g.chaveMandada && g.chaveMandada === chave(r) ? p("Vou te mandar essa conta no WhatsApp também. É só me responder por lá.") : null,
-        el("a", { "class": "btn", href: WHATS, target: "_blank", rel: "noopener", texto: "Abrir o WhatsApp" })
-      ].forEach(function (x) { if (x) t.final.appendChild(x); });
+      t.secFinal.classList.toggle("oculto", !perguntaPref(r));
+      if (perguntaPref(r)) t.final.appendChild(pergunta(r, function () { telaResultado(r); mandarPendente(); }));
     }
 
     function mostrar(r) {
@@ -230,6 +236,6 @@
     return { mostrar: mostrar, limpar: limpar };
   }
 
-  var api = { ativo: ativo, reais: reais, numeros: numeros, casoDe: casoDe, prefDe: prefDe, perguntaPref: perguntaPref, resultado: resultado, montarCorpo: montarCorpo, portao: portao, GUARDA_IG: GUARDA_IG, NOITES: NOITES };
+  var api = { ativo: ativo, reais: reais, numeros: numeros, casoDe: casoDe, prefDe: prefDe, perguntaPref: perguntaPref, resultado: resultado, montarCorpo: montarCorpo, limpaNome: limpaNome, portao: portao, GUARDA_IG: GUARDA_IG, NOITES: NOITES };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.CalcInstagram = api;
 })(this);
