@@ -115,6 +115,12 @@
     Object.keys(d).forEach(function (k) { c[k] = d[k]; });
     return comMarcas(cia, c);
   }
+  // Dia zerado (botão "Zerar tudo", Leonardo, 24/12/2026): todas as bebidas e todas as marcas em zero.
+  function diaZerado(cia) {
+    var c = {};
+    ITENS.forEach(function (it) { c[it.id] = 0; });
+    return comMarcas(cia, c);
+  }
   // Dia do gosto (Leonardo, 19/12/2026, "Corrigir os dois"): a bebida escolhida e, se a última dose passa muito da diária,
   // uma dose a menos completada com água ou refrigerante, o que ficar mais perto da diária sem ficar abaixo. Água só até o
   // limite por dia do pacote (My Drinks: 1). ANTES: só a bebida escolhida; com o dólar a R$ 5,68 passava até 28% do pacote.
@@ -622,7 +628,7 @@
     };
   }
 
-  var api = { GOSTOS: GOSTOS, SEQ_GOSTO: SEQ_GOSTO, SEQ: SEQ, montarDia: montarDia, precoChave: precoChave, chaveMarca: chaveMarca, comMarcas: comMarcas, mudarMarca: mudarMarca, CAMBIO: CAMBIO, CAMBIO_BASE: CAMBIO_BASE, aplicarCambio: aplicarCambio, CRIANCA: CRIANCA, diaMinimoCrianca: diaMinimoCrianca, ITENS: ITENS, FOCOS: FOCOS, itensDoFoco: itensDoFoco, blocoDoItem: blocoDoItem, niveisDoFoco: niveisDoFoco,
+  var api = { GOSTOS: GOSTOS, SEQ_GOSTO: SEQ_GOSTO, SEQ: SEQ, montarDia: montarDia, diaZerado: diaZerado, precoChave: precoChave, chaveMarca: chaveMarca, comMarcas: comMarcas, mudarMarca: mudarMarca, CAMBIO: CAMBIO, CAMBIO_BASE: CAMBIO_BASE, aplicarCambio: aplicarCambio, CRIANCA: CRIANCA, diaMinimoCrianca: diaMinimoCrianca, ITENS: ITENS, FOCOS: FOCOS, itensDoFoco: itensDoFoco, blocoDoItem: blocoDoItem, niveisDoFoco: niveisDoFoco,
     soDoFoco: soDoFoco, precoMarca: precoMarca, mediaMarcas: mediaMarcas, focoDaPesquisa: focoDaPesquisa, noitesDaPesquisa: noitesDaPesquisa, diaMinimo: diaMinimo, CIAS: CIAS, NIVEIS: NIVEIS, ROTULO_NIVEL: ROTULO_NIVEL, FAIXA: FAIXA, PERTO: PERTO,
     avulsoDia: avulsoDia, precoPacote: precoPacote, calcular: calcular, decidir: decidir, pacoteDividir: pacoteDividir,
     nivelDasDuas: nivelDasDuas, NIVEL_PARA_B: NIVEL_PARA_B, montarEnvio: montarEnvio, saidaDoDia: saidaDoDia, lerLink: lerLink };
