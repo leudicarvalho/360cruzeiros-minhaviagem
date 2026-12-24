@@ -8,6 +8,9 @@
   "use strict";
   var GUARDA_IG = "https://mv-pesquisas.360cruzeiros.workers.dev/ig";
   var WHATS = "https://wa.me/5513996136183";   // sem texto pronto (aprovado em 24/12)
+  // Proteção contra robô (Turnstile da Cloudflare, chave pública; Leonardo, 24/12/2026: "Pode usar o Chrome"). Quase sempre
+  // invisível; o Worker confere o código e só manda a conta de quem passou. Sem código, a pessoa vê o resultado igual.
+  var TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", CHAVE = "0x4AAAAAAHAA623SR3Ot5mxE";
   var NOME_PACOTE = { sem_alcool: "Pacote sem álcool", basico: "Pacote alcoólico básico", premium: "Pacote alcoólico premium" };
 
   function ativo(busca) { return /[?&]o=ig(&|$)/.test(String(busca || "")); }
@@ -42,9 +45,9 @@
       "Pelo que você marcou, você economiza " + reais(n.dif) + " sem o pacote.",
       "Só leve em conta que a bordo é comum beber mais do que se planeja. Se você acha que vai se empolgar, volte e some mais algumas bebidas para ver se muda."] };
   }
-  function montarCorpo(n, caso, comprou, telefone, hp) {
+  function montarCorpo(n, caso, comprou, telefone, hp, ts) {
     return { telefone: String(telefone), cia: n.cia, noites: n.noites, adultos: n.adultos, nivel: n.nivel, va: n.va, vp: n.vp,
-      fora: n.fora, caso: caso, comprou: comprou, hp: String(hp || "") };
+      fora: n.fora, caso: caso, comprou: comprou, hp: String(hp || ""), ts: String(ts || "") };
   }
 
   // ---- Tela (só no navegador) ----
@@ -189,6 +192,43 @@
       return C.calcular({ cia: estado.cia, noites: estado.noites, adultos: estado.adultos, perfis: [{ consumo: estado.consumo, pessoas: estado.adultos }], criancas: [] });
     }
 
+    // Proteção: carrega ao abrir a tela do WhatsApp. "pede" = a Cloudflare quer que a pessoa toque na caixinha.
+    var prova = { id: null, codigo: "", pede: false, falhou: false };
+    function carregarProva() {
+      if (raiz.turnstile || doc.getElementById("ig-ts-js")) return;
+      var s = el("script", { id: "ig-ts-js", src: TURNSTILE });
+      s.onerror = function () { s.remove(); prova.falhou = true; };
+      doc.head.appendChild(s);
+    }
+    function abrirProva(caixaTs) {
+      if (prova.id !== null) { try { raiz.turnstile.remove(prova.id); } catch (e) { /* já saiu */ } }
+      var esta = prova = { id: null, codigo: "", pede: false, falhou: false };
+      carregarProva();
+      (function tentar(n) {
+        if (esta !== prova || esta.falhou) return;
+        if (!raiz.turnstile || !raiz.turnstile.render) { if (n < 100) setTimeout(function () { tentar(n + 1); }, 100); else esta.falhou = true; return; }
+        try {
+          esta.id = raiz.turnstile.render(caixaTs, { sitekey: CHAVE, action: "conta_ig", appearance: "interaction-only", language: "pt-br",
+            callback: function (c) { esta.codigo = c; esta.pede = false; },
+            "expired-callback": function () { esta.codigo = ""; },
+            "before-interactive-callback": function () { esta.pede = true; },
+            "error-callback": function () { esta.falhou = true; return true; } });
+        } catch (e) { esta.falhou = true; }
+      })(0);
+    }
+    // Espera o código por até 10 s. Volta o código, "" (não deu) ou null (falta a pessoa tocar na caixinha).
+    function esperarProva() {
+      var esta = prova, ate = Date.now() + 10000;
+      return new Promise(function (ok) {
+        (function ver() {
+          if (esta.codigo) return ok(esta.codigo);
+          if (esta.pede) return ok(null);
+          if (esta.falhou || Date.now() > ate) return ok("");
+          setTimeout(ver, 100);
+        })();
+      });
+    }
+
     // Tela 3: compra, preferência (só na faixa dos 35%) e WhatsApp
     function telaPerguntas(r) {
       var aviso = el("p", { "class": "erro", role: "alert" });
@@ -204,12 +244,16 @@
         if (!w.num) { aviso.textContent = w.motivo; campo.classList.add("falta"); campo.focus(); return; }
         ver.disabled = true; ver.textContent = "Aguarde...";
         var n = numeros(r), caso = casoDe(r, estado.preferencia);
-        mandar(montarCorpo(n, caso, estado.comprou, w.num, mel.value)).then(function (nova) {
+        esperarProva().then(function (ts) {
+          if (ts === null) { ver.disabled = false; ver.textContent = "Ver o resultado"; aviso.textContent = "Marque a caixinha acima para confirmar que você é uma pessoa."; return; }
+          return (ts ? mandar(montarCorpo(n, caso, estado.comprou, w.num, mel.value, ts)) : Promise.resolve(null)).then(function (nova) {
           estado.enviado = nova !== null; estado.nova = nova === true;
           if (estado.enviado) registrar("salvou", estado.comprou + "|" + caso);
           telaResultado(r);
+          });
         });
       });
+      var caixaTs = el("div", { id: "ig-ts" });
       mostrar([el("section", {}, [
         botao("← Voltar para as bebidas", "ligar", telaLista),
         el("h2", { texto: "Sua conta está pronta!" }),
@@ -220,8 +264,9 @@
           p("Coloque seu WhatsApp para ver o que compensa e os valores. Eu te mando a conta por lá também."),
           el("label", { "for": "ig-whats" }, ["Seu WhatsApp, com DDD", campo]),
           el("div", { "class": "mel", "aria-hidden": "true" }, [mel])]),
-        aviso, ver,
+        estado.enviado ? null : caixaTs, aviso, ver,
         estado.enviado ? null : p("Uso seu número só para falar com você sobre o seu cruzeiro.", "nota")])]);
+      if (!estado.enviado) abrirProva(caixaTs);
     }
     // true = mandou agora; false = já tinha mandado há pouco; null = não deu (a tela mostra o resultado do mesmo jeito).
     function mandar(corpo) {
