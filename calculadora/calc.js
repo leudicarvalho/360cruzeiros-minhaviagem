@@ -398,12 +398,23 @@
     return Math.min(max, Math.max(min, n));
   }
 
-  // Avulso de UM adulto por dia; com "nivel", só o que esse pacote não cobre.
+  // MSC: o pacote alcoólico cobre até 15 bebidas alcoólicas por dia, por pessoa; a Costa não tem limite.
+  var LIMITE_ALCOOL = { msc: 15 };
+
+  // Avulso de UM adulto por dia; com "nivel", só o que esse pacote não cobre. O que passa do limite da MSC é cobrado
+  // avulso, começando pelas mais baratas (Leonardo, 24/12/2026: "Pode fazer tudo"). ANTES: 16 ou mais saíam de graça.
   function avulsoDia(cia, consumo, nivel) {
     var c = CIAS[cia], cobre = nivel ? c.niveis[nivel].cobre : {}, total = 0;
+    var limite = nivel && nivel !== "sem_alcool" ? LIMITE_ALCOOL[cia] : 0, doses = [];
+    function dose(q, preco) { for (; q > 0; q--) doses.push(preco); }
     ITENS.forEach(function (it) {
       var cob = cobre[it.id];
-      if (cob === true) return;
+      if (cob === true) {
+        if (!limite || !it.alcool) return;
+        if (temMarcas(c, it.id, consumo)) c.itens[it.id].marcas.forEach(function (m, n) { dose(inteiro(consumo[chaveMarca(it.id, n)], 0, 50, 0), centavos(precoMarca(m))); });
+        else dose(inteiro(consumo[it.id], 0, 50, 0), c.avulso[it.id]);
+        return;
+      }
       // Com quantidade por marca: cada marca pelo preço dela (faixa pelo meio, arredondado como a média).
       if (temMarcas(c, it.id, consumo)) {
         c.itens[it.id].marcas.forEach(function (m, n) {
@@ -415,6 +426,7 @@
       var fora = typeof cob === "number" ? Math.max(0, q - cob) : q;
       total += fora * c.avulso[it.id];
     });
+    if (limite && doses.length > limite) doses.sort(function (a, b) { return a - b; }).slice(0, doses.length - limite).forEach(function (v) { total += v; });
     return total;
   }
 
