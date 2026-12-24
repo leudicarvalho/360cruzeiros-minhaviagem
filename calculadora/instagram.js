@@ -73,12 +73,13 @@
     principal.insertBefore(caixa, rodape);
     doc.head.appendChild(el("style", { texto:
       "#ig>section:first-child{position:relative;margin-top:-34px;box-shadow:0 8px 24px rgba(16,37,46,.12);border:0}" +
-      "#ig-ts{display:flex;justify-content:center;margin:0 0 12px}#ig .v-grade{grid-template-columns:1fr 1fr;margin-bottom:14px}#ig p{margin:0 0 10px}#ig .dica{margin:0 0 10px}" +
+      "#ig .dia-inteiro{margin:16px 0;padding:16px;border-radius:14px;background:var(--ouro);color:#3d2c00;font-size:16px;line-height:1.4}#ig .dia-inteiro b{display:block;font-size:19px;line-height:1.3;margin-bottom:6px}#ig-ts{display:flex;justify-content:center;margin:0 0 12px}#ig .v-grade{grid-template-columns:1fr 1fr;margin-bottom:14px}#ig p{margin:0 0 10px}#ig .dica{margin:0 0 10px}" +
       "#ig .conta{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1.5px solid var(--linha);border-radius:14px;padding:14px 16px;margin:0 0 10px}" +
       "#ig .conta.melhor{border:2px solid var(--verde)}#ig .conta b{font-size:20px;white-space:nowrap}#ig .conta small{display:block;color:var(--suave)}" +
       "#ig .pergunta+.pergunta{margin-top:18px}#ig .ligar{background:none;border:0;color:var(--marca);font:700 14px var(--fonte);cursor:pointer;padding:6px 0;margin-bottom:6px}" }));
 
-    var estado = { cia: "", naoSei: false, noites: 4, adultos: 2, consumo: null, mexeu: false, zerou: false,
+    // Começa em 3 noites (Leonardo, 24/12/2026: "deixar como 3 noites o padrão ali quando começar"). ANTES: 4.
+    var estado = { cia: "", naoSei: false, noites: 3, adultos: 2, consumo: null, mexeu: false, zerou: false,
       comprou: "", preferencia: null, telefone: "", enviado: false, nova: false };
     var visita = null;
     function registrar(tipo, dado, unico) { try { if (visita) raiz.Registro.anotar(visita, tipo, dado, null, unico); } catch (e) {} }
@@ -174,7 +175,8 @@
           p("Já deixamos um exemplo preenchido, perto do ponto em que o pacote começa a compensar. Ajuste com − e + ou zere tudo e coloque só o que você toma.", "dica"),
           el("div", { "class": "zerar" }, [botao("Zerar tudo", "btn-zerar", function () { estado.consumo = C.diaZerado(estado.cia); estado.zerou = true; montar(); })]),
           lista,
-          p("Pense no dia inteiro: piscina, almoço, jantar, show e festa. A bordo é comum beber mais do que se planeja.", "aviso-cabine"),
+          // Em destaque (Leonardo, 24/12/2026: "destaque mais essa parte"). ANTES: a caixinha clara "aviso-cabine", letra 13,5.
+          el("p", { "class": "dia-inteiro" }, [el("b", { texto: "Pense no dia inteiro: piscina, almoço, jantar, show e festa." }), " A bordo é comum beber mais do que se planeja."]),
           erro,
           botao("Ver o que compensa", "btn", function () {
             var r = conta();
