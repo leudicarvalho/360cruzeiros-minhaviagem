@@ -466,18 +466,33 @@
   // g = "1" (botão "Bebidas grátis"): ficam só as cabines grátis. Devolve uma cópia; s não muda. Quem já passou não passa de
   // novo (comPromo). ANTES: o site só conhecia a cabine que SÓ vende com bebida e somava o pacote por cima das outras.
   var NOME_PROMO = { MSC: { basico: "Easy", premium: "Premium Extra" }, Costa: { basico: "My Drinks", premium: "My Drinks Plus" } };
+  // TARIFA COM BEBIDA MAIS BARATA QUE SERVE PARA O PACOTE (25/12/2026, tarefa 747): i = 0 sem cupom, 1 com cupom. Olha ocup[N].tar
+  // (por pacote, as mesmas tarifas que a Fila cota) e, sem cupom, também a promo de sempre. Empate = o pacote melhor.
+  // O PREÇO DO SITE NUNCA PODE SER DIFERENTE DO DA FILA (Leonardo, 25/12/2026): minhaviagem/conferir_com_fila.py confere todos
+  // antes de publicar. ANTES: Easy e Premium com cupom saíam pela cabine + pacote avulso, mais caros que na Fila.
+  function melhorTarifa(o, c, quer, i) {
+    var m = null, ve = function (v, nivel) {
+      if (typeof v !== "number" || NIVEL_ORDEM[nivel] < quer) return;
+      if (!m || v < m.v || (v === m.v && NIVEL_ORDEM[nivel] > NIVEL_ORDEM[m.nivel])) m = { v: v, nivel: nivel };
+    };
+    if (!i && o.promo && o.promo[c]) ve(o.promo[c][0], o.promo[c][1]);
+    if (i || quer) ["basico", "premium"].forEach(function (n) { var x = ((o.tar || {})[n] || {})[c]; if (x) ve(x[i], n); });
+    return m;
+  }
   function comPromo(s, b, g) {
     if (!s || s.comPromo || !NOME_PROMO[s.cia]) return s;
     var ocup = {}, mudou = false, quer = NIVEL_ORDEM[b] || 0;
     Object.keys(s.ocup || {}).forEach(function (a) {
       var o = s.ocup[a], cab = Object.assign({}, o.cab), inc = Object.assign({}, o.inc), pk = quer ? pacote(s, b) : null, tem = false;
-      Object.keys(o.promo || {}).forEach(function (c) {
-        var v = o.promo[c][0], nivel = o.promo[c][1], base = o.cab[c];
-        if (typeof base !== "number" || typeof v !== "number") return;
-        var gratis = v <= base + 1;
-        if (quer ? NIVEL_ORDEM[nivel] < quer || (pk && Math.round(v) > Math.round(base + Number(a) * pk.v)) : !gratis) return;
-        cab[c] = v; tem = true;
-        inc[c] = { nivel: nivel, nome: NOME_PROMO[s.cia][nivel], promo: true, gratis: gratis };
+      Object.keys(o.cab || {}).forEach(function (c) {
+        var base = o.cab[c], so = (o.inc || {})[c];
+        if (typeof base !== "number" || (so && NIVEL_ORDEM[so.nivel] >= quer)) return;   // só vende com bebida: já é o preço dela
+        var x = melhorTarifa(o, c, quer, 0);
+        if (!x) return;
+        var gratis = !so && x.v <= base + 1;
+        if (quer ? !so && pk && Math.round(x.v) > Math.round(base + Number(a) * pk.v) : !gratis) return;
+        cab[c] = x.v; tem = true;
+        inc[c] = { nivel: x.nivel, nome: NOME_PROMO[s.cia][x.nivel], promo: true, gratis: gratis };
       });
       var n = Object.assign({}, o, { cab: cab, inc: inc });
       // Varanda grátis perto da Interna com o pacote básico: quanto a mais no total da cabine (frase do card).
@@ -502,14 +517,21 @@
       var o = s.ocup[a];
       if (!o.cup || !o.cup.cab) { ocup[a] = o; return; }
       var cab = Object.assign({}, o.cab), inc = Object.assign({}, o.inc), dif = {}, tem = false, pk = quer ? pacote(s, b) : null;
-      Object.keys(o.cup.cab).forEach(function (c) {
-        var v = o.cup.cab[c], base = o.cab[c], x = inc[c];
-        if (typeof v !== "number" || typeof base !== "number" || !(c in cab)) return;
-        if (x && (!x.promo || g || !pk)) return;
-        var por = x ? v + Number(a) * pk.v : v;
-        if (por >= base - 0.5) return;
-        dif[c] = Math.round(base - por); cab[c] = v; tem = true;
-        if (x) delete inc[c];
+      // Com o cupom valem dois caminhos, o mais barato ganha (25/12/2026): a cabine com cupom + pacote avulso (o cupom não vale no
+      // pacote avulso) ou a tarifa que já traz a bebida, que também tem o cupom. ANTES: só o primeiro.
+      Object.keys(cab).forEach(function (c) {
+        var v = o.cup.cab[c], x = inc[c], so = x && !x.promo, extra = quer && pk ? Number(a) * pk.v : 0;
+        if (typeof cab[c] !== "number") return;
+        var hoje = x ? (NIVEL_ORDEM[x.nivel] >= quer ? cab[c] : Infinity) : quer && !pk ? Infinity : cab[c] + extra;
+        var a1 = typeof v === "number" && !so && !g && (!quer || pk) ? v + extra : Infinity;
+        var t = melhorTarifa(o, c, quer, 1), gratis = !!t && !so && typeof v === "number" && t.v <= v + 1;
+        if (t && !gratis && (g || (!quer && !so))) t = null;
+        var a2 = t ? t.v : Infinity, por = Math.min(a1, a2);
+        if (por >= hoje - 0.5) return;
+        if (hoje !== Infinity) dif[c] = Math.round(hoje - por);
+        tem = true;
+        if (a2 <= a1) { cab[c] = t.v; inc[c] = { nivel: t.nivel, nome: NOME_PROMO[s.cia][t.nivel], promo: !so, gratis: gratis }; }
+        else { cab[c] = v; delete inc[c]; }
       });
       if (!tem) { ocup[a] = o; return; }
       mudou = true;
@@ -947,20 +969,37 @@
     // O menor, o maior e o "Em alta/Em baixa" (faixaPreco) usam o sem cupom: o cupom não vira queda nem, quando acaba, alta.
     var cp = {};
     (h["cp_" + cab] || []).forEach(function (q) { cp[q[0]] = q[1]; });
+    // Tarifas com bebida por pacote (série tar_<cab>, 25/12/2026): só os dias em que mudou; vale a última até o dia. i = 0 sem, 1 com cupom.
+    var tar = pk ? h["tar_" + cab] || [] : [];
+    function tarDia(d, i) {
+      var u = null, m;
+      tar.forEach(function (q) { if (q[0] <= d) u = q; });
+      if (!u) return undefined;
+      [b === "premium" ? 0 : u[1 + i], u[3 + i]].forEach(function (x) { if (x && (m === undefined || x < m)) m = x; });
+      return m;
+    }
+    function menorDe(x, y) { return typeof x !== "number" ? y : typeof y !== "number" ? x : Math.min(x, y); }
     var out = [];
     h[cab].forEach(function (p) {
-      var dia = hist.dias[p[0]], v = p[1], extra = 0, com = pr[p[0]], vc = cp[p[0]];
+      var dia = hist.dias[p[0]], v = p[1], extra = 0, com = menorDe(pr[p[0]], tarDia(p[0], 0)), vc = cp[p[0]], tc = tarDia(p[0], 1);
+      // Antes da 1ª leitura das tarifas por pacote não se sabe o Premium incluso: o dia sairia mais caro do que foi e pareceria queda.
+      if (b === "premium" && tar.length && tar[0][3] && hist.tarDesde && dia < hist.tarDesde && p[2] !== 2) return;
       // Marca 2 = dia só com bebida inclusa (22/11/2026): o valor já tem o pacote, nunca soma; 4º campo true.
       if (p[2] === 2) { out.push([dia, v === 0 ? null : Math.round(v), false, true]); return; }
       if (pk) {
         var ult = null;
         pk.forEach(function (q) { if (q[0] <= p[0]) ult = q; });
-        if (!ult && typeof com === "number" && v) { out.push([dia, Math.round(com), p[2] === 1, false]); return; }
+        if (!ult && typeof com === "number" && v) {
+          if (typeof tc === "number" && tc < com - 0.5) out.push([dia, Math.round(tc), p[2] === 1, false, Math.round(com)]);
+          else out.push([dia, Math.round(com), p[2] === 1, false]);
+          return;
+        }
         if (!ult) return;   // sem pacote lido até esse dia: não dá para mostrar o total com pacote
         extra = Number(a) * ult[1];
         var pac = extra;
         if (typeof com === "number" && v && com < v + extra) extra = com - v;
-        if (typeof vc === "number" && v && vc + pac < v + extra - 0.5) { out.push([dia, Math.round(vc + pac), p[2] === 1, false, Math.round(v + extra)]); return; }
+        var cc = menorDe(typeof vc === "number" ? vc + pac : undefined, tc);
+        if (typeof cc === "number" && v && cc < v + extra - 0.5) { out.push([dia, Math.round(cc), p[2] === 1, false, Math.round(v + extra)]); return; }
       } else if (typeof vc === "number" && v && vc < v - 0.5) { out.push([dia, Math.round(vc), p[2] === 1, false, Math.round(v)]); return; }
       out.push([dia, v === 0 ? null : Math.round(v + extra), p[2] === 1, false]);
     });
