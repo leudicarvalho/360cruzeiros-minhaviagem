@@ -2,7 +2,7 @@
 // no precos.json AGORA. Sem 3 quedas valendo, o painel não aparece. Não grava nada no aparelho do cliente.
 (function (raiz) {
   "use strict";
-  var CAB = { int: "Interna", ext: "Externa", var: "Varanda", sui: "Suíte" }, MES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+  var CAB = { int: "Interna", ext: "Externa", var: "Varanda", sui: "Suíte", yc: "Yacht Club", yc2: "Yacht Club" }, MES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function rs(n) { return "R$ " + Math.round(n).toLocaleString("pt-BR"); }
   function nome(x) { return x.tema ? x.navio.replace(/ (20\d\d|\d\d\/\d\d)/, "").split(/ - |: /)[0] : x.navio; }
@@ -14,6 +14,40 @@
     return { por: Math.ceil(v / 2), semCupom: b / 2 };
   }
   function link(x) { return "?t=todos&a=2&c=0&b=sem&k=" + x.cab + "&cia=" + x.cia + "&de=" + x.embarque + "&ate=" + x.embarque; }
+  // PAINEL DE QUEM JÁ PESQUISOU (Leonardo, 25/12/2026: "Pode fazer"): o que baixou nas saídas da pesquisa dele desde o dia em que
+  // a viu pela primeira vez neste aparelho (dia = a leitura de preços daquele dia). Mesma conta da página (MV.linhaDoTempo e MV.total:
+  // pessoas, cabine e pacote dele) e a régua do aviso do WhatsApp: 5% e R$ 100 no total, até 35% (acima = valor estranho), com
+  // o preço lido naquele mesmo dia. Cupom sozinho não é queda. Criança ou 5+ pessoas: sem painel (preço é o máximo).
+  // Qualquer cabine = só a mais em conta de hoje, e só se ela ficou abaixo da mais em conta daquele dia (revisão de 25/12: a Interna
+  // esgotava, a Varanda caía e o painel dizia "baixou" com o menor preço da saída mais alto). null = nada baixou.
+  var BEB = { sem: "sem bebidas", soft: "com o pacote sem álcool", basico: "com o pacote alcoólico básico", premium: "com o pacote alcoólico premium" };
+  function pessoal(MV, hist, precos, pesq, dia, hoje) {
+    if (!dia || !(dia < precos.leitura) || !hist || !hist.dias || !hist.dias.length) return null;
+    var f = Object.assign({}, pesq, { b: pesq.b === "entender" ? "sem" : pesq.b, ordem: "preco", navio: pesq.navio || "", g: "", cia: pesq.cia || "todas" }), a = MV.lotacao(f), out = [], yc = false;
+    if (f.c !== "0" || a === "5") return null;
+    var noDia = function (s, c) { return MV.linhaDoTempo(hist, s.id, a, c, f.b).filter(function (p) { return p[0] === dia; })[0]; };
+    MV.filtrar(precos.saidas, f, hoje || precos.leitura).lista.forEach(function (s) {
+      if (s.bebidas === "a bordo" && f.b !== "sem") return;   // temático não tem o pacote da pesquisa: a nota não pode dizer que tem
+      var cabs = MV.cabinesDe(f.k).map(function (c) { return { c: c, v: MV.total(s, a, c, f.b) }; }).filter(function (x) { return typeof x.v === "number"; }).sort(function (x, y) { return x.v - y.v; }), melhor = null;
+      (f.k === "todas" ? cabs.slice(0, 1) : cabs).forEach(function (x) {
+        var pts = MV.linhaDoTempo(hist, s.id, a, x.c, f.b), ul = pts[pts.length - 1], ref = noDia(s, x.c);
+        if (!ref || !ul || ul[0] !== precos.leitura || !ref[1] || !ul[1] || ref[3] || ul[3] || Math.abs(ul[1] - x.v) > 2) return;
+        var d = ref[1] - x.v, sem = (ref[4] || ref[1]) - (ul[4] || ul[1]), p = d / ref[1], ps = sem / (ref[4] || ref[1]);
+        if (d < 100 || p < 0.05 || p > 0.35 || sem < 100 || ps < 0.05) return;
+        if (f.k === "todas" && MV.cabinesDe(f.k).some(function (c) { var r = noDia(s, c); return r && r[1] && r[1] <= x.v; })) return;
+        if (!melhor || d > melhor.d) melhor = { d: d, c: x.c, de: ref[1], por: x.v };
+      });
+      if (!melhor) return;
+      var v = s.vendT ? s.vendT[melhor.c] : s.vend, cia = s.tema ? "tematico" : String(s.cia).toLowerCase(), n = +a;
+      out.push({ id: s.id, navio: s.tema || s.navio, tema: !!s.tema, cia: cia, embarque: s.embarque, noites: s.noites, cab: melhor.c, d: melhor.d, vend: v >= 50 ? v : null, festa: null, yc: (f.b === "sem" || /^yc/.test(melhor.c)) && !!MV.incluso(s, a, melhor.c),
+        antes: Math.round(melhor.de / n), agora: Math.round(melhor.por / n), q: "?t=todos&a=" + a + "&c=0&b=" + f.b + "&k=" + (melhor.c === "yc2" ? "yc" : melhor.c) + "&cia=" + cia + "&de=" + s.embarque + "&ate=" + s.embarque });
+    });
+    if (!out.length) return null;
+    out = out.sort(function (x, y) { return y.d - x.d; }).slice(0, 3).sort(function (x, y) { return x.embarque < y.embarque ? -1 : 1; });
+    yc = out.some(function (x) { return x.yc; });
+    var dm = dia.slice(8) + "/" + dia.slice(5, 7);
+    return { novo: true, hoje: out, antes: [], pessoal: { dia: dm, nota: "Preço por pessoa, " + (a === "1" ? "1 adulto" : a + " adultos") + " na cabine, com taxas, " + (yc && out.every(function (x) { return x.yc; }) ? "com bebidas" : BEB[f.b] + (yc && f.b === "sem" ? " (as que já incluem, com bebidas)" : "")) + ". Riscado: o preço de " + dm + ", quando você viu esta pesquisa." } };
+  }
   // o que mostrar: {hoje: [3], antes: [...]}; null = sem bloco
   function montar(MV, q, precos) {
     if (!q || !q.posts || !q.posts.length) return null;
@@ -43,14 +77,14 @@
   function item(x) {
     var d = data(x), extra = [sub(x), CAB[x.cab]].join(" · "), sit = x.vend >= 50 ? ' <span class="q-v">· <b>' + x.vend + "% vendida</b></span>" : "";
     var fala = [nome(x), d[0] + " de " + d[1] + " de " + x.embarque.slice(0, 4), sub(x), "cabine " + CAB[x.cab], "de " + rs(x.antes) + " por " + rs(x.agora) + " por pessoa", x.vend >= 50 ? x.vend + "% vendida" : ""].filter(Boolean).join(", ");
-    return '<a class="q-item" href="#quedas" data-q="' + esc(link(x)) + '" data-queda="' + esc(x.id) + '" data-kcab="' + x.cab + '" aria-label="' + esc(fala) + '"><span class="q-data">' + d.map(function (t) { return "<span>" + placas(t) + "</span>"; }).join("") + '</span><span class="q-nome">' + placas(nome16(x)) + '</span><span class="q-info">' + esc(extra) + sit + '</span><span class="q-de">de <s>' + rs(x.antes) + '</s></span><em class="q-cai">-' + caiu(x) + '%</em><span class="q-preco"><b>R$</b>' + placas(num(x), "q-am") + "</span></a>";
+    return '<a class="q-item" href="#quedas" data-q="' + esc(x.q || link(x)) + '" data-queda="' + esc(x.id) + '" data-kcab="' + x.cab + '" aria-label="' + esc(fala) + '"><span class="q-data">' + d.map(function (t) { return "<span>" + placas(t) + "</span>"; }).join("") + '</span><span class="q-nome">' + placas(nome16(x)) + '</span><span class="q-info">' + esc(extra) + sit + '</span><span class="q-de">de <s>' + rs(x.antes) + '</s></span><em class="q-cai">-' + caiu(x) + '%</em><span class="q-preco"><b>R$</b>' + placas(num(x), "q-am") + "</span></a>";
   }
   var NAVIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3h4v3h3v4l4 1.5-2.5 6.5h-13L3 11.5 7 10V6h3Zm-1 5v1.3l3-1.1 3 1.1V8Z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M2 20.5q2.5-2 5 0t5 0 5 0 5 0"/></svg>';
   function html(m) {
-    return '<div class="q-topo">' + NAVIO + '<div><h2>Caíram de preço</h2><span>Saídas de Santos</span></div><div class="q-relogio" aria-hidden="true">' + placas("00:00:00") + "</div></div>" +
+    return '<div class="q-topo">' + NAVIO + '<div><h2>' + (m.pessoal ? 'Baixou na sua pesquisa' : 'Caíram de preço') + '</h2><span>' + (m.pessoal ? 'Desde ' + m.pessoal.dia : 'Saídas de Santos') + '</span></div><div class="q-relogio" aria-hidden="true">' + placas("00:00:00") + "</div></div>" +
       '<div class="q-cap" aria-hidden="true"><span>Embarque</span><span>Navio</span><span>Por pessoa</span></div><div class="q-grade">' + m.hoje.map(item).join("") + "</div>" +
       (m.antes.length ? '<details class="q-mais"><summary>Veja mais quedas</summary><div class="q-grade">' + m.antes.map(item).join("") + "</div></details>" : "") +
-      '<p class="q-nota">2 adultos na cabine, com taxas, sem bebidas. Riscado: preço típico dos últimos 30 dias.</p>';
+      '<p class="q-nota">' + (m.pessoal ? esc(m.pessoal.nota) : '2 adultos na cabine, com taxas, sem bebidas. Riscado: preço típico dos últimos 30 dias.') + '</p>';
   }
   // vira UMA plaquinha: a metade de cima com a letra velha cai e mostra a nova
   function virar(el, c) {
@@ -87,6 +121,6 @@
     }
     bate(); if (!calmo) embaralhar(caixa);
   }
-  var api = { montar: montar, html: html, link: link, nome: nome, sub: sub, CAB: CAB, placas: placas, nome16: nome16, data: data, num: num, ligar: ligar, embaralhar: embaralhar, hora: hora };
+  var api = { montar: montar, pessoal: pessoal, html: html, link: link, nome: nome, sub: sub, CAB: CAB, placas: placas, nome16: nome16, data: data, num: num, ligar: ligar, embaralhar: embaralhar, hora: hora };
   if (typeof module !== "undefined") module.exports = api; else raiz.Quedas = api;
 })(typeof window !== "undefined" ? window : globalThis);

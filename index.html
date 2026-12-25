@@ -1402,7 +1402,7 @@
 
 <script src="mv.js?v=20261223a"></script>
 <script src="registro.js?v=20261225a"></script>
-<script src="quedas.js?v=20261225b"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="quedas.js?v=20261225c"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -2617,6 +2617,8 @@
     f = Object.assign({}, e, { ordem: f.ordem });
     pesquisou = true;
     registrar('pesquisou', MV.linkPesquisa(f, '') + '|' + $('n-pesq').textContent);   // a pesquisa e quantas saídas
+    guardar('mv_ult', JSON.stringify({ q: MV.linkPesquisa(f, ''), cia: f.cia, navio: f.navio })); diaDaPesquisa(f);   // para o "Baixou na sua pesquisa" (25/12/2026)
+    if (quedaPessoal) mostrarQuedas(f);   // o painel era da pesquisa anterior
     novaLista(); desenhar();
     $('filtros').classList.remove('sem-pesquisa');
     if ($('filtros').classList.contains('aberto')) $('mudar').onclick();
@@ -2661,7 +2663,7 @@
   // pesquisa, o código e o WhatsApp SEMPRE (ANTES: só quando a página veio por um link).
   function salvarAgora(hp) {
     var p = pesquisaAtual();
-    guardar('mv_pref', MV.linkPesquisa(p, '')); guardar('mv_salvou', MV.linkPesquisa(p, '')); jaSalvou = true;
+    guardar('mv_pref', MV.linkPesquisa(p, '')); guardar('mv_salvou', MV.linkPesquisa(p, '')); jaSalvou = true; diaDaPesquisa(p);
     registrar('salvou', MV.linkPesquisa(p, ''));
     Object.keys(links).forEach(function (k) { links[k] = 'superado'; });
     guardar('mv_links', JSON.stringify(links));
@@ -2754,17 +2756,59 @@
   function abrirQueda(a) {
     var q = MV.lerPesquisa(a.dataset.q), id = a.dataset.queda;
     f = Object.assign({}, f, q, { ordem: f.ordem, id: f.id, w: f.w, navio: '', g: '' }); cabDetalhe = {}; cabDetalhe[id] = a.dataset.kcab; pesquisou = true;
-    registrar('tocou_queda', id + '|' + a.dataset.kcab);
+    registrar('tocou_queda', id + '|' + a.dataset.kcab + (a.closest('.q-pessoal') ? '|pessoal' : ''));
     copiarParaPainel(); novaLista(); desenhar(); $('filtros').classList.remove('sem-pesquisa');
     var b = document.querySelector('#lista [data-fav="' + id + '"]'), c = b && b.closest('.card') || document.querySelector('#lista .card'); if (c) window.scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + window.pageYOffset - 84), behavior: 'smooth' });
   }
-  function mostrarQuedas() {
-    if (temLink || !window.Quedas) return;   // quem veio com a pesquisa dele no link vê a pesquisa primeiro
-    fetch('dados/quedas.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      var m = Quedas.montar(MV, j, dados); if (!m) return;
-      var q = $('quedas'); q.innerHTML = Quedas.html(m); q.hidden = false; Quedas.ligar(q); document.body.classList.add('com-quedas'); q.after($('resumo'));
-      q.onclick = function (ev) { var a = ev.target.closest('a[data-queda]'); if (a) { ev.preventDefault(); abrirQueda(a); } };
-    }).catch(function () {});
+  // DIA DA PESQUISA (Leonardo, 25/12/2026): mv_dias = {pesquisa: leitura de preços do dia em que ela foi vista pela 1ª vez neste
+  // aparelho}. É o "Desde dd/mm" do painel de quem já pesquisou. Fica só no aparelho, sem telefone nem código; guarda as 20 últimas.
+  function diaDaPesquisa(p) {
+    // companhia e navio não vão no linkPesquisa: sem eles aqui, "só Costa" e "MSC e Costa" dividiam o mesmo dia
+    var k = MV.linkPesquisa(p, '') + (p.cia && p.cia !== 'todas' ? '&cia=' + p.cia : '') + (p.navio ? '&navio=' + p.navio : ''), d = {};
+    try { d = JSON.parse(ler('mv_dias') || '{}'); } catch (x) { d = {}; }
+    if (!d || typeof d !== 'object' || Array.isArray(d)) d = {};
+    if (!/^20\d\d-\d\d-\d\d$/.test(d[k] || '')) { if (!dados) return ''; d[k] = dados.leitura; Object.keys(d).slice(0, -20).forEach(function (x) { delete d[x]; }); guardar('mv_dias', JSON.stringify(d)); }
+    return d[k];
+  }
+  // Nunca pesquisou (ou veio do Instagram, que manda olhar o topo): painel geral no topo. Já pesquisou e algo baixou: "Baixou na sua
+  // pesquisa" no topo. Já pesquisou e nada baixou: a pesquisa dele primeiro e o geral embaixo da lista (sem lista na tela = no topo).
+  // ANTES (25/12, 11h): quem abria pelo link não via painel, e quem voltava pelo endereço via o geral no topo.
+  // nova = a pesquisa que ele acabou de fazer (Pesquisar): troca o painel da pesquisa anterior.
+  var quedaPessoal = false, vezQueda = 0, tocouTela = false;   // quedaPessoal: painel da pesquisa na tela ou a caminho
+  document.addEventListener('pointerdown', function () { tocouTela = true; }, true);
+  function ultimaPesquisa() {
+    try { var u = JSON.parse(ler('mv_ult') || 'null'); return u && typeof u.q === 'string' ? Object.assign(MV.lerPesquisa(u.q), { cia: String(u.cia || 'todas'), navio: String(u.navio || '') }) : null; } catch (x) { return null; }
+  }
+  function mostrarQuedas(nova) {
+    if (!window.Quedas) return;
+    var vez = ++vezQueda, ult = nova || temPref ? null : ultimaPesquisa(), pesq = nova || (temPref ? salva : ult), ig = !nova && /[?&]o=ig(&|$)/.test(location.search);
+    quedaPessoal = false;
+    if (nova) $('quedas').hidden = true;
+    var dia = pesq ? diaDaPesquisa(pesq) : '';
+    if (ig || !(dia < dados.leitura) || !dia) return quedasGerais(ig || !(nova || temPref), vez);
+    quedaPessoal = true;
+    pedirHistorico();
+    histPedido.then(function () {
+      if (vez !== vezQueda) return;   // refez a pesquisa enquanto o histórico chegava
+      var m = null; try { m = Quedas.pessoal(MV, hist, dados, pesq, dia, dados.leitura); } catch (x) { m = null; }
+      if (!m) { quedaPessoal = false; return quedasGerais(!(nova || temPref), vez); }
+      if (ult) m.pessoal.nota = 'Sua pesquisa: ' + MV.resumo(pesq) + '. ' + m.pessoal.nota;
+      porPainel(m, true);
+    });
+  }
+  function quedasGerais(topo, vez) {
+    fetch('dados/quedas.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var m = Quedas.montar(MV, j, dados); if (m && vez === vezQueda) porPainel(m, topo); }).catch(function () {});
+  }
+  function porPainel(m, topo) {
+    var q = $('quedas'), y = $('topo-lista').getBoundingClientRect().top, parado = window.pageYOffset > 0 || tocouTela, raizCss = document.documentElement.style;
+    if (topo) raizCss.overflowAnchor = 'none';
+    q.innerHTML = Quedas.html(m); q.classList.toggle('q-pessoal', !!m.pessoal);
+    if (topo) { document.body.classList.add('com-quedas'); document.querySelector('header').after(q); q.after($('resumo')); } else $('sem-preco').after(q);
+    q.hidden = false; Quedas.ligar(q);
+    // o painel chega depois da lista: quem já desceu ou tocou na tela continua vendo o mesmo ponto. Mede pela lista, que não gruda
+    // no alto como a barra (revisão de 25/12: a tela pulava 430 px)
+    if (topo) { if (parado) window.scrollBy(0, $('topo-lista').getBoundingClientRect().top - y); raizCss.overflowAnchor = ''; }
+    q.onclick = function (ev) { var a = ev.target.closest('a[data-queda]'); if (a) { ev.preventDefault(); abrirQueda(a); } };
   }
   $('q-fechar').onclick = function () { $('janela-q').hidden = true; };
   $('janela-q').onclick = function (ev) { if (ev.target === this) this.hidden = true; };
