@@ -1204,6 +1204,7 @@
   .q-bt { grid-area: bt; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 3px; height: 38px; font-size: 16px; font-weight: 800; line-height: 1; white-space: nowrap; color: #14181b; background: #3cd2e1; border-radius: 8px; box-shadow: 0 2px 0 #1793a3; }
   .q-bt::after { content: ""; width: 8px; height: 8px; border: solid #14181b; border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg); }
   .q-embaixo .q-bt::after { transform: translateY(2px) rotate(225deg); }   /* painel embaixo da lista: o toque leva para cima (Leonardo, 25/12/2026) */
+  .q-aviso { background: #fff; padding: 14px 14px 16px; border-bottom: 1px solid #c9d3d8; } .q-aviso p { font-size: 16px; line-height: 1.4; color: #14181b; text-align: center; margin: 0 0 10px; } .q-aviso .q-bt { height: 44px; max-width: 340px; margin: 0 auto; text-decoration: none; } .q-aviso .q-bt::after { display: none; }
   .q-item:hover .q-bt, .q-item:focus-visible .q-bt { background: #6fe0eb; }
   .q-cai { grid-area: cai; justify-self: end; font-style: normal; font-weight: 800; font-size: 14px; background: #ffc91f; color: #14181b; border-radius: 4px; padding: 2px 6px; }
   .q-preco { grid-area: preco; --t: 20px; white-space: nowrap; justify-content: flex-end; } .q-preco b { font-size: 16px; margin-right: 4px; } .q-preco .q-l:last-child { margin-right: 0; }
@@ -2862,10 +2863,10 @@
   function mostrarQuedas(nova) {
     if (!window.Quedas) return;
     var vez = ++vezQueda, ult = nova || temPref ? null : ultimaPesquisa(), pesq = nova || (temPref ? salva : ult), ig = !nova && /[?&]o=ig(&|$)/.test(location.search);
-    // Direct do Instagram (25/12/2026): vd = número do post, abre as saídas daquele vídeo no topo (post sem registro = segue como sem
-    // vd). pq = comentou MINHA VIAGEM: a pesquisa vem primeiro e as quedas gerais ficam embaixo.
+    // Direct do Instagram (25/12/2026): vd = número do post, abre as saídas daquele vídeo no topo (post sem registro = aviso com
+    // WhatsApp e as quedas gerais embaixo). pq = comentou MINHA VIAGEM: a pesquisa vem primeiro e as quedas gerais ficam embaixo.
     var vd = !nova && (/[?&]vd=(\d{5,25})(&|$)/.exec(location.search) || [])[1], pq = !nova && /[?&]pq=1(&|$)/.test(location.search);
-    if (vd && !semVideo) return quedasDoVideo(vd, vez);
+    if (vd) return quedasDoVideo(vd, vez);
     if (pq) ig = false;
     quedaPessoal = false;
     if (nova) $('quedas').hidden = true;
@@ -2893,15 +2894,13 @@
       porPainel(m, true);
     });
   }
-  var semVideo = false;
   function quedasDoVideo(vd, vez) {
     // a rede do celular falhou uma vez = tenta de novo antes de desistir do vídeo (revisão de 25/12/2026)
     var pega = function (a, denovo) { return fetch(a, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return denovo ? null : new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return pega(a, true); }); }); };
     Promise.all([pega('dados/videos.json'), pega('dados/quedas.json')]).then(function (j) {
       if (vez !== vezQueda) return;
       var m = null; try { m = Quedas.video(MV, j[0], vd, j[1], dados, linkWhats); } catch (x) { m = null; }
-      if (m) return porPainel(m, true);
-      semVideo = true; mostrarQuedas();
+      porPainel(m || Quedas.semRegistro(MV, j[1], dados, linkWhats), true);
     });
   }
   function quedasGerais(topo, vez) {

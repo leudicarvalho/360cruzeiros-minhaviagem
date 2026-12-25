@@ -114,6 +114,11 @@
     return { novo: true, hoje: hoje, antes: g ? g.hoje.concat(g.antes).filter(function (x) { return !ids[x.id]; }).slice(0, 9) : [],
       video: { dia: dia, titulo: hoje.length === 1 ? "O cruzeiro do vídeo" : "Os cruzeiros do vídeo", nota: "Preço por pessoa, com 2 adultos na cabine, com taxas, " + (yc ? "com bebidas" : "sem bebidas") + ". O preço do vídeo era o de " + dia + "; o destacado é o de hoje e pode mudar. Confira as regras da tarifa comigo antes de fechar." + (g ? " Nas outras quedas, riscado é o preço típico dos últimos 30 dias." : "") } };
   }
+  // VÍDEO SEM REGISTRO (Leonardo, 25/12/2026: "Pode fazer os três"): o direct promete o que a pessoa viu, então a página diz que ainda não
+  // tem, chama no WhatsApp e deixa as quedas gerais embaixo. ANTES: abria as quedas gerais sem avisar, com outros navios.
+  function semRegistro(MV, q, precos, linkWhats) {
+    return Object.assign({ hoje: [], antes: [] }, montar(MV, q, precos), { aviso: linkWhats("Oi, Leonardo! Comentei no seu vídeo do Instagram e quero saber a data e o preço de hoje do cruzeiro que apareceu nele.") });
+  }
   // PAINEL DE AEROPORTO (Leonardo, 25/12/2026): cada letra numa plaquinha que vira, relógio com segundos e, a cada minuto, todas
   // embaralham e voltam iguais. É só enfeite: quem usa leitor de tela ouve o aria-label do link. data-c = a letra certa.
   function placa(c, k) { return '<i class="q-l' + (k ? " " + k : "") + '" data-c="' + esc(c) + '">' + (c === " " ? "&nbsp;" : esc(c)) + "</i>"; }
@@ -142,7 +147,9 @@
   }
   var NAVIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3h4v3h3v4l4 1.5-2.5 6.5h-13L3 11.5 7 10V6h3Zm-1 5v1.3l3-1.1 3 1.1V8Z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M2 20.5q2.5-2 5 0t5 0 5 0 5 0"/></svg>';
   function html(m) {
-    return '<div class="q-topo">' + NAVIO + '<div><h2>' + (m.video ? m.video.titulo : m.pessoal ? 'Baixou na sua pesquisa' : 'Caíram de preço') + '</h2><span>' + (m.video ? 'Preço de hoje' : m.pessoal ? 'Desde ' + m.pessoal.dia : 'Saídas de Santos') + '</span></div><div class="q-relogio" aria-hidden="true">' + placas("00:00:00") + "</div></div>" +
+    var aviso = m.aviso ? '<div class="q-aviso"><p>Ainda não coloquei aqui o cruzeiro deste vídeo. Me chama no WhatsApp que eu te mando a data e o preço de hoje.</p><a class="q-bt" href="' + esc(m.aviso) + '" target="_blank" rel="noopener">Falar no WhatsApp</a></div>' : "";
+    if (!m.hoje.length) return aviso;
+    return aviso + '<div class="q-topo">' + NAVIO + '<div><h2>' + (m.video ? m.video.titulo : m.pessoal ? 'Baixou na sua pesquisa' : 'Caíram de preço') + '</h2><span>' + (m.video ? 'Preço de hoje' : m.pessoal ? 'Desde ' + m.pessoal.dia : 'Saídas de Santos') + '</span></div><div class="q-relogio" aria-hidden="true">' + placas("00:00:00") + "</div></div>" +
       '<div class="q-cap" aria-hidden="true"><span>Embarque</span><span>Navio</span><span>Por pessoa</span></div><div class="q-grade">' + m.hoje.map(item).join("") + "</div>" +
       (m.antes.length ? '<details class="q-mais"><summary>Veja mais quedas</summary><div class="q-grade">' + m.antes.map(item).join("") + "</div></details>" : "") +
       '<p class="q-nota">' + (m.video ? esc(m.video.nota) : m.pessoal ? esc(m.pessoal.nota) : 'Preço por pessoa, com 2 adultos na cabine, com taxas, sem bebidas. Riscado: preço típico dos últimos 30 dias, na tarifa mais em conta de cada dia. A tarifa pode ter mudado: confira as regras comigo antes de fechar.') + '</p>';
@@ -182,6 +189,6 @@
     }
     bate(); if (!calmo) embaralhar(caixa);
   }
-  var api = { chaveDia: chaveDia, montar: montar, video: video, pessoal: pessoal, html: html, link: link, nome: nome, sub: sub, CAB: CAB, placas: placas, nome16: nome16, data: data, num: num, ligar: ligar, embaralhar: embaralhar, hora: hora };
+  var api = { chaveDia: chaveDia, montar: montar, video: video, semRegistro: semRegistro, pessoal: pessoal, html: html, link: link, nome: nome, sub: sub, CAB: CAB, placas: placas, nome16: nome16, data: data, num: num, ligar: ligar, embaralhar: embaralhar, hora: hora };
   if (typeof module !== "undefined") module.exports = api; else raiz.Quedas = api;
 })(typeof window !== "undefined" ? window : globalThis);
