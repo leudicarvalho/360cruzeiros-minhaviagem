@@ -2876,7 +2876,7 @@
     Promise.resolve(aviso ? '' : diaAntigo(pesq)).then(function (v) {
       if (vez !== vezQueda) return null;
       velho = v;
-      if (!(dia < dados.leitura) && !(v && v < dados.leitura)) { quedaPessoal = false; quedasGerais(!(nova || temPref), vez); return null; }   // sem esperar o histórico
+      if (!(dia < dados.leitura) && !(v && v < dados.leitura)) { quedaPessoal = false; quedasGerais(!(nova || temPref || pq), vez); return null; }   // sem esperar o histórico
       pedirHistorico();
       return histPedido.then(function () { return true; });
     }).then(function (segue) {
@@ -2888,14 +2888,15 @@
         dia = diaDaPesquisa(pesq, lido); if (lido) dia = lido; else aviso = null;
       }
       var m = null; try { m = Quedas.pessoal(MV, hist, dados, aviso ? doLink : pesq, dia, dados.leitura, aviso); } catch (x) { m = null; }
-      if (!m) { quedaPessoal = false; return quedasGerais(!(nova || temPref), vez); }
+      if (!m) { quedaPessoal = false; return quedasGerais(!(nova || temPref || pq), vez); }
       if (ult) m.pessoal.nota = 'Sua pesquisa: ' + MV.resumo(pesq) + '. ' + m.pessoal.nota;
       porPainel(m, true);
     });
   }
   var semVideo = false;
   function quedasDoVideo(vd, vez) {
-    var pega = function (a) { return fetch(a, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+    // a rede do celular falhou uma vez = tenta de novo antes de desistir do vídeo (revisão de 25/12/2026)
+    var pega = function (a, denovo) { return fetch(a, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return denovo ? null : new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return pega(a, true); }); }); };
     Promise.all([pega('dados/videos.json'), pega('dados/quedas.json')]).then(function (j) {
       if (vez !== vezQueda) return;
       var m = null; try { m = Quedas.video(MV, j[0], vd, j[1], dados, linkWhats); } catch (x) { m = null; }

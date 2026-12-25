@@ -102,6 +102,7 @@
     var hoje = v.saidas.map(function (x) {
       ids[x.id] = 1;
       var s0 = precos.saidas.filter(function (s) { return s.id === x.id; })[0], s = s0 && MV.preparar(s0, { a: 2, c: 0, b: "sem", k: "todas", p: "todas", cia: "todas" }), o = s && (s.ocup || {})["2"], p = o && o.cab[x.cab];
+      if (p && !/^yc/.test(x.cab) && o.inc && o.inc[x.cab]) p = undefined;   // hoje só vendida com bebida: não é o "sem bebidas" do vídeo, fica Consulte (revisão de 25/12/2026)
       var foi = x.embarque <= precos.leitura, y = Object.assign({}, x, { doVideo: dia, vend: null, agora: !foi && typeof p === "number" ? Math.ceil(p / 2) : null });
       if (y.agora === null) {
         y.sem = foi ? "Já embarcou" : p === null ? "Esgotada" : "Consulte";
