@@ -10,7 +10,7 @@
 (function (raiz) {
   "use strict";
   var DESTINO = "https://mv-pesquisas.360cruzeiros.workers.dev/evento";
-  var TIPOS = ["pesquisou", "salvou", "resultado_calc", "usou_pacote"];
+  var TIPOS = ["pesquisou", "salvou", "resultado_calc", "usou_pacote", "tocou_queda", "quero", "perguntou"];
   var ORIGENS = ["curto", "link", "aparelho", "direto", "pagina", "mensagem", "instagram"];   // pagina/mensagem: calculadora aberta pelo site ou por um link; instagram: /calculadora/?o=ig (24/12/2026)
   var MAX_EV = 40;
   var LETRAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";

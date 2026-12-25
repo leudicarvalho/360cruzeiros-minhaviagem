@@ -1166,6 +1166,40 @@
     .card .faixa { margin-top: 24px; }
     .card .cabs:not(.uma):not(.troca) .cab.cab:has(> .cab-inc:not(.gratis)) { padding-top: 1px; }   /* teto com o básico (22/12/2026); ANTES 2 px */
   }
+
+  /* QUEDAS DE HOJE: painel de aeroporto de plaquinhas, metal claro e placa amarela (Leonardo, 25/12/2026) */
+  .quedas { --t: 17px; margin: 14px 0 0; background: linear-gradient(#e9edf0, #c8d0d6); color: #16232a; border: 1px solid #aeb9c1; border-radius: 14px; padding: 0 0 8px; overflow: hidden; box-shadow: 0 6px 18px rgba(16,37,46,.16); }
+  .quedas .q-topo { display: flex; align-items: center; gap: 9px; background: #ffc91f; color: #14181b; padding: 8px 12px; border-bottom: 3px solid #14181b; }
+  .q-topo svg { width: 34px; height: 34px; padding: 4px; background: #14181b; color: #ffc91f; border-radius: 6px; flex: none; }
+  .quedas h2 { font-size: 19px; line-height: 1.1; font-weight: 800; letter-spacing: -.2px; color: #14181b; } .q-topo span { display: block; font-size: 13px; font-weight: 600; }
+  .q-relogio { margin-left: auto; white-space: nowrap; --t: 17px; }
+  .q-l, .q-p { font-style: normal; font-family: "Roboto Mono", Consolas, Menlo, monospace; font-weight: 700; font-size: calc(var(--t) * .92); }
+  .q-l { position: relative; display: inline-block; width: var(--t); height: calc(var(--t) * 1.42); line-height: calc(var(--t) * 1.42); margin-right: 1px; text-align: center; border-radius: 2px; color: #fff; background: linear-gradient(#3b444b 0 48%, #0f1316 48% 52%, #2b3339 52%); overflow: hidden; vertical-align: middle; }
+  .q-l.q-am { color: #ffd84a; }
+  .q-l::before { content: attr(data-v); position: absolute; inset: 0; color: inherit; background: linear-gradient(#48525a 0 48%, #0f1316 48%); clip-path: inset(0 0 50% 0); transform: scaleY(0); }
+  .q-l.q-a::before { animation: q-cai-a .085s linear; } .q-l.q-b::before { animation: q-cai-b .085s linear; }
+  @keyframes q-cai-a { from { transform: none; } to { transform: scaleY(0); } } @keyframes q-cai-b { from { transform: none; } to { transform: scaleY(0); } }
+  .q-relogio .q-l::before { animation-duration: .16s !important; }
+  .q-p { color: #14181b; margin-right: 1px; vertical-align: middle; }
+  .q-cap { display: none; }
+  .q-grade { display: grid; gap: 1px; background: #a9b4bc; border-bottom: 1px solid #a9b4bc; }
+  .q-item { display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "nome cai" "data preco" "info de"; gap: 5px 8px; align-items: center; text-decoration: none; color: #16232a; background: linear-gradient(#e4e9ec, #d6dde1); padding: 8px 10px 7px; }
+  .q-item:hover, .q-item:focus-visible { background: #f6f8f9; }
+  .quedas a:focus-visible, .quedas summary:focus-visible { outline: 3px solid #0d4a5c; outline-offset: -3px; }
+  .q-nome { grid-area: nome; white-space: nowrap; } .q-data { grid-area: data; white-space: nowrap; } .q-data > span { margin-right: 6px; }
+  .q-info { grid-area: info; font-size: 13px; line-height: 1.25; } .q-v { white-space: nowrap; } .q-v b { color: #b3261e; }
+  .q-de { grid-area: de; font-size: 13px; text-align: right; white-space: nowrap; color: #3d4d56; }
+  .q-cai { grid-area: cai; justify-self: end; font-style: normal; font-weight: 800; font-size: 14px; background: #ffc91f; color: #14181b; border-radius: 4px; padding: 2px 6px; }
+  .q-preco { grid-area: preco; --t: 20px; white-space: nowrap; text-align: right; } .q-preco b { font-size: 16px; margin-right: 4px; vertical-align: middle; } .q-preco .q-l:last-child { margin-right: 0; }
+  body.com-quedas .resumo b { color: var(--texto); } body.com-quedas .resumo { color: var(--suave); margin: 12px auto 0; padding: 0 6px; max-width: 760px; }
+  .q-mais summary { cursor: pointer; text-align: center; font-size: 14px; font-weight: 700; color: #0d4a5c; padding: 9px 6px; }
+  .q-nota { font-size: 12px; color: #33434c; text-align: center; margin: 7px 10px 0; line-height: 1.35; }
+  @media (max-width: 699px) { .quedas { margin-top: 8px; } }
+  @media (max-width: 379px) { .quedas { --t: 15px; } .q-relogio { --t: 14px; } .q-topo svg { display: none; } .quedas h2 { font-size: 17px; } .q-preco { --t: 18px; } .q-item { padding: 7px 8px; gap: 5px 6px; } }
+  @media (min-width: 700px) {
+    .q-cap, .q-item { display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; grid-template-areas: "data nome cai preco" "data info de preco"; gap: 3px 18px; } .q-item { padding: 8px 16px; }
+    .q-cap { display: none; } .q-topo { padding: 9px 16px; } .q-relogio { --t: 22px; } .quedas h2 { font-size: 22px; } .quedas { --t: 19px; } .q-preco { --t: 25px; } .q-preco b { font-size: 19px; } .q-info, .q-de { font-size: 14px; } }
+  @media (prefers-reduced-motion: reduce) { .q-l::before { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -1186,6 +1220,7 @@
     <button type="button" class="cupom-topo" id="cupom-topo" hidden></button>
     <p class="resumo" id="resumo"></p>
   </header>
+  <section class="quedas" id="quedas" hidden></section>
 
   <!-- Criança (Leonardo, 21/11/2026, "Fazer o B"): o preço conta cada criança como adulto (valor máximo) e cada saída tem o
        botão "Valor exato com as idades", com navio, datas, cabine e idades na mensagem. ANTES: preço só dos adultos e um
@@ -1365,7 +1400,8 @@
 </div>
 
 <script src="mv.js?v=20261223a"></script>
-<script src="registro.js?v=20261218a"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="registro.js?v=20261225a"></script>
+<script src="quedas.js?v=20261225b"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -1433,7 +1469,7 @@
   // Registro de uso (Leonardo, 18/12/2026, "KV por visita"): esta visita vira um registro no guarda-pesquisas, mandado
   // em silêncio ao sair (registro.js). Origem: link curto (/p/), link longo, pesquisa salva no aparelho ou nada.
   var visita = window.Registro ? Registro.iniciar('site', salva.id || '',
-    /\/p\//.test(document.referrer || '') ? 'curto' : temLink ? 'link' : temPref ? 'aparelho' : 'direto') : null;
+    /\/p\//.test(document.referrer || '') ? 'curto' : /[?&]o=ig(&|$)/.test(location.search) ? 'instagram' : temLink ? 'link' : temPref ? 'aparelho' : 'direto') : null;
   function registrar(tipo, dado) { try { if (visita) Registro.anotar(visita, tipo, dado); } catch (e) {} }
   // Companhia do link (cia=tematico abre em "Temáticos"; TAREFAS 593, 18/12/2026); preferência do aparelho = "MSC e Costa".
   var f = Object.assign({}, salva, { navio: '', cia: salva.cia || 'todas', ordem: 'preco' });
@@ -2543,7 +2579,7 @@
       e.p = MV.lerPeriodo(e.p).filter(function (x) { return !MV.ePromo(x); }).concat(pr).join('.') || codTemp(temporadaAberta); }
     if (grupo) { e[grupo] = b.dataset.v; if (grupo === 'c') e.i = MV.lerIdades(e.i, e.c);
       marcar(); return; }
-    if (b.dataset.quero) { abrirPerguntas(b.dataset.quero, b.dataset.qcab); return; }
+    if (b.dataset.quero) { registrar('quero', b.dataset.quero + '|' + b.dataset.qcab); abrirPerguntas(b.dataset.quero, b.dataset.qcab); return; }
     if (b.dataset.q) { clicarQuando(b.dataset.q); return; }
     if (b.dataset.temp) { trocarTemporada(b.dataset.temp); return; }
     if (b.dataset.car) {   // seta do computador: anda 3 cartões até o início do cartão certo (scrollBy com o encaixe falhava)
@@ -2712,7 +2748,23 @@
       (s.cia === 'MSC' ? '<a class="q-voyagers" href="' + esc(linkWhats(MV.msgSaida(s, f, cab, salva.b, MV.VOYAGERS.pergunta))) + '" target="_blank" rel="noopener">' + esc(MV.VOYAGERS.botao) + '</a>' : '');
     $('janela-q').hidden = false;
   }
-  $('q-lista').onclick = function (ev) { if (ev.target.closest('a')) $('janela-q').hidden = true; };
+  $('q-lista').onclick = function (ev) { var l = ev.target.closest('a'); if (l) { registrar('perguntou', l.textContent); $('janela-q').hidden = true; } };
+  // QUEDAS DE HOJE: tocar abre a saída na própria página, com a cabine aberta e o "Quero esta" à vista. Não troca a pesquisa guardada.
+  function abrirQueda(a) {
+    var q = MV.lerPesquisa(a.dataset.q), id = a.dataset.queda;
+    f = Object.assign({}, f, q, { ordem: f.ordem, id: f.id, w: f.w, navio: '', g: '' }); cabDetalhe = {}; cabDetalhe[id] = a.dataset.kcab; pesquisou = true;
+    registrar('tocou_queda', id + '|' + a.dataset.kcab);
+    copiarParaPainel(); novaLista(); desenhar(); $('filtros').classList.remove('sem-pesquisa');
+    var b = document.querySelector('#lista [data-fav="' + id + '"]'), c = b && b.closest('.card') || document.querySelector('#lista .card'); if (c) window.scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + window.pageYOffset - 84), behavior: 'smooth' });
+  }
+  function mostrarQuedas() {
+    if (temLink || !window.Quedas) return;   // quem veio com a pesquisa dele no link vê a pesquisa primeiro
+    fetch('dados/quedas.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var m = Quedas.montar(MV, j, dados); if (!m) return;
+      var q = $('quedas'); q.innerHTML = Quedas.html(m); q.hidden = false; Quedas.ligar(q); document.body.classList.add('com-quedas'); q.after($('resumo'));
+      q.onclick = function (ev) { var a = ev.target.closest('a[data-queda]'); if (a) { ev.preventDefault(); abrirQueda(a); } };
+    }).catch(function () {});
+  }
   $('q-fechar').onclick = function () { $('janela-q').hidden = true; };
   $('janela-q').onclick = function (ev) { if (ev.target === this) this.hidden = true; };
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') $('janela-q').hidden = true; });
@@ -2732,7 +2784,7 @@
     $('atualizado').innerHTML = 'Preços de <b>' + dm(j.leitura) + '/' + j.leitura.slice(0, 4) + '</b>';
     navios();
     montarQuando();
-    desenhar();
+    desenhar(); mostrarQuedas();
     pedirHistorico();
   }).catch(function () {
     $('atualizado').textContent = 'Não consegui carregar os preços agora.';
