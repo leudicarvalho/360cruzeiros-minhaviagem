@@ -21,7 +21,9 @@
   // Qualquer cabine = só a mais em conta de hoje, e só se ela ficou abaixo da mais em conta daquele dia (revisão de 25/12: a Interna
   // esgotava, a Varanda caía e o painel dizia "baixou" com o menor preço da saída mais alto). null = nada baixou.
   var BEB = { sem: "sem bebidas", soft: "com o pacote sem álcool", basico: "com o pacote alcoólico básico", premium: "com o pacote alcoólico premium" };
-  function pessoal(MV, hist, precos, pesq, dia, hoje) {
+  // avisadas = "id~cabine" das saídas da mensagem do aviso de queda (link com &ds=): entram primeiro e sem os cortes de cupom e de
+  // cabine mais em conta, porque o cliente tem que achar aqui a mesma saída e o mesmo preço da mensagem (25/12/2026).
+  function pessoal(MV, hist, precos, pesq, dia, hoje, avisadas) {
     if (!dia || !(dia < precos.leitura) || !hist || !hist.dias || !hist.dias.length) return null;
     var f = Object.assign({}, pesq, { b: pesq.b === "entender" ? "sem" : pesq.b, ordem: "preco", navio: pesq.navio || "", g: "", cia: pesq.cia || "todas" }), a = MV.lotacao(f), out = [], yc = false;
     if (f.c !== "0" || a === "5") return null;
@@ -33,17 +35,18 @@
         var pts = MV.linhaDoTempo(hist, s.id, a, x.c, f.b), ul = pts[pts.length - 1], ref = noDia(s, x.c);
         if (!ref || !ul || ul[0] !== precos.leitura || !ref[1] || !ul[1] || ref[3] || ul[3] || Math.abs(ul[1] - x.v) > 2) return;
         var d = ref[1] - x.v, sem = (ref[4] || ref[1]) - (ul[4] || ul[1]), p = d / ref[1], ps = sem / (ref[4] || ref[1]);
-        if (d < 100 || p < 0.05 || p > 0.35 || sem < 100 || ps < 0.05) return;
-        if (f.k === "todas" && MV.cabinesDe(f.k).some(function (c) { var r = noDia(s, c); return r && r[1] && r[1] <= x.v; })) return;
-        if (!melhor || d > melhor.d) melhor = { d: d, c: x.c, de: ref[1], por: x.v };
+        var av = (avisadas || []).indexOf(s.id + "~" + x.c) >= 0;
+        if (d < 100 || p < 0.05 || p > 0.35 || (!av && (sem < 100 || ps < 0.05))) return;
+        if (!av && f.k === "todas" && MV.cabinesDe(f.k).some(function (c) { var r = noDia(s, c); return r && r[1] && r[1] <= x.v; })) return;
+        if (!melhor || (av && !melhor.av) || (av === melhor.av && d > melhor.d)) melhor = { av: av, d: d, c: x.c, de: ref[1], por: x.v };
       });
       if (!melhor) return;
       var v = s.vendT ? s.vendT[melhor.c] : s.vend, cia = s.tema ? "tematico" : String(s.cia).toLowerCase(), n = +a;
-      out.push({ id: s.id, navio: s.tema || s.navio, tema: !!s.tema, cia: cia, embarque: s.embarque, noites: s.noites, cab: melhor.c, d: melhor.d, vend: v >= 50 ? v : null, festa: null, yc: (f.b === "sem" || /^yc/.test(melhor.c)) && !!MV.incluso(s, a, melhor.c),
+      out.push({ id: s.id, navio: s.tema || s.navio, tema: !!s.tema, cia: cia, embarque: s.embarque, noites: s.noites, cab: melhor.c, d: melhor.d, av: melhor.av, vend: v >= 50 ? v : null, festa: null, yc: (f.b === "sem" || /^yc/.test(melhor.c)) && !!MV.incluso(s, a, melhor.c),
         antes: Math.round(melhor.de / n), agora: Math.round(melhor.por / n), q: "?t=todos&a=" + a + "&c=0&b=" + f.b + "&k=" + (melhor.c === "yc2" ? "yc" : melhor.c) + "&cia=" + cia + "&de=" + s.embarque + "&ate=" + s.embarque });
     });
     if (!out.length) return null;
-    out = out.sort(function (x, y) { return y.d - x.d; }).slice(0, 3).sort(function (x, y) { return x.embarque < y.embarque ? -1 : 1; });
+    out = out.sort(function (x, y) { return (y.av - x.av) || y.d - x.d; }).slice(0, 3).sort(function (x, y) { return x.embarque < y.embarque ? -1 : 1; });
     yc = out.some(function (x) { return x.yc; });
     var dm = dia.slice(8) + "/" + dia.slice(5, 7);
     return { novo: true, hoje: out, antes: [], pessoal: { dia: dm, nota: "Preço por pessoa, " + (a === "1" ? "1 adulto" : a + " adultos") + " na cabine, com taxas, " + (yc && out.every(function (x) { return x.yc; }) ? "com bebidas" : BEB[f.b] + (yc && f.b === "sem" ? " (as que já incluem, com bebidas)" : "")) + ". Riscado: o preço de " + dm + ", quando você viu esta pesquisa." } };

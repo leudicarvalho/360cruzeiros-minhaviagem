@@ -1408,7 +1408,7 @@
 
 <script src="mv.js?v=20261223a"></script>
 <script src="registro.js?v=20261225a"></script>
-<script src="quedas.js?v=20261225m"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="quedas.js?v=20261225n"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -1432,6 +1432,7 @@
   // registrar automaticamente"): o link do WhatsApp traz a preferência; sem link, vale a última salva NESTE aparelho
   // (mv_pref). Salvar grava no aparelho na hora, sem pedir nada. ANTES: só o link trazia preferência; sem link o Salvar
   // mandava "me chama no WhatsApp" e nada ficava salvo.
+  var buscaAberta = location.search;   // o Salvar e o link antigo trocam a barra de endereço
   var temLink = /[?&](t|p|a|c|i|k|b|de|ate|id)=/.test(location.search);
   // Link antigo (Leonardo, 21/11/2026, aprovado: o Salvar não manda mais link pelo WhatsApp): todo link aberto neste
   // aparelho fica anotado em mv_links; o Salvar marca os já abertos como "superado". Link superado abre a última
@@ -2768,12 +2769,12 @@
   }
   // DIA DA PESQUISA (Leonardo, 25/12/2026): mv_dias = {pesquisa: leitura de preços do dia em que ela foi vista pela 1ª vez neste
   // aparelho}. É o "Desde dd/mm" do painel de quem já pesquisou. Fica só no aparelho, sem telefone nem código; guarda as 20 últimas.
-  function diaDaPesquisa(p) {
+  function diaDaPesquisa(p, aviso) {   // aviso = o dia que veio no link do aviso de queda: troca o guardado
     // companhia e navio não vão no linkPesquisa: sem eles aqui, "só Costa" e "MSC e Costa" dividiam o mesmo dia
     var k = MV.linkPesquisa(p, '') + (p.cia && p.cia !== 'todas' ? '&cia=' + p.cia : '') + (p.navio ? '&navio=' + p.navio : ''), d = {};
     try { d = JSON.parse(ler('mv_dias') || '{}'); } catch (x) { d = {}; }
     if (!d || typeof d !== 'object' || Array.isArray(d)) d = {};
-    if (!/^20\d\d-\d\d-\d\d$/.test(d[k] || '')) { if (!dados) return ''; d[k] = dados.leitura; Object.keys(d).slice(0, -20).forEach(function (x) { delete d[x]; }); guardar('mv_dias', JSON.stringify(d)); }
+    if (aviso || !/^20\d\d-\d\d-\d\d$/.test(d[k] || '')) { if (!dados) return ''; d[k] = aviso || dados.leitura; Object.keys(d).slice(0, -20).forEach(function (x) { delete d[x]; }); guardar('mv_dias', JSON.stringify(d)); }
     return d[k];
   }
   // Nunca pesquisou (ou veio do Instagram, que manda olhar o topo): painel geral no topo. Já pesquisou e algo baixou: "Baixou na sua
@@ -2787,16 +2788,21 @@
   }
   function mostrarQuedas(nova) {
     if (!window.Quedas) return;
+    // DIA DO AVISO (Leonardo, 25/12/2026: "Pode colocar"): o link do aviso de queda traz &dq= (o dia do preço "estava" da mensagem).
+    // Vale para a pesquisa do link, no lugar do dia guardado, também no link já superado por um Salvar.
+    var dq = (/[?&]dq=(20\d\d-\d\d-\d\d)(&|$)/.exec(buscaAberta) || [])[1];
+    if (!nova && doLink && dq && dq < dados.leitura) diaDaPesquisa(doLink, dq);
     var vez = ++vezQueda, ult = nova || temPref ? null : ultimaPesquisa(), pesq = nova || (temPref ? salva : ult), ig = !nova && /[?&]o=ig(&|$)/.test(location.search);
     quedaPessoal = false;
     if (nova) $('quedas').hidden = true;
-    var dia = pesq ? diaDaPesquisa(pesq) : '';
+    var dia = pesq ? diaDaPesquisa(pesq) : '', ds = (/[?&]ds=([\w~.-]+)/.exec(buscaAberta) || [])[1];
+    var avisadas = !nova && dq && ds && pesq && doLink && MV.linkPesquisa(pesq, '') === MV.linkPesquisa(doLink, '') ? ds.split('.') : [];
     if (ig || !(dia < dados.leitura) || !dia) return quedasGerais(ig || !(nova || temPref), vez);
     quedaPessoal = true;
     pedirHistorico();
     histPedido.then(function () {
       if (vez !== vezQueda) return;   // refez a pesquisa enquanto o histórico chegava
-      var m = null; try { m = Quedas.pessoal(MV, hist, dados, pesq, dia, dados.leitura); } catch (x) { m = null; }
+      var m = null; try { m = Quedas.pessoal(MV, hist, dados, pesq, dia, dados.leitura, avisadas); } catch (x) { m = null; }
       if (!m) { quedaPessoal = false; return quedasGerais(!(nova || temPref), vez); }
       if (ult) m.pessoal.nota = 'Sua pesquisa: ' + MV.resumo(pesq) + '. ' + m.pessoal.nota;
       porPainel(m, true);
