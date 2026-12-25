@@ -838,6 +838,9 @@
   .sem-res .dicas li { margin: 4px 0; }
   .termometro { margin-top: 10px; }
 
+  .tabelado { margin: 20px auto 0; max-width: 640px; text-align: center; color: var(--suave); font-size: 14px; line-height: 1.5; }
+  .tabelado[hidden] { display: none; }
+  .tabelado b { color: var(--texto); }
   section.conversa { margin-top: 22px; background: var(--card); border: 1px solid var(--linha); border-top: 4px solid var(--verde); border-radius: 20px; padding: 18px 16px; text-align: center; }
   section.conversa h2 { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
   section.conversa h2 em { font-style: normal; color: var(--verde-escuro); }
@@ -1286,6 +1289,9 @@
   <!-- Aviso de arrastar também embaixo, abaixo da contagem (Leonardo, 21/11/2026: "tem que ficar lá em cima e embaixo também"). ANTES: só em cima. -->
   <p class="dica dica-baixo" id="dica2">Arraste para o lado para ver as outras saídas <span class="seta">→</span></p>
   <div id="sem-preco"></div>
+  <!-- Preço tabelado (Leonardo, 25/12/2026: "põe na página também"; caso Leandro: só viu a página e disse que achou mais barato).
+       Sem pacote escolhido, não fala de bebidas: a diferença não é essa. -->
+  <p class="tabelado" id="tabelado" hidden><b>O preço é tabelado, o mesmo em qualquer agência.</b> O que muda é o atendimento, e o meu vai até o fim da viagem. Se aparecer um valor menor, normalmente é <span id="tabelado-falta">uma cabine inferior ou sem as taxas</span>. Me manda que eu confiro pra você.</p>
 
   <section class="conversa">
     <h2>Quer sair de outro porto? <em>Me chama no WhatsApp</em></h2>
@@ -1783,6 +1789,8 @@
     $('voltar').hidden = !temPref || igualSalva;
     $('convite-calc').classList.toggle('forte', salva.b === 'entender');
     $('aviso-criancas').hidden = !temCrianca() || MV.lotacao(f) === '5';
+    $('tabelado-falta').textContent = f.b === 'sem' || MV.soYachtClub(f.k) ? 'uma cabine inferior ou sem as taxas' : 'uma cabine inferior, sem as bebidas ou sem as taxas';   // Yacht Club já tem as bebidas (25/12/2026)
+    $('tabelado').hidden = !dados || !pesquisou || semResultado() || MV.lotacao(f) === '5';   // só embaixo de saídas com preço
     $('convite-calc').hidden = !MV.conviteCalc(salva.b, f.b) || calcSoTematico;   // só temático: sem aviso (18/12/2026)
     // Legenda dos pacotes segue a companhia do painel (Leonardo, 18/12/2026): só MSC, só Costa ou as duas. ANTES: sempre as duas.
     var bc = MV.partesCia(e.cia).base, soMsc = bc === 'MSC' || bc === '', soCosta = bc === 'Costa';
