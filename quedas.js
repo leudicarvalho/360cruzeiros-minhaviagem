@@ -92,6 +92,27 @@
     if (!novo) { if (antes.length < 3) return null; hoje = antes.splice(0, 3).sort(function (a, b) { return a.embarque < b.embarque ? -1 : 1; }); }
     return { novo: novo, hoje: hoje, antes: antes.slice(0, 9) };
   }
+  // AS SAÍDAS DO VÍDEO (Leonardo, 25/12/2026: "não é para mostrar as que mais caíram"): quem comenta num Reels abre a página com &vd=<número
+  // do post> e vê as saídas DAQUELE vídeo (dados/videos.json, feito por minhaviagem/quedas/videos.js), na ordem dele, com o preço do vídeo e o
+  // de hoje. Subiu = continua. Sem preço hoje, esgotada ou já embarcada = continua, com o pedido de nova cotação. Nenhuma outra entra no lugar.
+  // As outras quedas só em "Veja mais quedas", e só em vídeo de QUEDA. null = post sem registro.
+  function video(MV, vs, id, q, precos, linkWhats) {
+    var v = vs && vs.v && Object.prototype.hasOwnProperty.call(vs.v, id) && vs.v[id]; if (!v || !v.saidas || !v.saidas.length) return null;
+    var dia = v.dia.slice(8) + "/" + v.dia.slice(5, 7), ids = {};
+    var hoje = v.saidas.map(function (x) {
+      ids[x.id] = 1;
+      var s0 = precos.saidas.filter(function (s) { return s.id === x.id; })[0], s = s0 && MV.preparar(s0, { a: 2, c: 0, b: "sem", k: "todas", p: "todas", cia: "todas" }), o = s && (s.ocup || {})["2"], p = o && o.cab[x.cab];
+      var foi = x.embarque <= precos.leitura, y = Object.assign({}, x, { doVideo: dia, vend: null, agora: !foi && typeof p === "number" ? Math.ceil(p / 2) : null });
+      if (y.agora === null) {
+        y.sem = foi ? "Já embarcou" : p === null ? "Esgotada" : "Consulte";
+        y.wa = linkWhats("Oi, Leonardo! Vi no vídeo de " + dia + " o cruzeiro " + nome(x) + ", de " + x.embarque.split("-").reverse().join("/") + ", " + x.noites + " noites, cabine " + CAB[x.cab] + ". " + (foi ? "Quero ver outra data parecida." : "Quero uma nova cotação."));
+      }
+      return y;
+    });
+    var g = v.palavra === "QUEDA" ? montar(MV, q, precos) : null, yc = hoje.every(function (x) { return /^yc/.test(x.cab) && !x.tema; });
+    return { novo: true, hoje: hoje, antes: g ? g.hoje.concat(g.antes).filter(function (x) { return !ids[x.id]; }).slice(0, 9) : [],
+      video: { dia: dia, titulo: hoje.length === 1 ? "O cruzeiro do vídeo" : "Os cruzeiros do vídeo", nota: "Preço por pessoa, com 2 adultos na cabine, com taxas, " + (yc ? "com bebidas" : "sem bebidas") + ". O preço do vídeo era o de " + dia + "; o destacado é o de hoje e pode mudar. Confira as regras da tarifa comigo antes de fechar." + (g ? " Nas outras quedas, riscado é o preço típico dos últimos 30 dias." : "") } };
+  }
   // PAINEL DE AEROPORTO (Leonardo, 25/12/2026): cada letra numa plaquinha que vira, relógio com segundos e, a cada minuto, todas
   // embaralham e voltam iguais. É só enfeite: quem usa leitor de tela ouve o aria-label do link. data-c = a letra certa.
   function placa(c, k) { return '<i class="q-l' + (k ? " " + k : "") + '" data-c="' + esc(c) + '">' + (c === " " ? "&nbsp;" : esc(c)) + "</i>"; }
@@ -107,16 +128,23 @@
   // "Mais detalhes" (Leonardo, 25/12/2026: "a pessoa pode não saber que tem que clicar na linha"): a linha inteira é o link e o botão
   // faz parte dela, então tocar no botão ou em qualquer ponto da linha abre a mesma saída.
   function item(x) {
+    if (x.doVideo) return itemVideo(x);
     var d = data(x), extra = [sub(x), CAB[x.cab]].join(" · "), sit = x.vend >= 50 ? ' <span class="q-v">· <b>' + x.vend + "% vendida</b></span>" : "";
     var fala = [nome(x), d[0] + " de " + d[1] + " de " + x.embarque.slice(0, 4), sub(x), "cabine " + CAB[x.cab], "de " + rs(x.antes) + " por " + rs(x.agora) + " por pessoa", x.vend >= 50 ? x.vend + "% vendida" : "", "mais detalhes"].filter(Boolean).join(", ");
     return '<a class="q-item" href="#quedas" data-q="' + esc(x.q || link(x)) + '" data-queda="' + esc(x.id) + '" data-kcab="' + x.cab + '" aria-label="' + esc(fala) + '"><span class="q-data">' + d.map(function (t) { return "<span>" + placas(t) + "</span>"; }).join("") + '</span><span class="q-nome">' + placas(nome16(x)) + '</span><span class="q-info">' + esc(extra) + sit + '</span><span class="q-de">de <s>' + rs(x.antes) + '</s>' + (x.em ? " em " + esc(x.em) : "") + '</span><em class="q-cai">-' + caiu(x) + '%</em><span class="q-preco"><b>R$</b>' + placas(num(x), "q-am") + '</span><span class="q-bt">Mais detalhes</span></a>';
   }
+  // linha de uma saída do vídeo: sem o selo de queda e sem nada riscado, porque o preço pode até ter subido
+  function itemVideo(x) {
+    var d = data(x), sem = x.agora === null, bt = !sem ? "Mais detalhes" : x.sem === "Já embarcou" ? "Consultar outra data" : "Consultar nova cotação", noVideo = "No vídeo, em " + x.doVideo + ": " + rs(x.por);
+    var fala = [nome(x), d[0] + " de " + d[1] + " de " + x.embarque.slice(0, 4), sub(x), "cabine " + CAB[x.cab], noVideo, sem ? x.sem : "hoje " + rs(x.agora) + " por pessoa", bt.toLowerCase()].filter(Boolean).join(", ");
+    return '<a class="q-item q-video" ' + (sem ? 'href="' + esc(x.wa) + '" target="_blank" rel="noopener"' : 'href="#quedas" data-q="' + esc(link(x)) + '" data-queda="' + esc(x.id) + '" data-kcab="' + x.cab + '"') + ' aria-label="' + esc(fala) + '"><span class="q-data">' + d.map(function (t) { return "<span>" + placas(t) + "</span>"; }).join("") + '</span><span class="q-nome">' + placas(nome16(x)) + '</span><span class="q-info">' + esc([sub(x), CAB[x.cab]].join(" · ")) + '</span><span class="q-de">' + esc(noVideo) + '</span><span class="q-preco">' + (sem ? '<b class="q-sem">' + esc(x.sem) + "</b>" : "<b>R$</b>" + placas(num(x), "q-am")) + '</span><span class="q-bt">' + bt + "</span></a>";
+  }
   var NAVIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3h4v3h3v4l4 1.5-2.5 6.5h-13L3 11.5 7 10V6h3Zm-1 5v1.3l3-1.1 3 1.1V8Z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M2 20.5q2.5-2 5 0t5 0 5 0 5 0"/></svg>';
   function html(m) {
-    return '<div class="q-topo">' + NAVIO + '<div><h2>' + (m.pessoal ? 'Baixou na sua pesquisa' : 'Caíram de preço') + '</h2><span>' + (m.pessoal ? 'Desde ' + m.pessoal.dia : 'Saídas de Santos') + '</span></div><div class="q-relogio" aria-hidden="true">' + placas("00:00:00") + "</div></div>" +
+    return '<div class="q-topo">' + NAVIO + '<div><h2>' + (m.video ? m.video.titulo : m.pessoal ? 'Baixou na sua pesquisa' : 'Caíram de preço') + '</h2><span>' + (m.video ? 'Preço de hoje' : m.pessoal ? 'Desde ' + m.pessoal.dia : 'Saídas de Santos') + '</span></div><div class="q-relogio" aria-hidden="true">' + placas("00:00:00") + "</div></div>" +
       '<div class="q-cap" aria-hidden="true"><span>Embarque</span><span>Navio</span><span>Por pessoa</span></div><div class="q-grade">' + m.hoje.map(item).join("") + "</div>" +
       (m.antes.length ? '<details class="q-mais"><summary>Veja mais quedas</summary><div class="q-grade">' + m.antes.map(item).join("") + "</div></details>" : "") +
-      '<p class="q-nota">' + (m.pessoal ? esc(m.pessoal.nota) : 'Preço por pessoa, com 2 adultos na cabine, com taxas, sem bebidas. Riscado: preço típico dos últimos 30 dias, na tarifa mais em conta de cada dia. A tarifa pode ter mudado: confira as regras comigo antes de fechar.') + '</p>';
+      '<p class="q-nota">' + (m.video ? esc(m.video.nota) : m.pessoal ? esc(m.pessoal.nota) : 'Preço por pessoa, com 2 adultos na cabine, com taxas, sem bebidas. Riscado: preço típico dos últimos 30 dias, na tarifa mais em conta de cada dia. A tarifa pode ter mudado: confira as regras comigo antes de fechar.') + '</p>';
   }
   // vira UMA plaquinha: a metade de cima com a letra velha cai e mostra a nova
   function virar(el, c) {
@@ -153,6 +181,6 @@
     }
     bate(); if (!calmo) embaralhar(caixa);
   }
-  var api = { chaveDia: chaveDia, montar: montar, pessoal: pessoal, html: html, link: link, nome: nome, sub: sub, CAB: CAB, placas: placas, nome16: nome16, data: data, num: num, ligar: ligar, embaralhar: embaralhar, hora: hora };
+  var api = { chaveDia: chaveDia, montar: montar, video: video, pessoal: pessoal, html: html, link: link, nome: nome, sub: sub, CAB: CAB, placas: placas, nome16: nome16, data: data, num: num, ligar: ligar, embaralhar: embaralhar, hora: hora };
   if (typeof module !== "undefined") module.exports = api; else raiz.Quedas = api;
 })(typeof window !== "undefined" ? window : globalThis);
