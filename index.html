@@ -1183,13 +1183,18 @@
   .q-p { color: #14181b; margin-right: 1px; vertical-align: middle; }
   .q-cap { display: none; }
   .q-grade { display: grid; gap: 1px; background: #a9b4bc; border-bottom: 1px solid #a9b4bc; }
-  .q-item { display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "nome cai" "data preco" "info de"; gap: 5px 8px; align-items: center; text-decoration: none; color: #16232a; background: linear-gradient(#e4e9ec, #d6dde1); padding: 8px 10px 7px; }
+  .q-item { display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "nome cai" "data preco" "info de" "bt bt"; gap: 5px 8px; align-items: center; text-decoration: none; color: #16232a; background: linear-gradient(#e4e9ec, #d6dde1); padding: 8px 10px 7px; }
   .q-item:hover, .q-item:focus-visible { background: #f6f8f9; }
   .quedas a:focus-visible, .quedas summary:focus-visible { outline: 3px solid #0d4a5c; outline-offset: -3px; }
   .q-nome { grid-area: nome; white-space: nowrap; } .q-data { grid-area: data; white-space: nowrap; } .q-data > span { margin-right: 6px; }
   .q-data, .q-data > span, .q-nome, .q-preco { display: flex; align-items: center; } .q-data .q-l, .q-nome .q-l, .q-preco > * { flex: none; }
   .q-info { grid-area: info; font-size: 13px; line-height: 1.25; } .q-v { white-space: nowrap; } .q-v b { color: #b3261e; }
   .q-de { grid-area: de; font-size: 13px; text-align: right; white-space: nowrap; color: #3d4d56; }
+  /* Botão "Mais detalhes" (25/12/2026): só visual, a linha inteira já é o link. Azul da logo, de margem a margem; com 1000 px ou mais, na
+     mesma linha da data, do navio e do preço, com a altura da plaquinha do preço. */
+  .q-bt { grid-area: bt; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 3px; height: 38px; font-size: 16px; font-weight: 800; line-height: 1; white-space: nowrap; color: #14181b; background: #3cd2e1; border-radius: 8px; box-shadow: 0 2px 0 #1793a3; }
+  .q-bt::after { content: ""; width: 8px; height: 8px; border: solid #14181b; border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg); }
+  .q-item:hover .q-bt, .q-item:focus-visible .q-bt { background: #6fe0eb; }
   .q-cai { grid-area: cai; justify-self: end; font-style: normal; font-weight: 800; font-size: 14px; background: #ffc91f; color: #14181b; border-radius: 4px; padding: 2px 6px; }
   .q-preco { grid-area: preco; --t: 20px; white-space: nowrap; justify-content: flex-end; } .q-preco b { font-size: 16px; margin-right: 4px; } .q-preco .q-l:last-child { margin-right: 0; }
   body.com-quedas .resumo b { color: var(--texto); } body.com-quedas .resumo { color: var(--suave); margin: 12px auto 0; padding: 0 6px; max-width: 760px; }
@@ -1198,8 +1203,9 @@
   @media (max-width: 699px) { .quedas { margin-top: 8px; } }
   @media (max-width: 379px) { .quedas { --t: 15px; } .q-relogio { --t: 14px; } .q-topo svg { display: none; } .quedas h2 { font-size: 17px; } .q-preco { --t: 18px; } .q-item { padding: 7px 8px; gap: 5px 6px; } }
   @media (min-width: 820px) {
-    .q-cap, .q-item { display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; grid-template-areas: "data nome cai preco" ". info de de"; gap: 3px 18px; } .q-item { padding: 8px 16px; }
+    .q-cap, .q-item { display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; grid-template-areas: "data nome cai preco" ". info de de" "bt bt bt bt"; gap: 3px 18px; } .q-item { padding: 8px 16px; }
     .q-cap { display: none; } .q-topo { padding: 9px 16px; } .q-relogio { --t: 22px; } .quedas h2 { font-size: 22px; } .quedas { --t: 19px; } .q-preco { --t: 25px; } .q-preco b { font-size: 19px; } .q-info, .q-de { font-size: 14px; } }
+  @media (min-width: 1000px) { .q-item { grid-template-columns: auto minmax(0,1fr) auto auto auto; grid-template-areas: "data nome cai preco bt" ". info de de ."; } .q-bt { margin: 0; height: 36px; padding: 0 16px; } }
   @media (prefers-reduced-motion: reduce) { .q-l::before { animation: none !important; } }
 </style>
 </head>
@@ -1402,7 +1408,7 @@
 
 <script src="mv.js?v=20261223a"></script>
 <script src="registro.js?v=20261225a"></script>
-<script src="quedas.js?v=20261225c"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="quedas.js?v=20261225m"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";

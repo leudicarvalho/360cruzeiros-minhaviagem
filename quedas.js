@@ -74,10 +74,12 @@
   function data(x) { return [x.embarque.slice(8), MES[+x.embarque.slice(5, 7) - 1], x.embarque.slice(2, 4)]; }
   function caiu(x) { return Math.floor(100 - 100 * x.agora / x.antes + 1e-6); }
   function num(x) { var t = Math.round(x.agora).toLocaleString("pt-BR"); while (t.length < 5) t = " " + t; return t; }
+  // "Mais detalhes" (Leonardo, 25/12/2026: "a pessoa pode não saber que tem que clicar na linha"): a linha inteira é o link e o botão
+  // faz parte dela, então tocar no botão ou em qualquer ponto da linha abre a mesma saída.
   function item(x) {
     var d = data(x), extra = [sub(x), CAB[x.cab]].join(" · "), sit = x.vend >= 50 ? ' <span class="q-v">· <b>' + x.vend + "% vendida</b></span>" : "";
-    var fala = [nome(x), d[0] + " de " + d[1] + " de " + x.embarque.slice(0, 4), sub(x), "cabine " + CAB[x.cab], "de " + rs(x.antes) + " por " + rs(x.agora) + " por pessoa", x.vend >= 50 ? x.vend + "% vendida" : ""].filter(Boolean).join(", ");
-    return '<a class="q-item" href="#quedas" data-q="' + esc(x.q || link(x)) + '" data-queda="' + esc(x.id) + '" data-kcab="' + x.cab + '" aria-label="' + esc(fala) + '"><span class="q-data">' + d.map(function (t) { return "<span>" + placas(t) + "</span>"; }).join("") + '</span><span class="q-nome">' + placas(nome16(x)) + '</span><span class="q-info">' + esc(extra) + sit + '</span><span class="q-de">de <s>' + rs(x.antes) + '</s></span><em class="q-cai">-' + caiu(x) + '%</em><span class="q-preco"><b>R$</b>' + placas(num(x), "q-am") + "</span></a>";
+    var fala = [nome(x), d[0] + " de " + d[1] + " de " + x.embarque.slice(0, 4), sub(x), "cabine " + CAB[x.cab], "de " + rs(x.antes) + " por " + rs(x.agora) + " por pessoa", x.vend >= 50 ? x.vend + "% vendida" : "", "mais detalhes"].filter(Boolean).join(", ");
+    return '<a class="q-item" href="#quedas" data-q="' + esc(x.q || link(x)) + '" data-queda="' + esc(x.id) + '" data-kcab="' + x.cab + '" aria-label="' + esc(fala) + '"><span class="q-data">' + d.map(function (t) { return "<span>" + placas(t) + "</span>"; }).join("") + '</span><span class="q-nome">' + placas(nome16(x)) + '</span><span class="q-info">' + esc(extra) + sit + '</span><span class="q-de">de <s>' + rs(x.antes) + '</s></span><em class="q-cai">-' + caiu(x) + '%</em><span class="q-preco"><b>R$</b>' + placas(num(x), "q-am") + '</span><span class="q-bt">Mais detalhes</span></a>';
   }
   var NAVIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3h4v3h3v4l4 1.5-2.5 6.5h-13L3 11.5 7 10V6h3Zm-1 5v1.3l3-1.1 3 1.1V8Z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M2 20.5q2.5-2 5 0t5 0 5 0 5 0"/></svg>';
   function html(m) {
