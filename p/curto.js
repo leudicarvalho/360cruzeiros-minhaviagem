@@ -13,9 +13,10 @@
   var DONO = "leudicarvalho";
   var GUARDA = "https://mv-pesquisas.360cruzeiros.workers.dev/c/";
   // "cia" (Leonardo, 18/12/2026, TAREFAS 593): cia=tematico abre a página já em "Temáticos". ANTES: a companhia não passava.
+  // "d0" (Leonardo, 25/12/2026): o dia em que o link foi criado (AAAAMMDD), para o painel "Baixou na sua pesquisa".
   // "n" (ERRO 11, Leonardo, 21/12/2026, "Pode aplicar"): código do número que o guarda-pesquisas põe na pesquisa quando
   // recebe o telefone; a página passa à calculadora, que manda o "Usar este pacote" sem pedir o WhatsApp. ANTES: não passava.
-  var CHAVES = ["t", "p", "de", "ate", "a", "c", "k", "b", "i", "cia", "id", "n"];
+  var CHAVES = ["t", "p", "de", "ate", "a", "c", "k", "b", "i", "cia", "id", "n", "d0"];
 
   // "?k3F9x2" -> { codigo: "k3F9x2" } (guarda-pesquisas); "?0123abcd...(32)" -> { gist: "0123abcd..." }; outra coisa = null
   function lerCurto(busca) {
@@ -43,6 +44,22 @@
     if (!v.id) return null;
     return "?" + CHAVES.filter(function (k) { return k in v; }).map(function (k) { return k + "=" + v[k]; }).join("&");
   }
-  var api = { lerCurto: lerCurto, urlArquivo: urlArquivo, montarBusca: montarBusca };
+  // DIA DOS LINKS ANTIGOS (Leonardo, 25/12/2026): link de antes de 25/12 não tem o d0; o dia vem de dados/desde.json, pelo código do
+  // link (62^6) embaralhado com PBKDF2, que ninguém desfaz. Nunca segura a página: 1,5 s ou qualquer erro = '' (segue sem o dia).
+  function chaveCodigo(codigo) {
+    var s = raiz.crypto.subtle, t = function (x) { return new TextEncoder().encode(x); };
+    return s.importKey("raw", t(codigo), "PBKDF2", false, ["deriveBits"]).then(function (k) {
+      return s.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: t("360cruzeiros-desde"), iterations: 60000 }, k, 64);
+    }).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); });
+  }
+  function diaDoCodigo(c, espera) {
+    return Promise.race([
+      Promise.resolve().then(function () { return Promise.all([fetch("../dados/desde.json").then(function (r) { return r.json(); }), chaveCodigo(c.codigo || c.gist)]); })
+        .then(function (r) { var d = r[0][r[1]]; return /^20\d\d-\d\d-\d\d$/.test(d) ? d.replace(/-/g, "") : ""; }).catch(function () { return ""; }),
+      new Promise(function (ok) { setTimeout(function () { ok(""); }, espera || 1500); })
+    ]);
+  }
+  function comDia(busca, dia) { return dia && !/[?&]d0=/.test(busca) ? busca + "&d0=" + dia : busca; }
+  var api = { lerCurto: lerCurto, urlArquivo: urlArquivo, montarBusca: montarBusca, chaveCodigo: chaveCodigo, diaDoCodigo: diaDoCodigo, comDia: comDia };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.Curto = api;
-})(this);
+})(typeof window !== "undefined" ? window : globalThis);

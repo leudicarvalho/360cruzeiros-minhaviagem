@@ -18,7 +18,7 @@
   p { font-size: 16px; line-height: 1.5; max-width: 420px; margin: 0 auto 18px; }
   a.btn { display: inline-block; background: #15803d; color: #fff; padding: 12px 20px; border-radius: 10px; text-decoration: none; font-weight: 700; }
 </style>
-<script src="curto.js?v=20261221n"></script>
+<script src="curto.js?v=20261225a"></script>
 </head><body>
 <p id="msg">Abrindo a sua página de cruzeiro...</p>
 <p id="falhou" hidden><a class="btn" id="abrir" href="../">Abrir a página de cruzeiros</a></p>
@@ -31,6 +31,7 @@
   }
   if (!c) { location.replace('../'); return; }
   var tentativas = 0;
+  var dia = Curto.diaDoCodigo(c);   // o dia dos links de antes de 25/12/2026, em paralelo
   function tentar() {
     tentativas++;
     fetch(Curto.urlArquivo(c), { cache: 'no-store' })
@@ -38,7 +39,8 @@
       .then(function (t) {
         var busca = Curto.montarBusca(t);
         if (!busca) throw new Error('arquivo');
-        location.replace('../' + busca);
+        if (/[?&]d0=/.test(busca)) return location.replace('../' + busca);
+        return dia.then(function (d) { location.replace('../' + Curto.comDia(busca, d)); });
       })
       .catch(function () { if (tentativas < 3) setTimeout(tentar, 1500); else falhar(); });
   }

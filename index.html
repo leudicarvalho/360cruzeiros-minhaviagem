@@ -1194,6 +1194,7 @@
      mesma linha da data, do navio e do preço, com a altura da plaquinha do preço. */
   .q-bt { grid-area: bt; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 3px; height: 38px; font-size: 16px; font-weight: 800; line-height: 1; white-space: nowrap; color: #14181b; background: #3cd2e1; border-radius: 8px; box-shadow: 0 2px 0 #1793a3; }
   .q-bt::after { content: ""; width: 8px; height: 8px; border: solid #14181b; border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg); }
+  .q-embaixo .q-bt::after { transform: translateY(2px) rotate(225deg); }   /* painel embaixo da lista: o toque leva para cima (Leonardo, 25/12/2026) */
   .q-item:hover .q-bt, .q-item:focus-visible .q-bt { background: #6fe0eb; }
   .q-cai { grid-area: cai; justify-self: end; font-style: normal; font-weight: 800; font-size: 14px; background: #ffc91f; color: #14181b; border-radius: 4px; padding: 2px 6px; }
   .q-preco { grid-area: preco; --t: 20px; white-space: nowrap; justify-content: flex-end; } .q-preco b { font-size: 16px; margin-right: 4px; } .q-preco .q-l:last-child { margin-right: 0; }
@@ -1408,7 +1409,7 @@
 
 <script src="mv.js?v=20261223a"></script>
 <script src="registro.js?v=20261225a"></script>
-<script src="quedas.js?v=20261225o"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="quedas.js?v=20261225p"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -2625,7 +2626,7 @@
     pesquisou = true;
     registrar('pesquisou', MV.linkPesquisa(f, '') + '|' + $('n-pesq').textContent);   // a pesquisa e quantas saídas
     guardar('mv_ult', JSON.stringify({ q: MV.linkPesquisa(f, ''), cia: f.cia, navio: f.navio })); diaDaPesquisa(f);   // para o "Baixou na sua pesquisa" (25/12/2026)
-    if (quedaPessoal) mostrarQuedas(f);   // o painel era da pesquisa anterior
+    if (quedaPessoal) mostrarQuedas(Object.assign({}, f));   // o painel era da pesquisa anterior
     novaLista(); desenhar();
     $('filtros').classList.remove('sem-pesquisa');
     if ($('filtros').classList.contains('aberto')) $('mudar').onclick();
@@ -2769,13 +2770,34 @@
   }
   // DIA DA PESQUISA (Leonardo, 25/12/2026): mv_dias = {pesquisa: leitura de preços do dia em que ela foi vista pela 1ª vez neste
   // aparelho}. É o "Desde dd/mm" do painel de quem já pesquisou. Fica só no aparelho, sem telefone nem código; guarda as 20 últimas.
+  // "entender a diferença" (b=entender) mostra os preços sem pacote: é a mesma pesquisa de b=sem (revisão de 25/12)
+  function semDuvida(p) { return Object.assign({}, p, p.b === 'entender' ? { b: 'sem' } : {}); }
+  function chaveDias(p) { return MV.linkPesquisa(semDuvida(p), '') + (p.cia && p.cia !== 'todas' ? '&cia=' + p.cia : '') + (p.navio ? '&navio=' + p.navio : ''); }
   function diaDaPesquisa(p, dia1) {   // dia1 = o dia do link do aviso de queda: só entra se ainda não há dia guardado
     // companhia e navio não vão no linkPesquisa: sem eles aqui, "só Costa" e "MSC e Costa" dividiam o mesmo dia
-    var k = MV.linkPesquisa(p, '') + (p.cia && p.cia !== 'todas' ? '&cia=' + p.cia : '') + (p.navio ? '&navio=' + p.navio : ''), d = {};
+    var k = chaveDias(p), d = {};
     try { d = JSON.parse(ler('mv_dias') || '{}'); } catch (x) { d = {}; }
     if (!d || typeof d !== 'object' || Array.isArray(d)) d = {};
+    var ve = p.b === 'entender' && d[k.replace('&b=sem', '&b=entender')]; if (!d[k] && ve) d[k] = ve;   // guardado antes da revisão
     if (!/^20\d\d-\d\d-\d\d$/.test(d[k] || '')) { if (!dados) return ''; d[k] = dia1 || dados.leitura; Object.keys(d).slice(0, -20).forEach(function (x) { delete d[x]; }); guardar('mv_dias', JSON.stringify(d)); }
     return d[k];
+  }
+  // DIA ANTIGO (Leonardo, 25/12/2026: "Sim, com revisão"): quem já tinha link ou pesquisa antes de 25/12 não tem o dia no aparelho.
+  // Vem do link (&d0=, só se a pesquisa na tela é a do link; nos links antigos quem põe é a página /p/) ou de dados/desde.json
+  // pelo sorteio do aparelho; vale o mais antigo, e o aparelho passa a guardar esse. ANTES: a conta deles começava na 1ª vez que
+  // abrissem a página de 25/12 em diante. REVISÃO: o arquivo tem 2,5 s para chegar, senão o painel segue sem ele.
+  function diaAntigo(pesq) {
+    var k = MV.linkPesquisa(semDuvida(pesq), ''), d0 = (/[?&]d0=(20\d\d)(\d\d)(\d\d)(&|$)/.exec(buscaAberta) || []).slice(1, 4).join('-'), l = doLink && semDuvida(doLink), dev = ler('mv_dev');
+    if (l) ajustarTemporada(l, MV.temporadas(dados.saidas, dados.leitura));
+    if (!l || MV.linkPesquisa(l, '') !== k) d0 = '';
+    if (!dev || pesq.navio || pesq.cia && pesq.cia !== 'todas') return Promise.resolve(d0);   // o registro antigo não dizia a companhia
+    return Promise.race([fetch('dados/desde.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }), new Promise(function (ok) { setTimeout(ok, 2500); })]).then(function (j) {
+      return [d0, j && j[Quedas.chaveDia(dev, k)]].filter(function (x) { return /^20\d\d-\d\d-\d\d$/.test(x || ''); }).sort()[0] || '';
+    });
+  }
+  function recuarDia(pesq, dia) {   // só troca por um dia mais antigo
+    if (!(dia < diaDaPesquisa(pesq))) return;
+    try { var d = JSON.parse(ler('mv_dias') || '{}'); d[chaveDias(pesq)] = dia; guardar('mv_dias', JSON.stringify(d)); } catch (x) { /* o painel segue com o dia, só não guarda */ }
   }
   // Nunca pesquisou (ou veio do Instagram, que manda olhar o topo): painel geral no topo. Já pesquisou e algo baixou: "Baixou na sua
   // pesquisa" no topo. Já pesquisou e nada baixou: a pesquisa dele primeiro e o geral embaixo da lista (sem lista na tela = no topo).
@@ -2804,11 +2826,19 @@
     quedaPessoal = false;
     if (nova) $('quedas').hidden = true;
     var aviso = nova || ig ? null : avisoDoLink(pesq), dia = aviso ? aviso.dia : pesq ? diaDaPesquisa(pesq) : '';
-    if (ig || !(dia < dados.leitura) || !dia) return quedasGerais(ig || !(nova || temPref), vez);
+    if (ig || !dia) return quedasGerais(ig || !(nova || temPref), vez);
     quedaPessoal = true;
-    pedirHistorico();
-    histPedido.then(function () {
-      if (vez !== vezQueda) return;   // refez a pesquisa enquanto o histórico chegava
+    var velho = '';
+    Promise.resolve(aviso ? '' : diaAntigo(pesq)).then(function (v) {
+      if (vez !== vezQueda) return null;
+      velho = v;
+      if (!(dia < dados.leitura) && !(v && v < dados.leitura)) { quedaPessoal = false; quedasGerais(!(nova || temPref), vez); return null; }   // sem esperar o histórico
+      pedirHistorico();
+      return histPedido.then(function () { return true; });
+    }).then(function (segue) {
+      if (!segue || vez !== vezQueda) return;   // refez a pesquisa enquanto o histórico chegava
+      velho = velho && (hist && hist.dias || []).filter(function (x) { return x <= velho; }).pop();   // a leitura de preços daquele dia
+      if (velho && velho < dia) { dia = velho; recuarDia(pesq, dia); }
       if (aviso) {   // o dia tem que existir no histórico; senão é link montado à mão e vale o dia guardado
         var lido = (hist && hist.dias || []).filter(function (x) { return x <= aviso.dia; }).pop();
         dia = diaDaPesquisa(pesq, lido); if (lido) dia = lido; else aviso = null;
@@ -2825,7 +2855,7 @@
   function porPainel(m, topo) {
     var q = $('quedas'), y = $('topo-lista').getBoundingClientRect().top, parado = window.pageYOffset > 0 || tocouTela, raizCss = document.documentElement.style;
     if (topo) raizCss.overflowAnchor = 'none';
-    q.innerHTML = Quedas.html(m); q.classList.toggle('q-pessoal', !!m.pessoal);
+    q.innerHTML = Quedas.html(m); q.classList.toggle('q-pessoal', !!m.pessoal); q.classList.toggle('q-embaixo', !topo);
     if (topo) { document.body.classList.add('com-quedas'); document.querySelector('header').after(q); q.after($('resumo')); } else $('sem-preco').after(q);
     q.hidden = false; Quedas.ligar(q);
     // o painel chega depois da lista: quem já desceu ou tocou na tela continua vendo o mesmo ponto. Mede pela lista, que não gruda

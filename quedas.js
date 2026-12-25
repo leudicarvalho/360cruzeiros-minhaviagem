@@ -49,7 +49,15 @@
     out = out.sort(function (x, y) { return (y.av - x.av) || y.d - x.d; }).slice(0, 3).sort(function (x, y) { return x.embarque < y.embarque ? -1 : 1; });
     yc = out.some(function (x) { return x.yc; });
     var dl = aviso ? aviso.dia : dia, dm = dl.slice(8) + "/" + dl.slice(5, 7);
-    return { novo: true, hoje: out, antes: [], pessoal: { dia: dm, nota: "Preço por pessoa, " + (a === "1" ? "1 adulto" : a + " adultos") + " na cabine, com taxas, " + (yc && out.every(function (x) { return x.yc; }) ? "com bebidas" : BEB[f.b] + (yc && f.b === "sem" ? " (as que já incluem, com bebidas)" : "")) + ". Riscado: o preço de " + dm + "" + (aviso ? (out.some(function (x) { return x.em; }) ? ", ou do dia escrito ao lado." : ".") : ", quando você viu esta pesquisa.") } };
+    return { novo: true, hoje: out, antes: [], pessoal: { dia: dm, nota: "Preço por pessoa, " + (a === "1" ? "1 adulto" : a + " adultos") + " na cabine, com taxas, " + (yc && out.every(function (x) { return x.yc; }) ? "com bebidas" : BEB[f.b] + (yc && f.b === "sem" ? " (as que já incluem, com bebidas)" : "")) + ". Riscado: o preço de " + dm + "" + (out.some(function (x) { return x.em; }) ? ", ou do dia escrito ao lado." : ".") } };
+  }
+  // Chave de dados/desde.json (gerar_desde.js): o sorteio do aparelho (mv_dev) + pesquisa, embaralhados (cyrb53). Nunca o
+  // código do cliente: são 6 números, e a revisão de 25/12 mostrou que dava para descobrir tentando todos.
+  function chaveDia(quem, pesquisa) {
+    var t = quem + "|" + pesquisa, a = 0xdeadbeef, b = 0x41c6ce57;
+    for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
   }
   // o que mostrar: {hoje: [3], antes: [...]}; null = sem bloco
   function montar(MV, q, precos) {
@@ -126,6 +134,6 @@
     }
     bate(); if (!calmo) embaralhar(caixa);
   }
-  var api = { montar: montar, pessoal: pessoal, html: html, link: link, nome: nome, sub: sub, CAB: CAB, placas: placas, nome16: nome16, data: data, num: num, ligar: ligar, embaralhar: embaralhar, hora: hora };
+  var api = { chaveDia: chaveDia, montar: montar, pessoal: pessoal, html: html, link: link, nome: nome, sub: sub, CAB: CAB, placas: placas, nome16: nome16, data: data, num: num, ligar: ligar, embaralhar: embaralhar, hora: hora };
   if (typeof module !== "undefined") module.exports = api; else raiz.Quedas = api;
 })(typeof window !== "undefined" ? window : globalThis);
