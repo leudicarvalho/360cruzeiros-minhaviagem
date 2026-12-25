@@ -9,34 +9,53 @@
   function sub(x) { var t = x.tema && (x.navio.split(" - ")[1] || (/^Zeca/.test(x.navio) ? "Samba" : "Temático")); return [x.tema ? t : x.festa, x.noites + " noites"].filter(Boolean).join(" · "); }
   function precoAgora(MV, saidas, x) {
     var s0 = saidas.filter(function (s) { return s.id === x.id; })[0]; if (!s0) return null;
-    var s = MV.preparar(s0, { a: 2, c: 0, b: "sem", k: "todas", p: "todas", cia: "todas" }), o = (s.ocup || {})["2"], v = o && o.cab[x.cab], b = ((s0.ocup || {})["2"] || { cab: {} }).cab[x.cab];
-    if (typeof v !== "number" || typeof b !== "number" || o.inc && o.inc[x.cab]) return null;   // só vendida com bebida: não é "sem bebidas"
-    return { por: Math.ceil(v / 2), semCupom: b / 2 };
+    var s = MV.preparar(s0, { a: 2, c: 0, b: "sem", k: "todas", p: "todas", cia: "todas" }), o = (s.ocup || {})["2"], v = o && o.cab[x.cab];
+    if (typeof v !== "number" || o.inc && o.inc[x.cab]) return null;   // só vendida com bebida: não é "sem bebidas"
+    return { por: Math.ceil(v / 2), exato: v / 2 };
   }
   function link(x) { return "?t=todos&a=2&c=0&b=sem&k=" + x.cab + "&cia=" + x.cia + "&de=" + x.embarque + "&ate=" + x.embarque; }
   // PAINEL DE QUEM JÁ PESQUISOU (Leonardo, 25/12/2026: "Pode fazer"): o que baixou nas saídas da pesquisa dele desde o dia em que
   // a viu pela primeira vez neste aparelho (dia = a leitura de preços daquele dia). Mesma conta da página (MV.linhaDoTempo e MV.total:
   // pessoas, cabine e pacote dele) e a régua do aviso do WhatsApp: 5% e R$ 100 no total, até 35% (acima = valor estranho), com
-  // o preço lido naquele mesmo dia. Cupom sozinho não é queda. Criança ou 5+ pessoas: sem painel (preço é o máximo).
+  // o preço lido naquele mesmo dia. O CUPOM CONTA COMO QUEDA (Leonardo, 25/12/2026: "O cupom é uma queda real"; "Sim, contar"; ANTES:
+  // o preço sem ele também tinha que cair), só onde a leitura de hoje o aplicou naquela saída e cabine. Criança ou 5+ pessoas: sem painel (preço é o máximo).
   // Qualquer cabine = só a mais em conta de hoje, e só se ela ficou abaixo da mais em conta daquele dia (revisão de 25/12: a Interna
   // esgotava, a Varanda caía e o painel dizia "baixou" com o menor preço da saída mais alto). null = nada baixou.
   var BEB = { sem: "sem bebidas", soft: "com o pacote sem álcool", basico: "com o pacote alcoólico básico", premium: "com o pacote alcoólico premium" };
-  // aviso = {dia, saidas: {"id~cabine": dia}} do link do aviso de queda (&dq= e &ds=): as saídas da mensagem entram primeiro, sem os
-  // cortes de cupom e de cabine mais em conta e com o preço "estava" do dia de cada uma (a última leitura até ele), porque o cliente
+  // aviso = {dia, saidas: {"id~cabine": dia}} do link do aviso de queda (&dq= e &ds=): as saídas da mensagem entram primeiro, sem o
+  // corte de cabine mais em conta e com o preço "estava" do dia de cada uma (a última leitura até ele), porque o cliente
   // tem que achar aqui a mesma saída, o mesmo preço e o mesmo dia da mensagem (25/12/2026).
+  // YACHT CLUB: de 22 a 25/12/2026 a leitura só trazia o cupom da categoria mais barata. Dia em que a lotação tinha cupom e a
+  // categoria de hoje ficou sem ele não serve de "estava": o preço não mudou, só não era lido. Mesma regra do alerta_queda.py
+  // (cupom_yc_desde e precos_do_dia). Vale até o 1º dia em que a leitura trouxe as duas categorias na mesma lotação.
+  function ycSemLer(hist) {
+    var tem = function (h, k, i) { return (h[k] || []).some(function (q) { return q[0] === i; }); }, desde = Infinity;
+    Object.keys(hist.saidas || {}).forEach(function (id) { Object.keys(hist.saidas[id]).forEach(function (a) {
+      var h = hist.saidas[id][a]; if (h.cp_yc && h.cp_yc2) h.cp_yc.forEach(function (q) { if (q[0] < desde && tem(h, "cp_yc2", q[0])) desde = q[0]; });
+    }); });
+    return function (id, a, cab, dia) {
+      var h = (hist.saidas[id] || {})[a], i = hist.dias.indexOf(dia);
+      if (!/^yc/.test(cab) || !h || i >= desde || tem(h, "cp_" + cab, i)) return false;
+      return Object.keys(h).some(function (k) {
+        if (/^cp_/.test(k)) return tem(h, k, i);
+        if (!/^tar_/.test(k)) return false;
+        var u = h[k].filter(function (q) { return q[0] <= i; }).pop(); return !!u && (u[2] > 0 || u[4] > 0);
+      });
+    };
+  }
   function pessoal(MV, hist, precos, pesq, dia, hoje, aviso) {
     if (!dia || !(dia < precos.leitura) || !hist || !hist.dias || !hist.dias.length) return null;
     var f = Object.assign({}, pesq, { b: pesq.b === "entender" ? "sem" : pesq.b, ordem: "preco", navio: pesq.navio || "", g: "", cia: pesq.cia || "todas" }), a = MV.lotacao(f), out = [], yc = false;
     if (f.c !== "0" || a === "5") return null;
-    var noDia = function (s, c) { return MV.linhaDoTempo(hist, s.id, a, c, f.b).filter(function (p) { return p[0] === dia; })[0]; };
+    var semLer = ycSemLer(hist), noDia = function (s, c) { return MV.linhaDoTempo(hist, s.id, a, c, f.b).filter(function (p) { return p[0] === dia; })[0]; };
     MV.filtrar(precos.saidas, f, hoje || precos.leitura).lista.forEach(function (s) {
       if (s.bebidas === "a bordo" && f.b !== "sem") return;   // temático não tem o pacote da pesquisa: a nota não pode dizer que tem
       var cabs = MV.cabinesDe(f.k).map(function (c) { return { c: c, v: MV.total(s, a, c, f.b) }; }).filter(function (x) { return typeof x.v === "number"; }).sort(function (x, y) { return x.v - y.v; }), melhor = null;
       (f.k === "todas" ? cabs.slice(0, 1) : cabs).forEach(function (x) {
         var pts = MV.linhaDoTempo(hist, s.id, a, x.c, f.b), ul = pts[pts.length - 1], da = aviso && aviso.saidas[s.id + "~" + x.c], av = !!da, ref = av ? pts.filter(function (p) { return p[0] <= da; }).pop() : noDia(s, x.c);
-        if (!ref || !ul || ul[0] !== precos.leitura || !ref[1] || !ul[1] || ref[3] || ul[3] || Math.abs(ul[1] - x.v) > 2) return;
-        var d = ref[1] - x.v, sem = (ref[4] || ref[1]) - (ul[4] || ul[1]), p = d / ref[1], ps = sem / (ref[4] || ref[1]);
-        if (d < 100 || p < 0.05 || p > 0.35 || (!av && (sem < 100 || ps < 0.05))) return;
+        if (!ref || !ul || ul[0] !== precos.leitura || !ref[1] || !ul[1] || ref[3] || ul[3] || Math.abs(ul[1] - x.v) > 2 || semLer(s.id, a, x.c, ref[0])) return;
+        var d = ref[1] - x.v, p = d / ref[1];
+        if (d < 100 || p < 0.05 || p > 0.35) return;
         if (!av && f.k === "todas" && MV.cabinesDe(f.k).some(function (c) { var r = noDia(s, c); return r && r[1] && r[1] <= x.v; })) return;
         if (!melhor || (av && !melhor.av) || (av === melhor.av && d > melhor.d)) melhor = { av: av, em: av && da !== aviso.dia ? da : "", d: d, c: x.c, de: ref[1], por: x.v };
       });
@@ -64,7 +83,7 @@
     if (!q || !q.posts || !q.posts.length) return null;
     var p = q.posts.slice().sort(function (a, b) { return a.dia < b.dia ? 1 : -1; });
     // vivo = ainda à venda e 10% ou mais abaixo do preço típico, com o preço de agora
-    var vivo = function (x) { var v = precoAgora(MV, precos.saidas, x); return !v || !(x.antes > 0) || !(v.semCupom <= x.antes * 0.9) ? null : Object.assign({}, x, { agora: v.por }); };   // o cupom sozinho não é queda
+    var vivo = function (x) { var v = precoAgora(MV, precos.saidas, x); return !v || !(x.antes > 0) || !(v.exato <= x.antes * 0.9) ? null : Object.assign({}, x, { agora: v.por }); };   // já com o cupom que vale hoje nesta saída
     var novo = p[0].dia === precos.leitura, hoje = novo ? p[0].saidas.map(vivo).filter(Boolean) : [], vi = {}, antes = [];
     if (hoje.length < 3) { novo = false; hoje = []; }
     hoje.forEach(function (x) { vi[x.id] = 1; });
