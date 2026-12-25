@@ -970,7 +970,7 @@
     var cp = {};
     (h["cp_" + cab] || []).forEach(function (q) { cp[q[0]] = q[1]; });
     // Tarifas com bebida por pacote (série tar_<cab>, 25/12/2026): só os dias em que mudou; vale a última até o dia. i = 0 sem, 1 com cupom.
-    var tar = pk ? h["tar_" + cab] || [] : [];
+    var tar = h["tar_" + cab] || [];
     function tarDia(d, i) {
       var u = null, m;
       tar.forEach(function (q) { if (q[0] <= d) u = q; });
@@ -985,7 +985,13 @@
       // Antes da 1ª leitura das tarifas por pacote não se sabe o Premium incluso: o dia sairia mais caro do que foi e pareceria queda.
       if (b === "premium" && tar.length && tar[0][3] && hist.tarDesde && dia < hist.tarDesde && p[2] !== 2) return;
       // Marca 2 = dia só com bebida inclusa (22/11/2026): o valor já tem o pacote, nunca soma; 4º campo true.
-      if (p[2] === 2) { out.push([dia, v === 0 ? null : Math.round(v), false, true]); return; }
+      // Com a tarifa do pacote pedido e o cupom do dia, como no card (revisão de 25/12/2026). ANTES: sempre o valor sem cupom.
+      if (p[2] === 2) {
+        var si = !v ? null : cab === "vex" ? v : menorDe(b === "premium" ? undefined : v, tarDia(p[0], 0)) || v;
+        if (si && typeof tc === "number" && tc < si - 0.5) out.push([dia, Math.round(tc), false, true, Math.round(si)]);
+        else out.push([dia, si === null ? null : Math.round(si), false, true]);
+        return;
+      }
       if (pk) {
         var ult = null;
         pk.forEach(function (q) { if (q[0] <= p[0]) ult = q; });
