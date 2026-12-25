@@ -520,8 +520,13 @@
       // Com o cupom valem dois caminhos, o mais barato ganha (25/12/2026): a cabine com cupom + pacote avulso (o cupom não vale no
       // pacote avulso) ou a tarifa que já traz a bebida, que também tem o cupom. ANTES: só o primeiro.
       Object.keys(cab).forEach(function (c) {
-        var v = o.cup.cab[c], x = inc[c], so = x && !x.promo, extra = quer && pk ? Number(a) * pk.v : 0;
+        var v = o.cup.cab[c], x = inc[c], so = x && !x.promo, yc = c === "yc" || c === "yc2", extra = quer && pk ? Number(a) * pk.v : 0;
         if (typeof cab[c] !== "number") return;
+        // Yacht Club (25/12/2026): o cupom da mesma categoria; a bebida já está na tarifa, o pacote não entra na conta.
+        if (yc) {
+          if (typeof v === "number" && !g && v < cab[c] - 0.5) { dif[c] = Math.round(cab[c] - v); cab[c] = v; tem = true; }
+          return;
+        }
         var hoje = x ? (NIVEL_ORDEM[x.nivel] >= quer ? cab[c] : Infinity) : quer && !pk ? Infinity : cab[c] + extra;
         var a1 = typeof v === "number" && !so && !g && (!quer || pk) ? v + extra : Infinity;
         var t = melhorTarifa(o, c, quer, 1), gratis = !!t && !so && typeof v === "number" && t.v <= v + 1;
