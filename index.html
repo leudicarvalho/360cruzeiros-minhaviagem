@@ -1408,7 +1408,7 @@
 
 <script src="mv.js?v=20261223a"></script>
 <script src="registro.js?v=20261225a"></script>
-<script src="quedas.js?v=20261225n"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="quedas.js?v=20261225o"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -2769,12 +2769,12 @@
   }
   // DIA DA PESQUISA (Leonardo, 25/12/2026): mv_dias = {pesquisa: leitura de preços do dia em que ela foi vista pela 1ª vez neste
   // aparelho}. É o "Desde dd/mm" do painel de quem já pesquisou. Fica só no aparelho, sem telefone nem código; guarda as 20 últimas.
-  function diaDaPesquisa(p, aviso) {   // aviso = o dia que veio no link do aviso de queda: troca o guardado
+  function diaDaPesquisa(p, dia1) {   // dia1 = o dia do link do aviso de queda: só entra se ainda não há dia guardado
     // companhia e navio não vão no linkPesquisa: sem eles aqui, "só Costa" e "MSC e Costa" dividiam o mesmo dia
     var k = MV.linkPesquisa(p, '') + (p.cia && p.cia !== 'todas' ? '&cia=' + p.cia : '') + (p.navio ? '&navio=' + p.navio : ''), d = {};
     try { d = JSON.parse(ler('mv_dias') || '{}'); } catch (x) { d = {}; }
     if (!d || typeof d !== 'object' || Array.isArray(d)) d = {};
-    if (aviso || !/^20\d\d-\d\d-\d\d$/.test(d[k] || '')) { if (!dados) return ''; d[k] = aviso || dados.leitura; Object.keys(d).slice(0, -20).forEach(function (x) { delete d[x]; }); guardar('mv_dias', JSON.stringify(d)); }
+    if (!/^20\d\d-\d\d-\d\d$/.test(d[k] || '')) { if (!dados) return ''; d[k] = dia1 || dados.leitura; Object.keys(d).slice(0, -20).forEach(function (x) { delete d[x]; }); guardar('mv_dias', JSON.stringify(d)); }
     return d[k];
   }
   // Nunca pesquisou (ou veio do Instagram, que manda olhar o topo): painel geral no topo. Já pesquisou e algo baixou: "Baixou na sua
@@ -2786,23 +2786,34 @@
   function ultimaPesquisa() {
     try { var u = JSON.parse(ler('mv_ult') || 'null'); return u && typeof u.q === 'string' ? Object.assign(MV.lerPesquisa(u.q), { cia: String(u.cia || 'todas'), navio: String(u.navio || '') }) : null; } catch (x) { return null; }
   }
+  // AVISO DE QUEDA (Leonardo, 25/12/2026: "Pode colocar"): o link do aviso traz &dq= (o dia do preço "estava" da maior queda) e &ds=
+  // (id~cabine~AAAAMMDD das saídas da mensagem). Vale só nesta visita e só se a pesquisa na tela é a do link, também no link já
+  // superado por um Salvar. REVISÃO de 25/12: "todas as datas" vira a temporada aberta na tela (ajustarTemporada) e a comparação
+  // tem que ser com o link ajustado igual, senão o painel não abria; a conta usa o período original, que inclui a outra temporada.
+  function avisoDoLink(pesq) {
+    var dq = (/[?&]dq=(20\d\d-\d\d-\d\d)(&|$)/.exec(buscaAberta) || [])[1], ds = (/[?&]ds=([\w~.-]+)/.exec(buscaAberta) || [])[1], o = {};
+    if (!dq || !(dq < dados.leitura) || !doLink || !pesq) return null;
+    var l = Object.assign({}, doLink); ajustarTemporada(l, MV.temporadas(dados.saidas, dados.leitura));
+    if (MV.linkPesquisa(l, '') !== MV.linkPesquisa(pesq, '')) return null;
+    (ds || '').split('.').slice(0, 5).forEach(function (x) { var p = x.split('~'), d = p[2] || ''; if (p[1]) o[p[0] + '~' + p[1]] = /^20\d{6}$/.test(d) ? d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6) : dq; });
+    return { dia: dq, saidas: o };
+  }
   function mostrarQuedas(nova) {
     if (!window.Quedas) return;
-    // DIA DO AVISO (Leonardo, 25/12/2026: "Pode colocar"): o link do aviso de queda traz &dq= (o dia do preço "estava" da mensagem).
-    // Vale para a pesquisa do link, no lugar do dia guardado, também no link já superado por um Salvar.
-    var dq = (/[?&]dq=(20\d\d-\d\d-\d\d)(&|$)/.exec(buscaAberta) || [])[1];
-    if (!nova && doLink && dq && dq < dados.leitura) diaDaPesquisa(doLink, dq);
     var vez = ++vezQueda, ult = nova || temPref ? null : ultimaPesquisa(), pesq = nova || (temPref ? salva : ult), ig = !nova && /[?&]o=ig(&|$)/.test(location.search);
     quedaPessoal = false;
     if (nova) $('quedas').hidden = true;
-    var dia = pesq ? diaDaPesquisa(pesq) : '', ds = (/[?&]ds=([\w~.-]+)/.exec(buscaAberta) || [])[1];
-    var avisadas = !nova && dq && ds && pesq && doLink && MV.linkPesquisa(pesq, '') === MV.linkPesquisa(doLink, '') ? ds.split('.') : [];
+    var aviso = nova || ig ? null : avisoDoLink(pesq), dia = aviso ? aviso.dia : pesq ? diaDaPesquisa(pesq) : '';
     if (ig || !(dia < dados.leitura) || !dia) return quedasGerais(ig || !(nova || temPref), vez);
     quedaPessoal = true;
     pedirHistorico();
     histPedido.then(function () {
       if (vez !== vezQueda) return;   // refez a pesquisa enquanto o histórico chegava
-      var m = null; try { m = Quedas.pessoal(MV, hist, dados, pesq, dia, dados.leitura, avisadas); } catch (x) { m = null; }
+      if (aviso) {   // o dia tem que existir no histórico; senão é link montado à mão e vale o dia guardado
+        var lido = (hist && hist.dias || []).filter(function (x) { return x <= aviso.dia; }).pop();
+        dia = diaDaPesquisa(pesq, lido); if (lido) dia = lido; else aviso = null;
+      }
+      var m = null; try { m = Quedas.pessoal(MV, hist, dados, aviso ? doLink : pesq, dia, dados.leitura, aviso); } catch (x) { m = null; }
       if (!m) { quedaPessoal = false; return quedasGerais(!(nova || temPref), vez); }
       if (ult) m.pessoal.nota = 'Sua pesquisa: ' + MV.resumo(pesq) + '. ' + m.pessoal.nota;
       porPainel(m, true);
