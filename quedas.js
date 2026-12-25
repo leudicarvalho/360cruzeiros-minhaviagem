@@ -97,7 +97,7 @@
     return '<div class="q-topo">' + NAVIO + '<div><h2>' + (m.pessoal ? 'Baixou na sua pesquisa' : 'Caíram de preço') + '</h2><span>' + (m.pessoal ? 'Desde ' + m.pessoal.dia : 'Saídas de Santos') + '</span></div><div class="q-relogio" aria-hidden="true">' + placas("00:00:00") + "</div></div>" +
       '<div class="q-cap" aria-hidden="true"><span>Embarque</span><span>Navio</span><span>Por pessoa</span></div><div class="q-grade">' + m.hoje.map(item).join("") + "</div>" +
       (m.antes.length ? '<details class="q-mais"><summary>Veja mais quedas</summary><div class="q-grade">' + m.antes.map(item).join("") + "</div></details>" : "") +
-      '<p class="q-nota">' + (m.pessoal ? esc(m.pessoal.nota) : '2 adultos na cabine, com taxas, sem bebidas. Riscado: preço típico dos últimos 30 dias.') + '</p>';
+      '<p class="q-nota">' + (m.pessoal ? esc(m.pessoal.nota) : 'Preço por pessoa, com 2 adultos na cabine, com taxas, sem bebidas. Riscado: preço típico dos últimos 30 dias, na tarifa mais em conta de cada dia. A tarifa pode ter mudado: confira as regras comigo antes de fechar.') + '</p>';
   }
   // vira UMA plaquinha: a metade de cima com a letra velha cai e mostra a nova
   function virar(el, c) {

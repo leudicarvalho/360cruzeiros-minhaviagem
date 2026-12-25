@@ -337,6 +337,15 @@
     var n = (parseInt(f.a, 10) || 0) + (parseInt(f.c, 10) || 0);
     return n > 4 ? "5" : String(n);
   }
+  // Oferta do painel tocada: as pessoas são as da pesquisa de quem tocou (Leonardo, 25/12/2026). outras = não são 2 adultos: entram
+  // todas as cabines da saída, porque a da oferta pode ter acabado, ou não ser a mais em conta, para elas.
+  function pesquisaDaQueda(f, q, jaPesquisou) {
+    var n = Object.assign({}, f, q, { ordem: f.ordem, id: f.id, w: f.w, navio: "", g: "" });
+    var outras = !!jaPesquisou && (lotacao(f) !== "2" || String(f.c || "0") !== "0");
+    if (outras) Object.assign(n, { a: f.a, c: f.c, i: f.i, k: "todas" });
+    return { f: n, outras: outras };
+  }
+  function textoSemCabine(f) { var n = lotacao(f); return "Esta saída não tem mais cabine para " + n + (n === "1" ? " pessoa" : " pessoas") + ". Quer ver outras datas?"; }
   // "2 adultos e 2 crianças (5 e 12 anos)"
   function gente(f) {
     var a = String(f.a), c = String(f.c || "0");
@@ -1310,7 +1319,7 @@
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
-    lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, msgQuero: msgQuero, saidaQuero: saidaQuero, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA, TEXTO_CUPOM: TEXTO_CUPOM, VOYAGERS: VOYAGERS, comCupom: comCupom,
+    lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, pesquisaDaQueda: pesquisaDaQueda, textoSemCabine: textoSemCabine, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, msgQuero: msgQuero, saidaQuero: saidaQuero, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA, TEXTO_CUPOM: TEXTO_CUPOM, VOYAGERS: VOYAGERS, comCupom: comCupom,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
     PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, temCupom: temCupom, codCupom: codCupom, cupomDoDia: cupomDoDia, faixaCupom: faixaCupom, pesquisaDaFaixa: pesquisaDaFaixa, comPacoteDaPromo: comPacoteDaPromo, trocarPacote: trocarPacote, temBebidaGratis: temBebidaGratis,
     incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, temGratis: temGratis, gratisOutras: gratisOutras, fraseGratis: fraseGratis,

@@ -842,6 +842,8 @@
   .sem-res .dicas li { margin: 4px 0; }
   .termometro { margin-top: 10px; }
 
+  .duvida-topo { margin: 12px 0 0; text-align: center; } .duvida-topo a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; display: inline-block; padding: 10px 0; }
+  .quem ol { text-align: left; max-width: 520px; margin: 0 auto 16px; padding-left: 22px; line-height: 1.5; } .quem li { margin: 6px 0; }
   .tabelado { margin: 20px auto 0; max-width: 640px; text-align: center; color: var(--suave); font-size: 14px; line-height: 1.5; }
   .tabelado[hidden] { display: none; }
   .tabelado b { color: var(--texto); }
@@ -970,6 +972,7 @@
     .nivel:not(.esgotada) .hoje-v small { font-size: 11px; letter-spacing: -.2px; }
     .nivel:not(.esgotada) .nv-topo b { font-size: 11px; padding: 2px 5px; letter-spacing: 0; }
   }
+  @media (max-width: 345px) { .nivel:not(.esgotada) { padding: 7px 5px; } .nivel:not(.esgotada) .hoje-v { gap: 3px; } .nivel:not(.esgotada) .hoje-v strong { font-size: 17px; } .nivel:not(.esgotada) .nv-topo b { padding: 2px 4px; } }   /* o selo Com cupom cabe na tela de 320 px (25/12/2026) */
   @media (max-width: 374px) {
     .c-topo .periodo { letter-spacing: -.2px; }
     .c-topo .c-info { padding: 6px 5px; margin-right: 22px; }   /* 360 px: noites e volta cabem no bloco (23/11/2026) */
@@ -1231,6 +1234,7 @@
     <div class="selos"><span id="selo-cia">MSC e Costa</span><span>Ida e volta por Santos</span><span>Taxas inclusas</span></div>
     <button type="button" class="cupom-topo" id="cupom-topo" hidden></button>
     <p class="resumo" id="resumo"></p>
+    <p class="duvida-topo"><a id="duvida-topo" href="#" target="_blank" rel="noopener">Ficou com dúvida? Fala comigo no WhatsApp</a></p>
   </header>
   <section class="quedas" id="quedas" hidden></section>
 
@@ -1331,6 +1335,7 @@
   <div class="ordem" id="topo-lista"><h2 id="titulo-lista">Saídas</h2>
     <div class="pilulas" id="ordem"><button data-v="preco" class="ativo">Menor preço primeiro</button><button data-v="data">Por data</button></div></div>
   <p class="dica" id="dica">Arraste para o lado para ver as outras saídas <span class="seta">→</span></p>
+  <div class="caixa base" id="aviso-pessoas" role="status" hidden></div>
   <div id="lista"></div>
   <p class="contagem" id="contagem"></p>
   <!-- Aviso de arrastar também embaixo, abaixo da contagem (Leonardo, 21/11/2026: "tem que ficar lá em cima e embaixo também"). ANTES: só em cima. -->
@@ -1340,6 +1345,14 @@
        Sem pacote escolhido, não fala de bebidas: a diferença não é essa. -->
   <p class="tabelado" id="tabelado" hidden><b>O preço é tabelado, o mesmo em qualquer agência.</b> O que muda é o atendimento, e o meu vai até o fim da viagem. Se aparecer um valor menor, normalmente é <span id="tabelado-falta">uma cabine inferior ou sem as taxas</span>. Me manda que eu confiro pra você.</p>
 
+  <section class="conversa quem">
+    <h2>Quem cuida da sua viagem <em>Leonardo, da 360cruzeiros</em></h2>
+    <p>Moro em Santos, de onde saem estes cruzeiros. Já fiz vários e acompanho você da escolha da cabine até a volta.</p>
+    <p><b>Depois que você toca em Quero esta:</b></p>
+    <ol><li>A saída chega para mim no WhatsApp e eu confiro o preço e a vaga na hora.</li><li>Você tira as dúvidas e escolhe a forma de pagamento.</li><li>Recebe o contrato para ler e assinar, e só depois paga.</li></ol>
+    <p><b>Pagamento:</b> cartão em até 12x sem juros na MSC e na Costa. Na MSC, também no boleto parcelado até antes do embarque.</p>
+    <a class="btn" id="duvida-quem" href="#" target="_blank" rel="noopener">Falar comigo no WhatsApp</a>
+  </section>
   <section class="conversa">
     <h2>Quer sair de outro porto? <em>Me chama no WhatsApp</em></h2>
     <p>Esta página mostra os cruzeiros que saem e voltam para Santos. Para sair de outro porto, eu procuro as opções mais em conta para você.</p>
@@ -1411,9 +1424,9 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261225y"></script>
+<script src="mv.js?v=20261225z"></script>
 <script src="registro.js?v=20261225a"></script>
-<script src="quedas.js?v=20261225p"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="quedas.js?v=20261225q"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -2219,7 +2232,8 @@
     // Selos curtos "Sem mudança" e "Esgotada" (Leonardo, 21/11/2026: "sim"; ANTES: "Preço sem mudança", "Esgotada hoje").
     // Selo curto ao lado de "Preço de hoje" (Leonardo, 21/11/2026: "Não precisa ser preço em alta, preço em baixa. Pode ser
     // só em alta e ao lado do preço de hoje... as três opções"). ANTES: "Preço em alta/Preço em baixa" à direita do valor.
-    var txt = { baixo: 'Em baixa', medio: 'Na média', alto: 'Em alta', estavel: 'Sem mudança', esgotada: 'Esgotada', inclusa: 'Bebida inclusa' }[fx.nivel];   // inclusa: 22/11/2026
+    var txt = { baixo: 'Em baixa', medio: 'Na média', alto: 'Em alta', estavel: 'Sem mudança', esgotada: 'Esgotada', inclusa: 'Bebida inclusa' }[fx.nivel];
+    if (fx.hoje && fx.hoje.cupom && fx.nivel === 'alto') txt = 'Com cupom';   // o preço cobrado é o do cupom, abaixo do Maior   // inclusa: 22/11/2026
     // Esgotada hoje (Leonardo, 21/11/2026: "Por que que hoje não tem nada? Se é esgotada, tem que dizer que tá esgotado"):
     // quadro vermelho claro, "Esgotada" no lugar do valor e o último preço com o dia. ANTES: só um selo cinza "Esgotada".
     // Hoje com cupom (21/12/2026): o valor com o cupom e "com cupom" no lugar de "por pessoa"; o nível segue o preço sem ele.
@@ -2356,6 +2370,7 @@
 
   var mostradas = [], listaToda = [];   // listaToda: a pesquisa inteira, sem o corte das 3 (Salvar; revisão 21/12/2026)
   function desenhar() {
+    $('aviso-pessoas').hidden = true;
     marcar();
     saidaCalc = null; pintarCalc();   // sem lista (sem pesquisa, 5+ pessoas, sem resultado) = sem o botão do topo
     if (!dados) return;
@@ -2767,12 +2782,18 @@
   }
   $('q-lista').onclick = function (ev) { var l = ev.target.closest('a'); if (l) { registrar('perguntou', l.textContent); $('janela-q').hidden = true; } };
   // QUEDAS DE HOJE: tocar abre a saída na própria página, com a cabine aberta e o "Quero esta" à vista. Não troca a pesquisa guardada.
+  // A OFERTA ABRE COM AS PESSOAS DE QUEM TOCOU (Leonardo, 25/12/2026: "Sim, agora ficou ótimo"). ANTES: a pesquisa de 4 virava 2
+  // adultos sem avisar. O preço do painel é sempre de 2 adultos (está na nota dele). Sem cabine para elas: volta a pesquisa e avisa.
   function abrirQueda(a) {
-    var q = MV.lerPesquisa(a.dataset.q), id = a.dataset.queda;
-    f = Object.assign({}, f, q, { ordem: f.ordem, id: f.id, w: f.w, navio: '', g: '' }); cabDetalhe = {}; cabDetalhe[id] = a.dataset.kcab; pesquisou = true;
+    var antes = Object.assign({}, f), id = a.dataset.queda, pes = MV.pesquisaDaQueda(f, MV.lerPesquisa(a.dataset.q), pesquisou && !a.closest('.q-pessoal'));
+    f = pes.f; cabDetalhe = {}; cabDetalhe[id] = a.dataset.kcab;
+    var r = pes.outras && MV.lotacao(f) !== '5' ? MV.filtrar(dados.saidas, f2(), dados.leitura) : null, cheia = !!r && !r.lista.length && r.esgotadas.length > 0;
+    if (cheia) { f = antes; cabDetalhe = {}; }
+    pesquisou = true;
     registrar('tocou_queda', id + '|' + a.dataset.kcab + (a.closest('.q-pessoal') ? '|pessoal' : ''));
     copiarParaPainel(); novaLista(); desenhar(); $('filtros').classList.remove('sem-pesquisa');
-    var b = document.querySelector('#lista [data-fav="' + id + '"]'), c = b && b.closest('.card') || document.querySelector('#lista .card'); if (c) window.scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + window.pageYOffset - 84), behavior: 'smooth' });
+    var p = $('aviso-pessoas'); p.hidden = !cheia; if (cheia) p.innerHTML = '<div>' + MV.textoSemCabine(f) + '</div>';
+    var b = document.querySelector('#lista [data-fav="' + id + '"]'), c = cheia ? p : b && b.closest('.card') || document.querySelector('#lista .card, #lista .vazio'); if (c) window.scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + window.pageYOffset - 84), behavior: 'smooth' });
   }
   // DIA DA PESQUISA (Leonardo, 25/12/2026): mv_dias = {pesquisa: leitura de preços do dia em que ela foi vista pela 1ª vez neste
   // aparelho}. É o "Desde dd/mm" do painel de quem já pesquisou. Fica só no aparelho, sem telefone nem código; guarda as 20 últimas.
@@ -2877,6 +2898,7 @@
   $('janela').onclick = function (ev) { if (ev.target === this) this.hidden = true; };
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') $('janela').hidden = true; if (ev.key === 'Escape') fecharCal(); });
 
+  $('duvida-topo').href = $('duvida-quem').href = linkWhats('Oi, Leonardo! Estou vendo a página dos cruzeiros e fiquei com uma dúvida.');
   $('chamar').href = linkWhats('Oi, Leonardo! Vi minha página de cruzeiros e quero sair de outro porto.');
 
   if (!temPref) $('filtros').classList.add('aberto', 'sem-pesquisa');
