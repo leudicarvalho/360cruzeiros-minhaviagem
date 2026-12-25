@@ -627,6 +627,9 @@
       saida: String(p.saida || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60),
       // Pacote da pesquisa (b=basico|premium): a pergunta do foco já vem marcada (21/11/2026). Outro valor = vazio.
       b: p.b === "basico" || p.b === "premium" ? p.b : "",
+      // Sem álcool (25/12/2026, tarefa 747): b=soft abre em "não bebo álcool"; k = a cabine do preço que a pessoa viu.
+      semAlcool: p.b === "soft",
+      cab: /^(int|ext|var|sui)$/.test(String(p.k || "")) ? p.k : "",
       // WhatsApp do contato no link (w), o mesmo da página (mv.js): só os dígitos; "{{...}}" não trocado = vazio.
       // Quem confere o número é o MV.conferirWhats na tela. (Leonardo, 21/11/2026: o WhatsApp vem no link, a
       // calculadora não pede de novo.) ANTES: a calculadora não lia o w e pedia o WhatsApp num formulário.

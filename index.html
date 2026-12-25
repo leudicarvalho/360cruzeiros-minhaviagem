@@ -1060,6 +1060,8 @@
   .grafico { margin-top: 4px; }
   .card > .detalhe { padding-bottom: 8px; }
   .card > .detalhe > .graf-box { margin-bottom: 8px; }
+  .card .pp.soft { font-size: 11.5px; line-height: 1.25; padding: 0 8px 2px; }   /* aviso do Sem álcool (25/12/2026, tarefa 747) */
+  .card .pp.soft a { color: var(--marca); font-weight: 700; }
   @media (max-width: 699px) { .card .c-topo { padding: 8px 10px; } .pp { padding: 0 10px 2px; } }   /* 2 px a menos: card a 390 de 623,2 para 621,2, teto 622 (25/11/2026; ANTES 4px) */
   .card .faixa { margin-top: 26px; }   /* +4: o Hoje respira em cima da barra (Leonardo, 25/11/2026: "o hoje está muito grudado ali no maior"); ANTES 22px */
   .card .extremos { margin-top: 2px; }   /* -4: menor/maior mais perto do Preço de hoje, mesma altura de card (25/11/2026); ANTES 6px */
@@ -1882,6 +1884,7 @@
 
   function periodo(s) { var v = MV.volta(s); return MV.diaDaSemana(s.embarque) + ', ' + dm(s.embarque) + ' a ' + MV.diaDaSemana(v) + ', ' + dm(v); }
 
+  var cardSoft = {};   // id da saída -> card com o aviso do Sem álcool e mais de uma cabine (25/12/2026)
   function card(s, i) {
     // Cabines de acordo com o filtro (Leonardo, 21/11/2026: "tem que ser de acordo com o que foi filtrado"; "só vai aparecer
     // as quatro se eles falarem qualquer uma"): "Qualquer uma" = as 4; cabines marcadas = só elas. A que a saída não tem
@@ -1944,6 +1947,13 @@
         pk ? '<span class="so-pc">, com o pacote ' + esc(MV.minusc(MV.rotulo(pk.nome))) + ' (' + reais(pk.v) + ' por adulto)</span>' : '') +   // no celular o pacote fica só no selo do histórico (opção B, 21/11/2026)
       (comDia ? '. Preço de ' + dm(o.dia) : '');
     cabs.forEach(function (c) { var x = MV.incluso(s, a, c); if (x && o && (c in o.cab) && o.cab[c] !== null) nota += '<span class="so-pc">. ' + NOME[c] + ' com o pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' ' + (x.gratis ? 'grátis' : 'incluso na tarifa') + '</span>'; });   // no celular fica só o selo (altura do card)
+    // SEM ÁLCOOL (Leonardo, 25/12/2026, tarefa 747: "Aprovo tudo"): o preço é o do pacote sem álcool; Easy e Premium Extra aparecem só
+    // quando saem mais baratos, na cabine mais em conta do card, com o link da calculadora. ANTES: o card mostrava o preço do Easy.
+    var mb = f.b === 'soft' && menor && !temCrianca() ? MV.maisBaratosQueSoft(s, a, menor) : [];
+    cardSoft[s.id] = mb.length > 0 && cabs.length > 1;   // com mais de uma cabine o texto vai corrido e, no computador, o gráfico fica mais baixo (teto de 600 px)
+    var quebra = cabs.length > 1 ? ' ' : '<br>';
+    if (mb.length) nota = 'Preço com o pacote sem álcool.' + (comDia ? ' Preço de ' + dm(o.dia) + '.' : '') + quebra + 'Mais barato' + (mb.length > 1 ? 's' : '') + ' hoje' + (cabs.length > 1 ? ' na ' + NOME[menor] : '') + ': ' +
+      mb.map(function (x) { return x.nome + ' ' + reais(x.v / a); }).join(' e ') + ' por pessoa.' + quebra + '<a class="soft-calc" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(f, ''), 0, nCalc()) + '&b=soft&k=' + menor) + '">Veja qual vale a pena para você</a>';
     // Esgotada nas cabines escolhidas (Leonardo, 21/11/2026, "Mostrar como Esgotada"): diz a cabine que ainda tem preço.
     var outra = MV.esgotadaNa(s, Object.assign({}, f, { a: a })) ? MV.outraComPreco(s, Object.assign({}, f, { a: a })) : null;
     if (outra) nota += '. Ainda tem ' + NOME[outra.c] + ': ' + reais(outra.t / a) + ' por pessoa';
@@ -1968,7 +1978,7 @@
         // "· volta dd/mm" em 13px ao lado das noites; o selo Temático saiu daqui e foi para a etiqueta de cima.
         '<span class="periodo"><span class="noites">' + s.noites + ' noites</span><span class="volta"><i>volta</i> ' + MV.diaDaSemana(vt) + ' ' + dm(vt) + '</span></span></div>' + linhaParadas(s) +
         '<button class="fav' + (favs[s.id] ? ' sim' : '') + '" data-fav="' + esc(s.id) + '" aria-label="Marcar como favorita">' + (favs[s.id] ? '★' : '☆') + '</button></div>' +
-      '<div class="cabs' + (troca ? ' troca' : cabs.length === 1 ? ' uma' : cabs.length === 5 ? ' cinco' : '') + '"' + (troca && alturaCabs[s.id] ? ' style="height:' + alturaCabs[s.id] + 'px"' : '') + '>' + celulas + '</div><p class="pp">' + nota + '</p>' +
+      '<div class="cabs' + (troca ? ' troca' : cabs.length === 1 ? ' uma' : cabs.length === 5 ? ' cinco' : '') + '"' + (troca && alturaCabs[s.id] ? ' style="height:' + alturaCabs[s.id] + 'px"' : '') + '>' + celulas + '</div><p class="pp' + (mb.length ? ' soft' : '') + '">' + nota + '</p>' +
       (temCrianca() ? '<div class="cri"><b>Com criança pode sair menos.</b> O valor depende da idade de cada uma.' +
         '<a class="btn" href="' + esc(linkWhats(MV.msgIdades(s, f, menor || cabs[0]))) + '" target="_blank" rel="noopener">Valor exato com as idades</a></div>' : '') +
       seloGratis(s, a, cabs, menor) + detalhe(s) + seloVendido(s, cabDetalhe[s.id] || menorCabine(s), cabs, function (c) { return typeof MV.total(s, a, c, f.b) === 'number'; }) + seloCredito(s, a, cabs, menor) + seloCupom(s, a, cabs, menor) + '</div>';
@@ -2110,7 +2120,7 @@
       comPk = lt.pk;
       var fx = MV.faixaPreco(pts);
       if (fx) fx.desde = pts[0][0];
-      corpo = (!fx ? '<p class="legenda poucos">Ainda temos poucos dias de preço desta cabine para mostrar o histórico.</p>' : faixa(fx) + grafico(MV.escolherDias(pts, 20), fx, MV.temAlerta(fx), reguaComum(s, a, cab))) + (comPk || MV.incluso(s, a, cab) ? '' : linhaPacote(s, a));   // cabine com bebida inclusa: sem a linha do pacote (22/11/2026)
+      corpo = (!fx ? '<p class="legenda poucos">Ainda temos poucos dias de preço desta cabine para mostrar o histórico.</p>' : faixa(fx) + grafico(MV.escolherDias(pts, 20), fx, MV.temAlerta(fx), reguaComum(s, a, cab), cardSoft[s.id])) + (comPk || MV.incluso(s, a, cab) ? '' : linhaPacote(s, a));   // cabine com bebida inclusa: sem a linha do pacote (22/11/2026)
     }
     // Selo do pacote ao lado de "Histórico" e sem a palavra "pacote" no celular (Leonardo, 21/11/2026: "o histórico pode
     // sempre ficar com aquele pacote premium extra bem ao lado... pode tirar a palavra pacote. Vai ficar só direto o nome
@@ -2288,7 +2298,7 @@
   // sem encostar. As barras começam em 85% do menor preço (do zero, R$ 100 de diferença nem apareceria). Toque/mouse na
   // coluna mostra o balão com o preço do dia. ANTES: linha arredondada com bolinhas e o "×" nos dias esgotados.
   function TELA_BAIXA() { return !!(window.matchMedia && matchMedia('(min-width: 700px) and (max-height: 700px)').matches); }
-  function grafico(pts, fx, semLegenda, regua) {
+  function grafico(pts, fx, semLegenda, regua, comSoft) {
     var PESO_COMUM = 0.5, PISO_GRAF = 0.25;   // régua suave (15/12/2026, ver fr() abaixo)
     // Barras ~17 px mais baixas para o card caber com os botões (Leonardo, 23/11/2026: "Os botões têm que aparecer, tem que
     // ficar mais curto"). ANTES: H 92.
@@ -2297,6 +2307,7 @@
     // histórico ou maior preço do histórico, as barras do gráfico podem ficar um pouco maiores"): +40 na altura (~34 px na
     // tela, o tamanho do selo), e o card fica da mesma altura dos outros. ANTES: um selo invisível guardava o lugar.
     if (TELA_BAIXA()) H -= 12;   // notebook de tela baixa (17/12/2026): ver "TELA BAIXA DE NOTEBOOK" no CSS; ANTES 56 em todo computador
+    if (comSoft && matchMedia('(min-width: 700px)').matches) H -= 24;   // aviso do Sem álcool com 3 linhas (25/12/2026, tarefa 747): as barras cedem o lugar, card no teto de 600 px
     H += 3;   // régua colorida mais fina (Leonardo, 17/12/2026: "deixar o gráfico horizontal um pouco mais fino... aumentar um pouquinho o gráfico das barras"): barra-cor 8 -> 5 px e os 3 px vão para as barras, card da mesma altura. ANTES: sem este +3
     if (!semLegenda) H += TELA_BAIXA() ? 22 : 32;   // 16/12/2026, teto de 600 px: gráfico 56 + 32 (ANTES 72 + 40)
     // Hoje esgotada não tem a faixa colorida em cima: as barras ganham o lugar dela, para o card ter a mesma altura dos outros

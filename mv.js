@@ -488,8 +488,27 @@
     if (i || quer) ["basico", "premium"].forEach(function (n) { var x = ((o.tar || {})[n] || {})[c]; if (x) ve(x[i], n); });
     return m;
   }
+  // SEM ÁLCOOL COM O PREÇO DELE (Leonardo, 25/12/2026, tarefa 747: "Aprovo tudo"): b = "soft" mostra a cabine + o pacote sem álcool,
+  // o mesmo que a Fila cota; as tarifas com Easy e Premium Extra saem no aviso (maisBaratosQueSoft), cada uma só se custar menos.
+  // Cabine que SÓ vende com bebida segue com o preço dela. ANTES: "Sem álcool" mostrava o preço do Easy quando ele era mais barato.
+  function maisBaratosQueSoft(s, a, cab) {   // s = a saída já preparada com b = "soft"
+    var o = s && NOME_PROMO[s.cia] && s.bebidas !== "a bordo" && (s.ocup || {})[String(a)], out = [];
+    if (!o || cab === "yc" || cab === "yc2" || typeof (o.cab || {})[cab] !== "number" || incluso(s, a, cab)) return out;
+    var soft = total(s, a, cab, "soft");
+    if (typeof soft !== "number") return out;
+    ["basico", "premium"].forEach(function (n) {
+      var pk = pacote(s, n), m = { v: pk ? o.cab[cab] + Number(a) * pk.v : Infinity, nivel: n };
+      [0, 1].forEach(function (i) {
+        var t = i && !(o.cup && o.cup.cab) ? null : melhorTarifa(o, cab, NIVEL_ORDEM[n], i);
+        if (t && t.v <= m.v) m = t;
+      });
+      // Pediu o básico e o premium sai pelo mesmo ou menos: só o premium entra na lista.
+      if (m.nivel === n && m.v < soft - Number(a)) out.push({ nivel: n, nome: NOME_PROMO[s.cia][n], v: m.v });
+    });
+    return out;
+  }
   function comPromo(s, b, g) {
-    if (!s || s.comPromo || !NOME_PROMO[s.cia]) return s;
+    if (!s || s.comPromo || !NOME_PROMO[s.cia] || (b === "soft" && !g)) return s;
     var ocup = {}, mudou = false, quer = NIVEL_ORDEM[b] || 0;
     Object.keys(s.ocup || {}).forEach(function (a) {
       var o = s.ocup[a], cab = Object.assign({}, o.cab), inc = Object.assign({}, o.inc), pk = quer ? pacote(s, b) : null, tem = false;
@@ -540,6 +559,7 @@
         var a1 = typeof v === "number" && !so && !g && (!quer || pk) ? v + extra : Infinity;
         var t = melhorTarifa(o, c, quer, 1), gratis = !!t && !so && typeof v === "number" && t.v <= v + 1;
         if (t && !gratis && (g || (!quer && !so))) t = null;
+        if (b === "soft" && !g && !so) t = null;   // Sem álcool: o preço dele (25/12/2026)
         var a2 = t ? t.v : Infinity, por = Math.min(a1, a2);
         if (por >= hoje - 0.5) return;
         if (hoje !== Infinity) dif[c] = Math.round(hoje - por);
@@ -978,7 +998,7 @@
     var pk =(cab !== "yc" && cab !== "yc2" && (b === "soft" || b === "basico" || b === "premium")) ? (h["pk_" + b] || []) : null;   // Yacht Club: bebida já no preço (14/12/2026)
     // Tarifa com bebida do dia (19/12/2026): com pacote, vale a menor entre cabine + pacote e ela, dia a dia.
     var pr = {};
-    if (pk) (h["pr_" + cab] || []).forEach(function (q) { if (q[2] >= NIVEL_ORDEM[b]) pr[q[0]] = q[1]; });
+    if (pk && b !== "soft") (h["pr_" + cab] || []).forEach(function (q) { if (q[2] >= NIVEL_ORDEM[b]) pr[q[0]] = q[1]; });
     // Cupom de agência do dia (série cp_<cab>, 21/12/2026): o ponto leva o total com o cupom e, no 5º campo, o total SEM ele.
     // O menor, o maior e o "Em alta/Em baixa" (faixaPreco) usam o sem cupom: o cupom não vira queda nem, quando acaba, alta.
     var cp = {};
@@ -996,6 +1016,7 @@
     var out = [];
     h[cab].forEach(function (p) {
       var dia = hist.dias[p[0]], v = p[1], extra = 0, com = menorDe(pr[p[0]], tarDia(p[0], 0)), vc = cp[p[0]], tc = tarDia(p[0], 1);
+      if (b === "soft" && p[2] !== 2) com = tc = undefined;   // Sem álcool: cabine + o pacote dele, como no card (25/12/2026)
       // Antes da 1ª leitura das tarifas por pacote não se sabe o Premium incluso: o dia sairia mais caro do que foi e pareceria queda.
       if (b === "premium" && tar.length && tar[0][3] && hist.tarDesde && dia < hist.tarDesde && p[2] !== 2) return;
       // Marca 2 = dia só com bebida inclusa (22/11/2026): o valor já tem o pacote, nunca soma; 4º campo true.
@@ -1315,7 +1336,7 @@
     };
   }
 
-  var api = { addDias: addDias, alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, saidaDaCalc: saidaDaCalc, saidasDaCalc: saidasDaCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
+  var api = { maisBaratosQueSoft: maisBaratosQueSoft, addDias: addDias, alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, saidaDaCalc: saidaDaCalc, saidasDaCalc: saidasDaCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,

@@ -425,8 +425,8 @@
   <p class="rodape">Valores aproximados: preços avulsos com o dólar a <span id="rodape-dolar">R$ 5,20</span>; a bordo, dependem da cotação do dólar no dia. Os preços avulsos já incluem a taxa de serviço de 15%. Todos da mesma cabine precisam ter o mesmo pacote (com pacote alcoólico, menores de 18 ficam com o sem álcool).</p>
 </main>
 
-<script src="../mv.js?v=20261225y"></script>
-<script src="calc.js?v=20261224b"></script>
+<script src="../mv.js?v=20261225z"></script>
+<script src="calc.js?v=20261225a"></script>
 <script src="../registro.js?v=20261224a"></script>  <!-- registro de uso por visita (18/12/2026) -->
 <script src="instagram.js?v=20261224g"></script>  <!-- versão do Instagram, só com ?o=ig (24/12/2026) -->
 <script src="guia.js?v=20261224a"></script>  <!-- entrada do guia em PDF, só com ?o=guia (24/12/2026) -->
@@ -451,6 +451,16 @@
   function linkWhats(texto) { return 'https://wa.me/' + WHATS + '?text=' + encodeURIComponent(texto); }
 
   var link = C.lerLink(location.search);
+  // LINK DA 1ª MENSAGEM DO SEM ÁLCOOL (25/12/2026, tarefa 747): l = o código do link curto da página dele. A pesquisa guardada traz o
+  // código do número (n), e o "Usar este pacote" não pede o WhatsApp. Não achou = pede, como sempre.
+  (function () {
+    var l = /[?&]l=([A-Za-z0-9]{6})(?:&|$)/.exec(location.search);
+    if (!l || link.n) return;
+    fetch(GUARDA_USAR.replace('/usar', '/c/') + l[1]).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var m = /(?:^|&)n=([A-Za-z0-9]{6})(?:&|$)/.exec(t);
+      if (m) link.n = m[1];
+    }).catch(function () {});
+  })();
   // WhatsApp do link (w): guarda no aparelho (mv_whats, o mesmo da página) e CONTINUA na barra de endereço, como a
   // página (21/11/2026). O envio usa primeiro o número do link (wLink), porque o navegador do WhatsApp pode não guardar
   // nada no aparelho. ANTES: tirava o w da barra e só lia o mv_whats.
@@ -513,6 +523,27 @@
       atual: 0,            // adulto à vista em "Quero preencher cada um" (0 = você)
       preferencia: null,   // faixa dos 35%: "sem_preocupar" | "controlar"
     };
+    if (link.semAlcool) { estado.voce.alcool = false; estado.voce.consumo = C.diaMinimo(ciaDia, false, foco0, pacotesIni(ciaDia), noites0); }
+    // SEM ÁLCOOL VÊ OS MAIS BARATOS (Leonardo, 25/12/2026, tarefa 747: "Aprovo tudo"): ninguém bebe álcool e a saída tem tarifa com
+    // Easy ou Premium Extra por menos que o Sem álcool = eles entram na conta, pelo que somam à cabine sem bebidas. ANTES: só o Sem
+    // álcool aparecia. Volta { cab, niveis, pacotes } ou null (sem saída, com criança, guia, Instagram ou nenhum mais barato).
+    function maisBaratosHoje(ciaId) {
+      if (IG || GUIA || algumBebe() || estado.criancas || !pacotesDaSaida(ciaId)) return null;
+      var bruta = ((precosDia && precosDia.saidas) || []).filter(function (x) { return x.id === link.saida; })[0];
+      if (!bruta) return null;
+      var a = String(estado.adultos), s = MV.preparar(bruta, { b: "soft" }), sem = MV.preparar(bruta, { b: "sem" });
+      var cab = link.cab;
+      if (!cab) ["int", "ext", "var", "sui"].forEach(function (c) {
+        var t = MV.total(s, a, c, "soft");
+        if (typeof t === "number" && (!cab || t < MV.total(s, a, cab, "soft"))) cab = c;
+      });
+      var base = cab ? MV.total(sem, a, cab, "sem") : null, lista = cab ? MV.maisBaratosQueSoft(s, a, cab) : [];
+      if (!lista.length || typeof base !== "number") return null;
+      var ps = Object.assign({}, saida.pacotes);
+      ps[C.CIAS[ciaId].niveis.sem_alcool.pacote] = { valor: (MV.total(s, a, cab, "soft") - base) / estado.adultos };
+      lista.forEach(function (x) { ps[C.CIAS[ciaId].niveis[x.nivel].pacote] = { valor: Math.max(0, (x.v - base) / estado.adultos) }; });
+      return { cab: cab, niveis: ["sem_alcool"].concat(lista.map(function (x) { return x.nivel; })), pacotes: ps };
+    }
     var cias = cia ? [cia] : [];
     function nomeCia(c) { return c === "costa" ? "Costa" : "MSC"; }
     function dolar() { return "R$ " + C.CAMBIO.valor.toFixed(2).replace(".", ","); }
@@ -987,6 +1018,7 @@
         r.pacotes.length ? el("div", { "class": "res-titulo", texto: "Com pacote · " + gente + ", viagem toda" }) : null,
         // Alerta da taxa e do dólar no resultado (Leonardo, 22/11/2026: "no resultado do pacote também, o alerta pode ser colocado").
         r.pacotes.length ? el("p", { "class": "res-taxa", texto: "Pacotes com a taxa de serviço de 15% já embutida na diária. Avulso com a taxa de 15% e o dólar a " + dolar() + "." }) : null,
+        r.hojeCab ? el("p", { "class": "nota-perto", style: "margin:8px 0 12px", texto: "Hoje, por promoção, pacotes com álcool saem mais baratos que o sem álcool nesta saída. O valor é quanto cada pacote soma ao preço da cabine " + MV.NOME_CABINE[r.hojeCab] + " sem bebidas." }) : null,
         el("div", { "class": "pacotes" }, pacs),
         // Limite da MSC, discreto (Leonardo, 24/12/2026): só na MSC e só com pacote alcoólico na tela. A Costa não tem limite.
         r.cia === "msc" && r.pacotes.some(function (p) { return p.nivel !== "sem_alcool"; }) ? el("p", { "class": "nota", texto: "Na MSC, são até 15 bebidas alcoólicas por dia, por pessoa." }) : null,
@@ -1199,13 +1231,17 @@
       if (!cia) return;
       mostrarFoco(); // adultos, "bebem parecido" e o álcool de cada um mudam se a pergunta aparece
       var rs = cias.map(function (ciaId) {
+        var hoje = maisBaratosHoje(ciaId);
         // Foco escolhido e alguém bebe: compara só o pacote do foco com o sem pacote ("todos" = os três).
-        return C.calcular({ cia: ciaId, noites: estado.noites, adultos: estado.adultos, perfis: perfis(),
+        var r = C.calcular({ cia: ciaId, noites: estado.noites, adultos: estado.adultos, perfis: perfis(),
           // Parecidas entre si: a lista da 1ª criança vale para todas (22/11/2026).
           criancas: estado.filhos.slice(0, estado.criancas).map(function (p) { return semAlcool(estado.criancasIguais ? estado.filhos[0] : p); }),
           // Ninguém bebe álcool: só o pacote sem álcool (revisão Opus, 22/11/2026; ANTES os 3 pacotes).
-          niveis: algumBebe() ? C.niveisDoFoco(estado.foco) : ["sem_alcool"],
-          pacotesSaida: pacotesDaSaida(ciaId), gosto: estado.gosto });
+          // 25/12/2026: e os alcoólicos que nesta saída saem mais baratos que ele.
+          niveis: algumBebe() ? C.niveisDoFoco(estado.foco) : hoje ? hoje.niveis : ["sem_alcool"],
+          pacotesSaida: hoje ? hoje.pacotes : pacotesDaSaida(ciaId), gosto: estado.gosto });
+        r.hojeCab = hoje ? hoje.cab : "";
+        return r;
       });
       precosFoco();
       valoresAbas();
@@ -1297,7 +1333,7 @@
     montarGosto();
     montarPessoas();
     document.getElementById("btn-zerar").onclick = zerarLista;
-    simNao(document.getElementById("alcool"), true, ["Sim", "Não"], trocaAlcool(estado.voce));
+    simNao(document.getElementById("alcool"), estado.voce.alcool, ["Sim", "Não"], trocaAlcool(estado.voce));
     simNao(document.getElementById("igual"), true, ["Sim, parecido", "Quero preencher cada um"], function (sim) { estado.igual = sim; estado.atual = 0; montarPessoas(); atualizar(); });
     simNao(document.getElementById("igual-criancas"), true, ["Sim, parecido", "Quero preencher cada uma"], function (sim) { estado.criancasIguais = sim; estado.atual = 0; montarPessoas(); atualizar(); });
     mostrarFoco();
