@@ -20,14 +20,16 @@
   // Quando (Leonardo, 21/11/2026: "todos os meses... fora o carnaval, que vai ficar separado também de fevereiro, e um
   // campo para informar a data inicial e final"). Carnaval = sábado a quarta de cinzas: entra a saída que tem algum dia
   // nessa janela (o mês de fevereiro continua com todas as saídas de fevereiro).
+  // CARNAVAL = ESTAR A BORDO NA TERÇA (Leonardo, 25/12/2026, tarefa 747: "Muda a página"): "terca" = embarca até ela e volta depois dela.
+  // ANTES: bastava encostar na janela, e o Carnaval mostrava o Virtuosa de 30/01/2027, que volta em 06/02.
   // Réveillon (Leonardo, 21/11/2026, 7ª rodada: "pode ter Carnaval e Réveillon também, nos 2 anos"): entra a saída que
   // está no navio na virada, embarca até 31/12 e volta a partir de 01/01. A conta é a mesma do Carnaval (embarque <= ate e
   // volta >= de), por isso no Réveillon "de" é 01/01 e "ate" é 31/12. ANTES: só Carnaval.
   var CARNAVAL = {
     rev27: { nome: "Réveillon 2027", de: "2027-01-01", ate: "2026-12-31", festa: "reveillon" },
-    carn27: { nome: "Carnaval 2027", de: "2027-02-06", ate: "2027-02-10", festa: "carnaval" },
+    carn27: { nome: "Carnaval 2027", de: "2027-02-06", ate: "2027-02-10", terca: "2027-02-09", festa: "carnaval" },
     rev28: { nome: "Réveillon 2028", de: "2028-01-01", ate: "2027-12-31", festa: "reveillon" },
-    carn28: { nome: "Carnaval 2028", de: "2028-02-26", ate: "2028-03-01", festa: "carnaval" },
+    carn28: { nome: "Carnaval 2028", de: "2028-02-26", ate: "2028-03-01", terca: "2028-02-29", festa: "carnaval" },
     // NATAL A BORDO (Leonardo, 11/12/2026, formulário do Minha Viagem: "não podemos descartar dezembro ainda... o Réveillon,
     // o Natal"): entra a saída que está no navio na noite de 24 para 25/12 (embarca até 24/12 e volta a partir de 25/12),
     // sem limite de dias de trabalho. Mesma conta do Réveillon, por isso "de" é 25/12 e "ate" é 24/12. ANTES: só o feriadão
@@ -255,7 +257,7 @@
   // Datas do cliente valem sobre os meses e contam só o EMBARQUE: embarca entre "de" e "ate" (Leonardo, 22/11/2026:
   // "posso colocar qualquer coisa, 2 a 3, 2 a 7, ela não acha essa"; "Sim, pelo embarque"; caso Virtuosa 02/01, 7 noites).
   // ANTES: a viagem inteira dentro (volta até "ate"), e "02/01 a 02/01" não achava nenhuma saída.
-  // Sem datas: embarque num dos meses marcados, ou algum dia no Carnaval marcado. Nada marcado = todas.
+  // Sem datas: embarque num dos meses marcados, ou a bordo na terça do Carnaval marcado. Nada marcado = todas.
   function noPeriodo(s, f) {
     if (typeof f === "string") f = { p: f };
     // ÚLTIMA HORA MANDA NO QUANDO (Leonardo, 21/12/2026: "Pode fazer assim, com o Quando encolhido"): com ela marcada as datas
@@ -269,6 +271,7 @@
     if (!ps.length) return true;
     function cabe(x) {
       var c = CARNAVAL[x];
+      if (c && c.terca) return s.embarque <= c.terca && volta(s) > c.terca;
       if (c && c.folga) return s.embarque <= c.ate && volta(s) >= c.de && diasDeTrabalho(s) <= MAX_DIAS_TRABALHO;
       return c ? (s.embarque <= c.ate && volta(s) >= c.de) : /^t/.test(x) ? temporada(mesDe(s.embarque)) === temporada(x) : mesDe(s.embarque) === x;
     }
