@@ -1187,17 +1187,18 @@
   .q-item:hover, .q-item:focus-visible { background: #f6f8f9; }
   .quedas a:focus-visible, .quedas summary:focus-visible { outline: 3px solid #0d4a5c; outline-offset: -3px; }
   .q-nome { grid-area: nome; white-space: nowrap; } .q-data { grid-area: data; white-space: nowrap; } .q-data > span { margin-right: 6px; }
+  .q-data, .q-data > span, .q-nome, .q-preco { display: flex; align-items: center; } .q-data .q-l, .q-nome .q-l, .q-preco > * { flex: none; }
   .q-info { grid-area: info; font-size: 13px; line-height: 1.25; } .q-v { white-space: nowrap; } .q-v b { color: #b3261e; }
   .q-de { grid-area: de; font-size: 13px; text-align: right; white-space: nowrap; color: #3d4d56; }
   .q-cai { grid-area: cai; justify-self: end; font-style: normal; font-weight: 800; font-size: 14px; background: #ffc91f; color: #14181b; border-radius: 4px; padding: 2px 6px; }
-  .q-preco { grid-area: preco; --t: 20px; white-space: nowrap; text-align: right; } .q-preco b { font-size: 16px; margin-right: 4px; vertical-align: middle; } .q-preco .q-l:last-child { margin-right: 0; }
+  .q-preco { grid-area: preco; --t: 20px; white-space: nowrap; justify-content: flex-end; } .q-preco b { font-size: 16px; margin-right: 4px; } .q-preco .q-l:last-child { margin-right: 0; }
   body.com-quedas .resumo b { color: var(--texto); } body.com-quedas .resumo { color: var(--suave); margin: 12px auto 0; padding: 0 6px; max-width: 760px; }
   .q-mais summary { cursor: pointer; text-align: center; font-size: 14px; font-weight: 700; color: #0d4a5c; padding: 9px 6px; }
   .q-nota { font-size: 12px; color: #33434c; text-align: center; margin: 7px 10px 0; line-height: 1.35; }
   @media (max-width: 699px) { .quedas { margin-top: 8px; } }
   @media (max-width: 379px) { .quedas { --t: 15px; } .q-relogio { --t: 14px; } .q-topo svg { display: none; } .quedas h2 { font-size: 17px; } .q-preco { --t: 18px; } .q-item { padding: 7px 8px; gap: 5px 6px; } }
-  @media (min-width: 700px) {
-    .q-cap, .q-item { display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; grid-template-areas: "data nome cai preco" "data info de preco"; gap: 3px 18px; } .q-item { padding: 8px 16px; }
+  @media (min-width: 820px) {
+    .q-cap, .q-item { display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; grid-template-areas: "data nome cai preco" ". info de de"; gap: 3px 18px; } .q-item { padding: 8px 16px; }
     .q-cap { display: none; } .q-topo { padding: 9px 16px; } .q-relogio { --t: 22px; } .quedas h2 { font-size: 22px; } .quedas { --t: 19px; } .q-preco { --t: 25px; } .q-preco b { font-size: 19px; } .q-info, .q-de { font-size: 14px; } }
   @media (prefers-reduced-motion: reduce) { .q-l::before { animation: none !important; } }
 </style>
