@@ -1446,6 +1446,7 @@
   function reais(n) { return 'R$ ' + Math.round(n).toLocaleString('pt-BR'); }
   function dm(iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7); }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var veioDoInstagram = /[?&]o=ig(&|$)/.test(location.search);
   function linkWhats(texto) { return 'https://wa.me/' + WHATS + '?text=' + encodeURIComponent(texto); }
   function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function ler(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -2703,6 +2704,9 @@
   // Quem abriu o site por fora (Leonardo, 21/11/2026, aprovado): sem WhatsApp no aparelho, o Salvar pede o WhatsApp;
   // sem código do link vai com o código "site" (o 1424 grava e cria a tarefa para o Leonardo). O endereço passa a ter a
   // pesquisa, o código e o WhatsApp SEMPRE (ANTES: só quando a página veio por um link).
+  // ORIGEM INSTAGRAM (Leonardo, 26/12/2026, tarefa 750): quem abriu a página pelo Instagram (?o=ig) manda o:"ig" no Salvar, e o Marketing
+  // põe a tag origem_instagram. Lido ao abrir: o Salvar troca o endereço. ANTES: o Salvar não dizia de onde a pessoa veio.
+  function comOrigem(corpo) { if (veioDoInstagram) corpo.o = 'ig'; return corpo; }
   function salvarAgora(hp) {
     var p = pesquisaAtual();
     guardar('mv_pref', MV.linkPesquisa(p, '')); guardar('mv_salvou', MV.linkPesquisa(p, '')); jaSalvou = true; diaDaPesquisa(p);
@@ -2720,9 +2724,9 @@
     // endereço com a pesquisa salva E o WhatsApp (&w=) ou o código do número (&n=), para o link copiado da barra continuar salvando no CRM
     try { history.replaceState(null, '', location.pathname + MV.linkPesquisa(salva, id) + (w ? '&w=' + w : n ? '&n=' + n : '')); } catch (e) {}
     if (w) {
-      try { fetch(WEBHOOK_SALVAR, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(MV.montarEnvio(p, id, w, hp || '')) }).catch(function () {}); } catch (e) {}
+      try { fetch(WEBHOOK_SALVAR, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(comOrigem(MV.montarEnvio(p, id, w, hp || ''))) }).catch(function () {}); } catch (e) {}
     } else if (n) {
-      var corpoN = MV.montarEnvio(p, id, '', hp || ''); delete corpoN.telefone; corpoN.n = n;   // o número fica só no guarda-pesquisas
+      var corpoN = comOrigem(MV.montarEnvio(p, id, '', hp || '')); delete corpoN.telefone; corpoN.n = n;   // o número fica só no guarda-pesquisas
       salvarPeloN(corpoN);
     }
     $('j-resumo').textContent = MV.resumo(p);
