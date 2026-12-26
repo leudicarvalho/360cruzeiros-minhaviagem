@@ -1220,7 +1220,7 @@
   @media (min-width: 1000px) { .q-item { grid-template-columns: auto minmax(0,1fr) auto auto auto; grid-template-areas: "data nome cai preco bt" ". info de de ."; } .q-bt { margin: 0; height: 36px; padding: 0 16px; } }
   @media (prefers-reduced-motion: reduce) { .q-l::before { animation: none !important; } }
   .cab b .x12, #chamada strong .x12 { font-style: normal; font-size: .72em; font-weight: 700; letter-spacing: 0; }   /* 12x (26/12/2026) */
-  .pp .nota-12 { letter-spacing: -.2px; } .pp .nota-tx, .pp .x12 { font-style: normal; } @media (max-width: 389px) { .pp .nota-tx { display: none; } .card .cabs .cab .cab-v b.longo { font-size: 15px; } }   /* 360 px: 12x até R$ 1.100 saía 8 px da célula */
+  .pp .x12 { font-style: normal; } @media (max-width: 389px) { .card .cabs .cab .cab-v b.longo { font-size: 15px; } }   /* 360 px: 12x até R$ 1.100 saía 8 px da célula */
   .chamada .ch-total { margin-top: 4px; font-size: 13px; }
 </style>
 </head>
@@ -1958,11 +1958,8 @@
       (s.bebidas === 'a bordo' ? '' : f.b === 'sem' ? '<span class="so-pc">, sem pacote de bebidas</span>' :
         pk ? '<span class="so-pc">, com o pacote ' + esc(MV.minusc(MV.rotulo(pk.nome))) + ' (' + reais(pk.v) + ' por adulto)</span>' : '') +   // no celular o pacote fica só no selo do histórico (opção B, 21/11/2026)
       (comDia ? '. Preço de ' + dm(o.dia) : '');
-    // A parcela é por pessoa e o Total é da cabine: a linha cinza diz isso (26/12/2026). ANTES: "Cabine para 2 adultos, taxas inclusas".
-    // Diz para quantos adultos é o Total; sem nenhum preço no card (esgotada), fica a linha antiga (revisão de 26/12/2026).
-    // ", com taxas" some em celular estreito, para a linha não quebrar (o topo já diz "Taxas inclusas").
-    if (menor) nota = '<span class="nota-12">12x por pessoa, sem juros. ' + (temCrianca() ? 'Total com taxas, cada criança contada como adulto' + (comDia ? '. Preço de ' + dm(o.dia) : '') :
-      comDia ? 'Com taxas, preço de ' + dm(o.dia) : 'Total ' + a + (a === '1' ? ' adulto' : ' adultos') + '<i class="nota-tx">, com taxas</i>') + '</span>';
+    // Linha cinza sem o 12x (Leonardo, 26/12/2026: "não precisa mostrar 12 vezes, só o escrito antigo"). ANTES, por algumas horas:
+    // "12x por pessoa, sem juros. Total 2 adultos, com taxas".
     cabs.forEach(function (c) { var x = MV.incluso(s, a, c); if (x && o && (c in o.cab) && o.cab[c] !== null) nota += '<span class="so-pc">. ' + NOME[c] + ' com o pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' ' + (x.gratis ? 'grátis' : 'incluso na tarifa') + '</span>'; });   // no celular fica só o selo (altura do card)
     // SEM ÁLCOOL (Leonardo, 25/12/2026, tarefa 747: "Aprovo tudo"): o preço é o do pacote sem álcool; Easy e Premium Extra aparecem só
     // quando saem mais baratos, na cabine mais em conta do card, com o link da calculadora. ANTES: o card mostrava o preço do Easy.
