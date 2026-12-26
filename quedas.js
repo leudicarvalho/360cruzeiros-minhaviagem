@@ -157,10 +157,15 @@
     if (m.video || m.pessoal || !m.antes.length) return [m.hoje];
     var o = m.antes.slice(0, 3); return [m.hoje, o.concat(m.hoje.slice(0, 3 - o.length)).sort(function (a, b) { return a.embarque < b.embarque ? -1 : 1; })];
   }
+  // SETAS NA FAIXA AMARELA (Leonardo, 26/12/2026: "colocar um para o cliente mesmo trocar as 3 que estão sendo exibidas. Um para frente
+  // e um para trás"): só quando há outra página (painel geral com mais quedas). Tocar troca na hora, com as plaquinhas virando, e a
+  // troca sozinha do minuto espera 1 minuto inteiro depois do último toque, para não tirar da tela o que a pessoa escolheu ver.
+  var SETA = function (d) { return '<button type="button" class="q-seta" data-seta="' + d + '" aria-label="' + (d < 0 ? "Ver as 3 quedas anteriores" : "Ver as próximas 3 quedas") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="' + (d < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7") + '"/></svg></button>'; };
   function html(m) {
     var aviso = m.aviso ? '<div class="q-aviso"><p>Ainda não coloquei aqui o cruzeiro deste vídeo. Me chama no WhatsApp que eu te mando a data e o preço de hoje.</p><a class="q-bt" href="' + esc(m.aviso) + '" target="_blank" rel="noopener">Falar no WhatsApp</a></div>' : "";
     if (!m.hoje.length) return aviso;
-    return aviso + '<div class="q-topo">' + NAVIO + '<div><h2>' + (m.video ? m.video.titulo : m.pessoal ? 'Baixou na sua pesquisa' : 'Caíram de preço') + '</h2><span>' + (m.video ? 'Preço de hoje' : m.pessoal ? 'Desde ' + m.pessoal.dia : 'Saídas de Santos') + '</span></div><div class="q-relogio" aria-hidden="true">' + placas("00:00:00") + "</div></div>" +
+    var setas = paginas(m).length > 1;
+    return aviso + '<div class="q-topo' + (setas ? " q-com-setas" : "") + '">' + NAVIO + '<div><h2>' + (m.video ? m.video.titulo : m.pessoal ? 'Baixou na sua pesquisa' : 'Caíram de preço') + '</h2><span>' + (m.video ? 'Preço de hoje' : m.pessoal ? 'Desde ' + m.pessoal.dia : 'Saídas de Santos') + '</span></div>' + (setas ? '<div class="q-setas">' + SETA(-1) + SETA(1) + '<span class="q-anuncio" aria-live="polite"></span></div>' : "") + '<div class="q-relogio" aria-hidden="true">' + placas("00:00:00") + "</div></div>" +
       '<div class="q-cap" aria-hidden="true"><span>Embarque</span><span>Navio</span><span>Por pessoa</span></div><div class="q-pgs">' + paginas(m).map(function (g, i) { return '<div class="q-grade q-pg' + (i ? " q-fora" : "") + '">' + g.map(item).join("") + "</div>"; }).join("") + "</div>" +
       (m.video && m.antes.length ? '<details class="q-mais"><summary>Veja mais quedas</summary><div class="q-grade">' + m.antes.map(item).join("") + "</div></details>" : "") +
       '<p class="q-nota">' + (m.video ? esc(m.video.nota) : m.pessoal ? esc(m.pessoal.nota) : '12x sem juros. Preço por pessoa, com 2 adultos na cabine, com taxas, sem bebidas. Riscado: preço típico dos últimos 30 dias, na tarifa mais em conta de cada dia. A tarifa pode ter mudado: confira as regras comigo antes de fechar.') + '</p>';
@@ -184,12 +189,15 @@
     return true;
   }
   // mostra as outras 3, começando com as letras das que saem; quem está com o mouse ou o teclado no painel não perde a linha
-  function trocar(caixa, calmo) {
-    var g = caixa.querySelectorAll(".q-pg"); if (g.length < 2 || caixa._mexendo) return false;
-    if (raiz.matchMedia && raiz.matchMedia("(hover: hover)").matches && caixa.matches(":hover") || caixa.querySelector(":focus-visible")) return false;
-    var sai = g[0].classList.contains("q-fora") ? 1 : 0, a = g[sai].querySelectorAll(".q-l"), b = g[1 - sai].querySelectorAll(".q-l");
-    if (!calmo) for (var i = 0; i < b.length; i++) if (a[i]) b[i].textContent = a[i].textContent;
-    g[sai].classList.add("q-fora"); g[1 - sai].classList.remove("q-fora"); return true;
+  // passo = 1 (padrão) para frente, -1 para trás; mao = toque nas setas: vale mesmo com o mouse em cima e no meio da virada (aí a
+  // página nova já entra com as letras certas, sem copiar as da que sai)
+  function trocar(caixa, calmo, passo, mao) {
+    var g = caixa.querySelectorAll(".q-pg"); if (g.length < 2 || caixa._mexendo && !mao) return false;
+    if (!mao && (raiz.matchMedia && raiz.matchMedia("(hover: hover)").matches && caixa.matches(":hover") || caixa.querySelector(":focus-visible"))) return false;
+    var sai = 0; for (var k = 0; k < g.length; k++) if (!g[k].classList.contains("q-fora")) { sai = k; break; }
+    var vem = ((sai + (passo || 1)) % g.length + g.length) % g.length, a = g[sai].querySelectorAll(".q-l"), b = g[vem].querySelectorAll(".q-l");
+    if (!calmo && !caixa._mexendo) for (var i = 0; i < b.length; i++) if (a[i]) b[i].textContent = a[i].textContent;
+    g[sai].classList.add("q-fora"); g[vem].classList.remove("q-fora"); return true;
   }
   function hora(d) {
     try { return d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour12: false }); } catch (e) { return d.toTimeString().slice(0, 8); }
@@ -201,12 +209,22 @@
       if (!raiz.document.hidden) {
         var h = hora(new Date()), n = h.replace(/\D/g, ""), m = h.slice(0, 5);
         for (var i = 0; i < r.length; i++) virar(r[i], n[i]);
-        if (min !== null && m !== min) { trocar(caixa, calmo); if (!calmo) embaralhar(caixa); }
+        if (min !== null && m !== min) { if (!(Date.now() - (caixa._mao || 0) < 60000)) trocar(caixa, calmo); if (!calmo) embaralhar(caixa); }
         min = m;
       }
       setTimeout(bate, 1005 - Date.now() % 1000);
     }
     bate(); if (!calmo) embaralhar(caixa);
+    [].forEach.call(caixa.querySelectorAll(".q-seta"), function (b) {
+      b.onclick = function (ev) {
+        ev.preventDefault(); caixa._mao = Date.now(); var mexia = caixa._mexendo;
+        if (!trocar(caixa, calmo, +b.getAttribute("data-seta"), true)) return;
+        if (!calmo && !mexia) embaralhar(caixa);
+        // leitor de tela: só no toque (a troca do minuto não fala), com o número da página para a frase mudar a cada toque (revisão de 26/12/2026)
+        var g = caixa.querySelectorAll(".q-pg"), av = caixa.querySelector(".q-anuncio"), k = 0; for (var i = 0; i < g.length; i++) if (!g[i].classList.contains("q-fora")) k = i;
+        if (av) av.textContent = "Mostrando outras 3 quedas, " + (k + 1) + " de " + g.length + ".";
+      };
+    });
   }
   var api = { chaveDia: chaveDia, montar: montar, video: video, semRegistro: semRegistro, pessoal: pessoal, html: html, link: link, nome: nome, sub: sub, CAB: CAB, placas: placas, nome16: nome16, data: data, num: num, ligar: ligar, embaralhar: embaralhar, trocar: trocar, paginas: paginas, hora: hora };
   if (typeof module !== "undefined") module.exports = api; else raiz.Quedas = api;
