@@ -939,8 +939,8 @@
   }
 
   // Barra do Refazer (Leonardo, 21/11/2026: "mostrar o que tem na pesquisa, principalmente as datas... No celular não dá
-  // para ver quase nada"): { datas, resto }. Datas curtas (dd/mm/aa, "dez/26"), só o que foi escolhido (sem "qualquer
-  // cabine" nem "sem pacote"). ANTES: o resumo longo, com "qualquer duração" na frente, cortado com "…" no celular.
+  // para ver quase nada"): { datas, resto }. Datas curtas (dd/mm/aa, "dez/26"), e desde 26/12/2026 tudo o que a
+  // pesquisa tem, com "qualquer cabine" e "sem bebidas" (a barra é o único lugar que mostra a pesquisa). ANTES: o resumo longo, com "qualquer duração" na frente, cortado com "…" no celular.
   function mesCurto(m) { return MESES[+m.slice(3, 5) - 1] + "/" + m.slice(1, 3); }
   function dCurta(iso) { return iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(2, 4); }
   function datasCurtas(f) {
@@ -971,9 +971,9 @@
     var a = p.a === "5" ? "5+ adultos" : p.a + (p.a === "1" ? " adulto" : " adultos");
     if (p.c !== "0") a += " + " + p.c + (p.c === "1" ? " criança" : " crianças");
     resto.push(a);
-    if (p.k !== "todas") resto.push(p.k.split(".").map(function (c) { return NOME_CABINE[c]; }).join("/"));
+    resto.push(p.k === "todas" ? "qualquer cabine" : p.k.split(".").map(function (c) { return NOME_CABINE[c]; }).join("/"));
     if (f.g) resto.unshift("Bebidas grátis");   // botão do cartão Bebidas (19/12/2026)
-    else if (p.b !== "sem") resto.push(p.b === "entender" ? "bebidas a decidir" : NOME_PACOTE[p.b]);
+    else resto.push(p.b === "sem" ? "sem bebidas" : p.b === "entender" ? "bebidas a decidir" : NOME_PACOTE[p.b]);
     if (f.cia && f.cia !== "todas") resto.push(nomeCia(f.cia));
     if (f.navio) resto.push(f.navio);
     return { datas: datasCurtas(p), resto: resto.join(" · ") };

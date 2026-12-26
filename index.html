@@ -153,7 +153,16 @@
      ANTES: uma linha só com "qualquer duração · ..." cortada com "…". */
   .mudar .m-txt span#m-resumo { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
   .mudar .m-datas { font-size: 15px; font-weight: 800; color: var(--texto); overflow: hidden; text-overflow: ellipsis; }
-  .mudar .m-resto { font-size: 12.5px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; }
+  .mudar .m-resto { font-size: 12.5px; color: var(--suave); }
+  /* Pesquisa inteira na barra (26/12/2026): o que não cabe passa para outra linha. ANTES: cortado com "…". */
+  .mudar .m-txt .m-datas, .mudar .m-txt .m-resto { white-space: normal; overflow: visible; }
+  /* Celular: sem a lupa e com o ✓ Salva ao lado da data, a pesquisa simples cabe em 2 linhas. */
+  @media (max-width: 699px) {
+    .mudar > svg { display: none; } .mudar { padding-left: 8px; gap: 6px; } .mudar .m-bt { padding-left: 9px; padding-right: 9px; }
+    .mudar .m-txt, .mudar .m-txt span#m-resumo { display: block; overflow: visible; }
+    .mudar .m-txt small#m-rot { float: left; margin-right: 6px; line-height: 18px; }
+    .mudar .m-txt .m-datas, .mudar .m-txt .m-resto { display: block; }
+  }
   @media (max-width: 699px) {
     /* fechada: só o "Mudar a pesquisa"; a calculadora só para quem respondeu "Quero entender a diferença" no formulário */
     .filtros { padding: 12px; margin-top: 10px; }
@@ -845,7 +854,6 @@
   .sem-res .dicas li { margin: 4px 0; }
   .termometro { margin-top: 10px; }
 
-  .duvida-topo { margin: 12px 0 0; text-align: center; } .duvida-topo a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; display: inline-block; padding: 10px 0; }
   .quem ol { text-align: left; max-width: 520px; margin: 0 auto 16px; padding-left: 22px; line-height: 1.5; } .quem li { margin: 6px 0; }
   .tabelado { margin: 20px auto 0; max-width: 640px; text-align: center; color: var(--suave); font-size: 14px; line-height: 1.5; }
   .tabelado[hidden] { display: none; }
@@ -1270,7 +1278,6 @@
     <div class="selos"><span id="selo-cia">MSC e Costa</span><span>Ida e volta por Santos</span><span>Taxas inclusas</span></div>
     <button type="button" class="cupom-topo" id="cupom-topo" hidden></button>
     <p class="resumo" id="resumo"></p>
-    <p class="duvida-topo"><a id="duvida-topo" href="#" target="_blank" rel="noopener">Ficou com dúvida? Fala comigo no WhatsApp</a></p>
   </header>
   <section class="quedas" id="quedas" hidden></section>
 
@@ -1460,7 +1467,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261226c"></script>
+<script src="mv.js?v=20261226d"></script>
 <script src="registro.js?v=20261225a"></script>
 <script src="quedas.js?v=20261226q"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
@@ -1860,9 +1867,11 @@
       pesquisou ? 'Pesquisar só mostra as saídas. Não muda a sua pesquisa salva.' : 'Escolha o que procura e toque em Pesquisar.';
     [].forEach.call($('ordem').children, function (b) { b.classList.toggle('ativo', b.dataset.v === f.ordem); });
     var p = pesquisaAtual(), igual = MV.mesmaPesquisa(p, salva);
-    $('resumo').innerHTML = '<b>Sua pesquisa:</b> ' + esc(MV.resumo(p));
+    // A pesquisa aparece só na barra do Refazer, completa (Leonardo, 26/12/2026: "pode ficar só ali na de baixo todas as informações").
+    // ANTES: "Sua pesquisa: ..." também no cabeçalho, e a barra sem "qualquer cabine" nem "sem bebidas". O #resumo ficou só com os 3 passos.
+    $('resumo').hidden = pesquisou;
     var rb = MV.resumoBarra(Object.assign({}, p, { cia: f.cia, navio: f.navio, g: f.g }));
-    $('m-resumo').innerHTML = '<b class="m-datas">' + esc(rb.datas) + '</b>' + (rb.resto ? '<span class="m-resto">' + esc(rb.resto) + '</span>' : '');
+    $('m-resumo').innerHTML = '<b class="m-datas">' + esc(rb.datas) + '</b>' + (rb.resto ? '<span class="m-resto">' + esc(rb.resto).split(' · ').map(function (x) { return x.replace(/ /g, '\u00a0'); }).join(' · ') + '</span>' : '');
     if (dados) navios();
     // Topo antes de pesquisar (Leonardo, 24/12/2026, texto aprovado). ANTES: "Escolha a data, as pessoas e a cabine, e veja os preços de hoje."
     $('titulo-topo').textContent = pesquisou ? 'Seu cruzeiro saindo de Santos' : 'Acompanhe aqui as melhores promoções de cruzeiro saindo de Santos';
@@ -2975,7 +2984,7 @@
   $('janela').onclick = function (ev) { if (ev.target === this) this.hidden = true; };
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') $('janela').hidden = true; if (ev.key === 'Escape') fecharCal(); });
 
-  $('duvida-topo').href = $('duvida-quem').href = linkWhats('Oi, Leonardo! Estou vendo a página dos cruzeiros e fiquei com uma dúvida.');
+  $('duvida-quem').href = linkWhats('Oi, Leonardo! Estou vendo a página dos cruzeiros e fiquei com uma dúvida.');
   $('chamar').href = linkWhats('Oi, Leonardo! Vi minha página de cruzeiros e quero sair de outro porto.');
 
   if (!temPref) $('filtros').classList.add('aberto', 'sem-pesquisa');
