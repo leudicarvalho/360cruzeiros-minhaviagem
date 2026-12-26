@@ -78,6 +78,9 @@
     a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
     return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
   }
+  // MAIOR QUEDA PRIMEIRO (Leonardo, 26/12/2026: "Primeiro os que mais caíram de preço"): a % mostrada na etiqueta; empate = embarque mais
+  // cedo. As 6 saídas do painel são as mesmas de antes (as 3 do dia e as 3 seguintes), só a ordem muda. ANTES: por data de embarque.
+  function maiorQueda(x, y) { return caiu(y) - caiu(x) || (x.embarque < y.embarque ? -1 : x.embarque > y.embarque ? 1 : 0); }
   // o que mostrar: {hoje: [3], antes: [...]}; null = sem bloco
   function montar(MV, q, precos) {
     if (!q || !q.posts || !q.posts.length) return null;
@@ -89,8 +92,9 @@
     hoje.forEach(function (x) { vi[x.id] = 1; });
     p.slice(novo ? 1 : 0).forEach(function (d) { d.saidas.forEach(function (x) { if (vi[x.id]) return; vi[x.id] = 1; var y = vivo(x); if (y) antes.push(y); }); });
     // Dia sem 3 quedas novas: mostra as que continuam valendo, porque o direct do Instagram manda olhar o topo da página
-    if (!novo) { if (antes.length < 3) return null; hoje = antes.splice(0, 3).sort(function (a, b) { return a.embarque < b.embarque ? -1 : 1; }); }
-    return { novo: novo, hoje: hoje, antes: antes.slice(0, 9) };
+    if (!novo) { if (antes.length < 3) return null; hoje = antes.splice(0, 3); }
+    var seis = hoje.concat(antes.slice(0, 3)).sort(maiorQueda);
+    return { novo: novo, hoje: seis.slice(0, 3), antes: seis.slice(3).concat(antes.slice(3, 9).sort(maiorQueda)) };
   }
   // AS SAÍDAS DO VÍDEO (Leonardo, 25/12/2026: "não é para mostrar as que mais caíram"): quem comenta num Reels abre a página com &vd=<número
   // do post> e vê as saídas DAQUELE vídeo (dados/videos.json, feito por minhaviagem/quedas/videos.js), na ordem dele, com o preço do vídeo e o
@@ -111,7 +115,7 @@
       return y;
     });
     var g = v.palavra === "QUEDA" ? montar(MV, q, precos) : null, yc = hoje.every(function (x) { return /^yc/.test(x.cab) && !x.tema; });
-    return { novo: true, hoje: hoje, antes: g ? g.hoje.concat(g.antes).filter(function (x) { return !ids[x.id]; }).slice(0, 9) : [],
+    return { novo: true, hoje: hoje, antes: g ? g.hoje.concat(g.antes).filter(function (x) { return !ids[x.id]; }).slice(0, 9).sort(maiorQueda) : [],
       video: { dia: dia, titulo: hoje.length === 1 ? "O cruzeiro do vídeo" : "Os cruzeiros do vídeo", nota: "12x sem juros. Preço por pessoa, com 2 adultos na cabine, com taxas, " + (yc ? "com bebidas" : "sem bebidas") + ". O preço do vídeo era o de " + dia + "; o destacado é o de hoje e pode mudar. Confira as regras da tarifa comigo antes de fechar." + (g ? " Nas outras quedas, riscado é o preço típico dos últimos 30 dias." : "") } };
   }
   // VÍDEO SEM REGISTRO (Leonardo, 25/12/2026: "Pode fazer os três"): o direct promete o que a pessoa viu, então a página diz que ainda não
@@ -155,7 +159,7 @@
   // quem vem dele tem que achar parado o que viu. ANTES: a lista ficava fechada atrás do "Veja mais quedas" em todos.
   function paginas(m) {
     if (m.video || m.pessoal || !m.antes.length) return [m.hoje];
-    var o = m.antes.slice(0, 3); return [m.hoje, o.concat(m.hoje.slice(0, 3 - o.length)).sort(function (a, b) { return a.embarque < b.embarque ? -1 : 1; })];
+    var o = m.antes.slice(0, 3); return [m.hoje, o.concat(m.hoje.slice(0, 3 - o.length)).sort(maiorQueda)];
   }
   // SETAS NA FAIXA AMARELA (Leonardo, 26/12/2026: "colocar um para o cliente mesmo trocar as 3 que estão sendo exibidas. Um para frente
   // e um para trás"): só quando há outra página (painel geral com mais quedas). Tocar troca na hora, com as plaquinhas virando, e a
