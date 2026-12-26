@@ -1219,6 +1219,7 @@
     .q-cap { display: none; } .q-topo { padding: 9px 16px; } .q-relogio { --t: 22px; } .quedas h2 { font-size: 22px; } .quedas { --t: 19px; } .q-preco { --t: 25px; } .q-preco b { font-size: 19px; } .q-info, .q-de { font-size: 14px; } }
   @media (min-width: 1000px) { .q-item { grid-template-columns: auto minmax(0,1fr) auto auto auto; grid-template-areas: "data nome cai preco bt" ". info de de ."; } .q-bt { margin: 0; height: 36px; padding: 0 16px; } }
   @media (prefers-reduced-motion: reduce) { .q-l::before { animation: none !important; } }
+  .cab b .x12, #chamada strong .x12 { font-style: normal; font-size: .72em; font-weight: 700; letter-spacing: 0; }   /* 12x (26/12/2026) */
 </style>
 </head>
 <body>
@@ -1443,6 +1444,10 @@
   var NOME = MV.NOME_CABINE;
 
   function $(id) { return document.getElementById(id); }
+  // PARCELA EM 12x (Leonardo, 26/12/2026: "divulgar o 12 vezes, não o preço cheio por pessoa"): valor por pessoa dividido por 12, sem
+  // juros e sem entrada, arredondado para cima. Vale nas células de cabine e no "a partir de" do topo; o histórico segue com o preço
+  // cheio, para comparar com o menor e o maior. ANTES: "R$ 2.784" por pessoa na célula.
+  function parc(n) { return '<i class="x12">12x</i> ' + reais(Math.ceil(Math.round(n) / 12)); }
   function reais(n) { return 'R$ ' + Math.round(n).toLocaleString('pt-BR'); }
   function dm(iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7); }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -1913,7 +1918,7 @@
     var selo = function (c) { var x = c !== 'yc' && c !== 'yc2' && MV.incluso(s, a, c); if (x && x.gratis) return '<em class="cab-inc gratis" title="Pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' grátis: o mesmo preço da cabine sem bebidas">Bebidas grátis</em>'; return x ? '<em class="cab-inc" title="Pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' incluso na tarifa">Bebida inclusa</em>' : ''; };
     var celulas = cabs.map(function (c) {
       var t = MV.total(s, a, c, f.b), esc1 = c === menor && cabs.length > 1 ? ' menor' : '';
-      var fantasma = a === '1' ? '' : '<span class="cab-fantasma" aria-hidden="true">Total</span>';   // guarda a linha do Total
+      var fantasma = '<span class="cab-fantasma" aria-hidden="true">Total</span>';   // guarda a linha do Total
       if (o && !(c in o.cab)) return '<div class="cab esg"><small>' + NOME[c] + '</small><b>Indisponível</b>' + fantasma + '</div>';
       if (t === null) return '<div class="cab esgotada' + esc1 + '"><small>' + NOME[c] + '</small><b>Esgotada</b>' + fantasma + '</div>';
       if (t === undefined) return '<div class="cab esg' + esc1 + '"><small>' + NOME[c] + '</small><b>No WhatsApp</b>' + fantasma + '</div>';
@@ -1933,8 +1938,8 @@
       var ycCup = ycn && dif && c !== troca ? '<i class="tag-cupom"><span>com </span>cupom</i>' : '';
       var rotulo = ycn ? '<i class="ycn"> · ' + esc(ycn) + '</i>' : dif ? '<i class="tag-cupom">com cupom</i>' : '<i> · ' + (cabs.length > 1 ? 'p/pessoa' : 'por pessoa') + '</i>';
       var dica = (ycn ? MV.nomeCab(s, a, c) + (dif ? '. ' : '') : '') + (dif ? 'De ' + reais(deP) + ' por ' + reais(t / a) + ' por pessoa, com o cupom ' + o.cupCod : '');
-      return '<div class="cab' + esc1 + (c === 'yc' || c === 'yc2' ? ' yc' : '') + (dif ? ' com-cupom' : '') + '"' + (dica ? ' title="' + esc(dica) + '"' : '') + '><small>' + NOME[c] + rotulo + '</small><div class="cab-v"><b' + (t / a >= 10000 || ate ? ' class="longo"' : '') + '>' + ate + reais(t / a) + '</b>' +
-        (a === '1' ? '' : '<span>Total ' + ate + reais(t).replace('R$ ', '<i class="so-pc">R$ </i>') + '</span>') + '</div>' + ycCup + selo(c) + barraVendida(s, c) + '</div>';
+      return '<div class="cab' + esc1 + (c === 'yc' || c === 'yc2' ? ' yc' : '') + (dif ? ' com-cupom' : '') + '"' + (dica ? ' title="' + esc(dica) + '"' : '') + '><small>' + NOME[c] + rotulo + '</small><div class="cab-v"><b' + (t / a >= 10000 || ate ? ' class="longo"' : '') + '>' + ate + parc(t / a) + '</b>' +
+        ('<span>Total ' + ate + reais(t).replace('R$ ', '<i class="so-pc">R$ </i>') + '</span>') + '</div>' + ycCup + selo(c) + barraVendida(s, c) + '</div>';
     }).join('');
     var pk = MV.pacote(s, f.b);
     // "Cabine para 2 adultos, taxas inclusas" (Leonardo, 21/11/2026: "onde tem dois adultos, taxas inclusas, pode pôr cabine
@@ -1950,13 +1955,15 @@
       (s.bebidas === 'a bordo' ? '' : f.b === 'sem' ? '<span class="so-pc">, sem pacote de bebidas</span>' :
         pk ? '<span class="so-pc">, com o pacote ' + esc(MV.minusc(MV.rotulo(pk.nome))) + ' (' + reais(pk.v) + ' por adulto)</span>' : '') +   // no celular o pacote fica só no selo do histórico (opção B, 21/11/2026)
       (comDia ? '. Preço de ' + dm(o.dia) : '');
+    // A parcela é por pessoa e o Total é da cabine: a linha cinza diz isso (26/12/2026). ANTES: "Cabine para 2 adultos, taxas inclusas".
+    if (!temCrianca()) nota = '12x por pessoa, sem juros. ' + (comDia ? 'Preço de ' + dm(o.dia) : 'Total com taxas');
     cabs.forEach(function (c) { var x = MV.incluso(s, a, c); if (x && o && (c in o.cab) && o.cab[c] !== null) nota += '<span class="so-pc">. ' + NOME[c] + ' com o pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' ' + (x.gratis ? 'grátis' : 'incluso na tarifa') + '</span>'; });   // no celular fica só o selo (altura do card)
     // SEM ÁLCOOL (Leonardo, 25/12/2026, tarefa 747: "Aprovo tudo"): o preço é o do pacote sem álcool; Easy e Premium Extra aparecem só
     // quando saem mais baratos, na cabine mais em conta do card, com o link da calculadora. ANTES: o card mostrava o preço do Easy.
     var mb = f.b === 'soft' && menor && !temCrianca() ? MV.maisBaratosQueSoft(s, a, menor) : [];
     cardSoft[s.id] = mb.length > 0 && cabs.length > 1;   // com mais de uma cabine o texto vai corrido e, no computador, o gráfico fica mais baixo (teto de 600 px)
     var quebra = cabs.length > 1 ? ' ' : '<br>';
-    if (mb.length) nota = 'Preço com o pacote sem álcool.' + (comDia ? ' Preço de ' + dm(o.dia) + '.' : '') + quebra + 'Mais barato' + (mb.length > 1 ? 's' : '') + ' hoje' + (cabs.length > 1 ? ' na ' + NOME[menor] : '') + ': ' +
+    if (mb.length) nota = '12x por pessoa, com o pacote sem álcool.' + (comDia ? ' Preço de ' + dm(o.dia) + '.' : '') + quebra + 'Mais barato' + (mb.length > 1 ? 's' : '') + ' hoje' + (cabs.length > 1 ? ' na ' + NOME[menor] : '') + ': ' +
       mb.map(function (x) { return x.nome + ' ' + reais(x.v / a); }).join(' e ') + ' por pessoa.' + quebra + '<a class="soft-calc" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(f, ''), 0, nCalc(), veioDoInstagram) + '&b=soft&k=' + menor) + '">Veja qual vale a pena para você</a>';
     // Esgotada nas cabines escolhidas (Leonardo, 21/11/2026, "Mostrar como Esgotada"): diz a cabine que ainda tem preço.
     var outra = MV.esgotadaNa(s, Object.assign({}, f, { a: a })) ? MV.outraComPreco(s, Object.assign({}, f, { a: a })) : null;
@@ -2379,7 +2386,7 @@
     $('selo-cia').textContent = MV.seloCia(lista, f.cia);
     if (!lista.length) { $('chamada').innerHTML = '<small>Com o preço de hoje, para a sua pesquisa</small>'; return; }
     var m = MV.precoOrdem(lista.slice().sort(function (x, y) { return MV.precoOrdem(x, f2()) - MV.precoOrdem(y, f2()); })[0], f2());
-    $('chamada').innerHTML = '<small>Na sua pesquisa' + (temCrianca() ? ', com as crianças como adultos' : '') + ', a partir de</small><strong>' + reais(m / a) + '<span>por pessoa</span></strong>';
+    $('chamada').innerHTML = '<small>Na sua pesquisa' + (temCrianca() ? ', com as crianças como adultos' : '') + ', a partir de</small><strong>' + parc(m / a) + '<span>por pessoa, sem juros</span></strong>';
   }
   function f2() { return Object.assign({}, f, { a: adultos() }); }
 
