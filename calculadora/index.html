@@ -448,6 +448,8 @@
   var GUARDA_USAR = 'https://mv-pesquisas.360cruzeiros.workers.dev/usar';
   function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function ler(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  // Entrou direto na calculadora pelo Instagram: vale também para a visita ao site nos 30 dias seguintes (26/12/2026, tarefa 750).
+  if (/[?&]o=ig(&|$)/.test(location.search)) guardar("mv_ig", String(Date.now()));
   function linkWhats(texto) { return 'https://wa.me/' + WHATS + '?text=' + encodeURIComponent(texto); }
 
   var link = C.lerLink(location.search);
