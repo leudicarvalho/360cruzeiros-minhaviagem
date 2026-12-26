@@ -337,10 +337,11 @@
      22/12/2026: "eles inventam o preço quando tem cupom... não combina com o nosso histórico"; "ao invés do preço antigo riscado,
      pode pôr só... com um fundo diferente, escrito com cupom"). ANTES: "de R$ X" riscado (o preço "de" da companhia). */
   .cab small .tag-cupom { display: inline-block; background: var(--ouro); color: #5a3d00; font-weight: 800; font-size: 11px; line-height: 15px; padding: 0 5px; border-radius: 6px; margin-left: 3px; vertical-align: 1px; letter-spacing: -.1px; }
-  .cab.yc > .tag-cupom { position: absolute; top: -8px; right: 4px; background: var(--ouro); color: #5a3d00; font: 800 11px var(--fonte); line-height: 14px; padding: 0 5px; border-radius: 6px; white-space: nowrap; }
-  .cab.yc.cab > .tag-cupom.tag-cupom span { display: inline; font: inherit; color: inherit; }
-  .card .cabs.cabs .cab.cab.yc.com-cupom.menor::before { left: 0; right: auto; transform: none; padding-left: 4px; padding-right: 4px; letter-spacing: -.2px; }   /* "Melhor preço" e "com cupom" lado a lado (25/12/2026) */
-  @media (max-width: 459px) { .cab.yc.cab.menor > .tag-cupom.tag-cupom span { display: none; } }
+  .cab > .tag-cupom { position: absolute; top: -12px; right: 4px; background: var(--ouro); color: #5a3d00; font: 800 11px var(--fonte); line-height: 14px; padding: 0 5px; border-radius: 6px; white-space: nowrap; }
+  .cab.cab > .tag-cupom.tag-cupom span { display: inline; font: inherit; color: inherit; }
+  .card .cabs.cabs .cab.cab.cab.com-cupom.menor::before { left: 0; right: auto; transform: none; padding-left: 4px; padding-right: 4px; letter-spacing: -.2px; }   /* "Melhor preço" e "com cupom" lado a lado (25/12/2026) */
+  @media (min-width: 700px) and (max-width: 999px) { .card .cabs.cabs:not(.uma) .cab.cab { padding-left: 4px; padding-right: 1px; } .card .cabs.cabs:not(.uma) .cab.cab small { font-size: 11px; letter-spacing: -.55px; } .card .cabs.cabs .cab.cab.cab.com-cupom.menor::before { content: 'Melhor'; } }   /* tablet, 3 cartões lado a lado: o p/pessoa cabe inteiro */
+  .cab.cab.menor > .tag-cupom.tag-cupom span { display: none; }   /* ao lado do Melhor preço só "cupom", em qualquer tela: no computador "com cupom" cobria o fim dele (26/12/2026) */
   .credito.frase-gratis { color: #fff; background: #1f6f43; font-size: 11.5px; font-weight: 700; padding: 0 8px; letter-spacing: -.2px; }
   .pilulas.opcoes button:hover:not(.ativo) { border-color: var(--marca); }
   .pilulas.opcoes button.ativo { background: var(--marca); border-color: var(--marca); color: #fff; box-shadow: 0 3px 10px rgba(15,76,92,.3); }
@@ -1206,16 +1207,18 @@
   .q-embaixo .q-bt::after { transform: translateY(2px) rotate(225deg); }   /* painel embaixo da lista: o toque leva para cima (Leonardo, 25/12/2026) */
   .q-aviso { background: #fff; padding: 14px 14px 16px; border-bottom: 1px solid #c9d3d8; } .q-aviso p { font-size: 16px; line-height: 1.4; color: #14181b; text-align: center; margin: 0 0 10px; } .q-aviso .q-bt { height: 44px; max-width: 340px; margin: 0 auto; text-decoration: none; } .q-aviso .q-bt::after { display: none; }
   .q-item:hover .q-bt, .q-item:focus-visible .q-bt { background: #6fe0eb; }
+  .q-de b { font-weight: 700; color: #16232a; } .q-de > span { display: block; }   /* "por pessoa" e, embaixo, o de/por (26/12/2026) */
   .q-cai { grid-area: cai; justify-self: end; font-style: normal; font-weight: 800; font-size: 14px; background: #ffc91f; color: #14181b; border-radius: 4px; padding: 2px 6px; }
   .q-preco { grid-area: preco; --t: 20px; white-space: nowrap; justify-content: flex-end; } .q-preco b { font-size: 16px; margin-right: 4px; } .q-preco .q-l:last-child { margin-right: 0; }
   body.com-quedas .resumo b { color: var(--texto); } body.com-quedas .resumo { color: var(--suave); margin: 12px auto 0; padding: 0 6px; max-width: 760px; }
   .q-sem { white-space: normal; text-align: right; color: #b3261e; }   /* saída do vídeo sem preço hoje */
+  .q-pgs { display: grid; } .q-pgs > .q-pg { grid-area: 1 / 1; min-width: 0; } .q-fora { visibility: hidden; }   /* 3 e mais 3 no mesmo lugar: a troca não muda a altura (26/12/2026) */
   .q-mais summary { cursor: pointer; text-align: center; font-size: 14px; font-weight: 700; color: #0d4a5c; padding: 9px 6px; }
   .q-nota { font-size: 12px; color: #33434c; text-align: center; margin: 7px 10px 0; line-height: 1.35; }
   @media (max-width: 699px) { .quedas { margin-top: 8px; } }
   @media (max-width: 379px) { .quedas { --t: 15px; } .q-relogio { --t: 14px; } .q-topo svg { display: none; } .quedas h2 { font-size: 17px; } .q-preco { --t: 18px; } .q-item { padding: 7px 8px; gap: 5px 6px; } }
   @media (min-width: 820px) {
-    .q-cap, .q-item { display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; grid-template-areas: "data nome cai preco" ". info de de" "bt bt bt bt"; gap: 3px 18px; } .q-item { padding: 8px 16px; }
+    .q-cap, .q-item { display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; grid-template-areas: "data nome cai preco" ". info de de" "bt bt bt bt"; gap: 3px 18px; } .q-info { align-self: start; } .q-item { padding: 8px 16px; }
     .q-cap { display: none; } .q-topo { padding: 9px 16px; } .q-relogio { --t: 22px; } .quedas h2 { font-size: 22px; } .quedas { --t: 19px; } .q-preco { --t: 25px; } .q-preco b { font-size: 19px; } .q-info, .q-de { font-size: 14px; } }
   @media (min-width: 1000px) { .q-item { grid-template-columns: auto minmax(0,1fr) auto auto auto; grid-template-areas: "data nome cai preco bt" ". info de de ."; } .q-bt { margin: 0; height: 36px; padding: 0 16px; } }
   @media (prefers-reduced-motion: reduce) { .q-l::before { animation: none !important; } }
@@ -1433,7 +1436,7 @@
 
 <script src="mv.js?v=20261226b"></script>
 <script src="registro.js?v=20261225a"></script>
-<script src="quedas.js?v=20261225s"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="quedas.js?v=20261226p"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -1938,11 +1941,13 @@
       // "de R$ X" riscado. O "de/por" fica só na dica do mouse.
       var dif = o && o.cupDif && o.cupDif[c], deP = dif ? Math.round((t + dif) / a) : 0;
       // YACHT CLUB COM CUPOM (25/12/2026): a categoria já ocupa a linha do nome; a etiqueta vai na borda de cima da célula (não muda a altura).
-      var ycCup = ycn && dif && c !== troca ? '<i class="tag-cupom"><span>com </span>cupom</i>' : '';
-      var rotulo = ycn ? '<i class="ycn"> · ' + esc(ycn) + '</i>' : dif ? '<i class="tag-cupom">com cupom</i>' : '<i> · ' + (cabs.length > 1 ? 'p/pessoa' : 'por pessoa') + '</i>';
+      // O "p/pessoa" FICA COM CUPOM (Leonardo, 26/12/2026: "quando tem cupom não aparece por pessoa"): a etiqueta
+      // vai na borda de cima da célula, como já era no Yacht Club. ANTES: no lugar dele.
+      var cupBorda = dif && c !== troca ? '<i class="tag-cupom"><span>com </span>cupom</i>' : '';
+      var rotulo = ycn ? '<i class="ycn"> · ' + esc(ycn) + '</i>' : '<i> · ' + (cabs.length > 1 ? 'p/pessoa' : 'por pessoa') + '</i>';
       var dica = (ycn ? MV.nomeCab(s, a, c) + (dif ? '. ' : '') : '') + (dif ? 'De ' + reais(deP) + ' por ' + reais(t / a) + ' por pessoa, com o cupom ' + o.cupCod : '');
       return '<div class="cab' + esc1 + (c === 'yc' || c === 'yc2' ? ' yc' : '') + (dif ? ' com-cupom' : '') + '"' + (dica ? ' title="' + esc(dica) + '"' : '') + '><small>' + NOME[c] + rotulo + '</small><div class="cab-v"><b' + (t / a >= 10000 || ate ? ' class="longo"' : '') + '>' + parc(t / a, ate) + '</b>' +
-        ('<span>Total ' + ate + reais(t).replace('R$ ', '<i class="so-pc">R$ </i>') + '</span>') + '</div>' + ycCup + selo(c) + barraVendida(s, c) + '</div>';
+        ('<span>Total ' + ate + reais(t).replace('R$ ', '<i class="so-pc">R$ </i>') + '</span>') + '</div>' + cupBorda + selo(c) + barraVendida(s, c) + '</div>';
     }).join('');
     var pk = MV.pacote(s, f.b);
     // "Cabine para 2 adultos, taxas inclusas" (Leonardo, 21/11/2026: "onde tem dois adultos, taxas inclusas, pode pôr cabine
@@ -2260,9 +2265,9 @@
     if (fx.hoje && fx.hoje.cupom && /^(alto|medio|estavel)$/.test(fx.nivel)) txt = 'Com cupom';   // o preço cobrado é o do cupom, abaixo do Maior; "Sem mudança" e "Na média" desmentiam o painel de quedas (revisão de 25/12/2026; ANTES só no alto)   // inclusa: 22/11/2026
     // Esgotada hoje (Leonardo, 21/11/2026: "Por que que hoje não tem nada? Se é esgotada, tem que dizer que tá esgotado"):
     // quadro vermelho claro, "Esgotada" no lugar do valor e o último preço com o dia. ANTES: só um selo cinza "Esgotada".
-    // Hoje com cupom (21/12/2026): o valor com o cupom e "com cupom" no lugar de "por pessoa"; o nível segue o preço sem ele.
+    // Hoje com cupom (21/12/2026): o valor com o cupom e "por pessoa" (26/12/2026; ANTES "com cupom" no lugar dele), e "com cupom" se o selo não disser; o nível segue o preço sem ele.
     var html = '<div class="nivel ' + fx.nivel + '">' + (fx.hoje ? '<span class="hoje-v"><span class="nv-topo"><small>Preço de hoje</small><b>' + txt + '</b></span><strong>' +
-      reais(fx.hoje.cupom || fx.hoje.v) + '<em>' + (fx.hoje.cupom ? 'com cupom' : 'por pessoa') + '</em></strong></span>' : fx.ultimo ? '<span class="hoje-v"><span class="nv-topo"><small>Hoje</small></span><strong>Esgotada<em>' +
+      reais(fx.hoje.cupom || fx.hoje.v) + '<em>' + 'por pessoa' + (fx.hoje.cupom && txt !== 'Com cupom' ? ', com cupom' : '') + '</em></strong></span>' : fx.ultimo ? '<span class="hoje-v"><span class="nv-topo"><small>Hoje</small></span><strong>Esgotada<em>' +
       'último ' + reais(fx.ultimo.v) + ' · ' + dm(fx.ultimo.dia) + '</em></strong></span>' : '<b>' + txt + '</b>') + '</div>';
     // Marcas na barra (Leonardo, 21/11/2026, 6ª rodada: "não é para ter a linha tracejada... é para só marcar lá em cima...
     // o mais barato, um risco ali no verde, e o mais caro no vermelho. Se o hoje for igual a qualquer um dos dois, as

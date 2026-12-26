@@ -68,7 +68,7 @@
     out = out.sort(function (x, y) { return (y.av - x.av) || y.d - x.d; }).slice(0, 3).sort(function (x, y) { return x.embarque < y.embarque ? -1 : 1; });
     yc = out.some(function (x) { return x.yc; });
     var dl = aviso ? aviso.dia : dia, dm = dl.slice(8) + "/" + dl.slice(5, 7);
-    return { novo: true, hoje: out, antes: [], pessoal: { dia: dm, nota: "Preço por pessoa, " + (a === "1" ? "1 adulto" : a + " adultos") + " na cabine, com taxas, " + (yc && out.every(function (x) { return x.yc; }) ? "com bebidas" : BEB[f.b] + (yc && f.b === "sem" ? " (as que já incluem, com bebidas)" : "")) + ". Riscado: o preço de " + dm + "" + (out.some(function (x) { return x.em; }) ? ", ou do dia escrito ao lado." : ".") } };
+    return { novo: true, hoje: out, antes: [], pessoal: { dia: dm, nota: "12x sem juros. Preço por pessoa, " + (a === "1" ? "1 adulto" : a + " adultos") + " na cabine, com taxas, " + (yc && out.every(function (x) { return x.yc; }) ? "com bebidas" : BEB[f.b] + (yc && f.b === "sem" ? " (as que já incluem, com bebidas)" : "")) + ". Riscado: o preço de " + dm + "" + (out.some(function (x) { return x.em; }) ? ", ou do dia escrito ao lado." : ".") } };
   }
   // Chave de dados/desde.json (gerar_desde.js): o sorteio do aparelho (mv_dev) + pesquisa, embaralhados (cyrb53). Nunca o
   // código do cliente: são 6 números, e a revisão de 25/12 mostrou que dava para descobrir tentando todos.
@@ -112,7 +112,7 @@
     });
     var g = v.palavra === "QUEDA" ? montar(MV, q, precos) : null, yc = hoje.every(function (x) { return /^yc/.test(x.cab) && !x.tema; });
     return { novo: true, hoje: hoje, antes: g ? g.hoje.concat(g.antes).filter(function (x) { return !ids[x.id]; }).slice(0, 9) : [],
-      video: { dia: dia, titulo: hoje.length === 1 ? "O cruzeiro do vídeo" : "Os cruzeiros do vídeo", nota: "Preço por pessoa, com 2 adultos na cabine, com taxas, " + (yc ? "com bebidas" : "sem bebidas") + ". O preço do vídeo era o de " + dia + "; o destacado é o de hoje e pode mudar. Confira as regras da tarifa comigo antes de fechar." + (g ? " Nas outras quedas, riscado é o preço típico dos últimos 30 dias." : "") } };
+      video: { dia: dia, titulo: hoje.length === 1 ? "O cruzeiro do vídeo" : "Os cruzeiros do vídeo", nota: "12x sem juros. Preço por pessoa, com 2 adultos na cabine, com taxas, " + (yc ? "com bebidas" : "sem bebidas") + ". O preço do vídeo era o de " + dia + "; o destacado é o de hoje e pode mudar. Confira as regras da tarifa comigo antes de fechar." + (g ? " Nas outras quedas, riscado é o preço típico dos últimos 30 dias." : "") } };
   }
   // VÍDEO SEM REGISTRO (Leonardo, 25/12/2026: "Pode fazer os três"): o direct promete o que a pessoa viu, então a página diz que ainda não
   // tem, chama no WhatsApp e deixa as quedas gerais embaixo. ANTES: abria as quedas gerais sem avisar, com outros navios.
@@ -130,29 +130,40 @@
   }
   function data(x) { return [x.embarque.slice(8), MES[+x.embarque.slice(5, 7) - 1], x.embarque.slice(2, 4)]; }
   function caiu(x) { return Math.floor(100 - 100 * x.agora / x.antes + 1e-6); }
-  function num(x) { var t = Math.round(x.agora).toLocaleString("pt-BR"); while (t.length < 5) t = " " + t; return t; }
+  // 12x POR PESSOA NO PAINEL (Leonardo, 26/12/2026: "aqui tem que ter um jeito de ser 12x também e por pessoa"): as plaquinhas mostram a
+  // parcela (por pessoa / 12, para cima, a mesma conta do parc() do card) e a linha de baixo diz "por pessoa" e o de/por cheio, que é a
+  // comparação da queda. ANTES: preço cheio nas plaquinhas e só "de R$ X" embaixo.
+  function num(x) { var t = Math.ceil(Math.round(x.agora) / 12).toLocaleString("pt-BR"); while (t.length < 3) t = " " + t; return t; }
   // "Mais detalhes" (Leonardo, 25/12/2026: "a pessoa pode não saber que tem que clicar na linha"): a linha inteira é o link e o botão
   // faz parte dela, então tocar no botão ou em qualquer ponto da linha abre a mesma saída.
   function item(x) {
     if (x.doVideo) return itemVideo(x);
     var d = data(x), extra = [sub(x), CAB[x.cab]].join(" · "), sit = x.vend >= 50 ? ' <span class="q-v">· <b>' + x.vend + "% vendida</b></span>" : "";
-    var fala = [nome(x), d[0] + " de " + d[1] + " de " + x.embarque.slice(0, 4), sub(x), "cabine " + CAB[x.cab], "de " + rs(x.antes) + " por " + rs(x.agora) + " por pessoa", x.vend >= 50 ? x.vend + "% vendida" : "", "mais detalhes"].filter(Boolean).join(", ");
-    return '<a class="q-item" href="#quedas" data-q="' + esc(x.q || link(x)) + '" data-queda="' + esc(x.id) + '" data-kcab="' + x.cab + '" aria-label="' + esc(fala) + '"><span class="q-data">' + d.map(function (t) { return "<span>" + placas(t) + "</span>"; }).join("") + '</span><span class="q-nome">' + placas(nome16(x)) + '</span><span class="q-info">' + esc(extra) + sit + '</span><span class="q-de">de <s>' + rs(x.antes) + '</s>' + (x.em ? " em " + esc(x.em) : "") + '</span><em class="q-cai">-' + caiu(x) + '%</em><span class="q-preco"><b>R$</b>' + placas(num(x), "q-am") + '</span><span class="q-bt">Mais detalhes</span></a>';
+    var fala = [nome(x), d[0] + " de " + d[1] + " de " + x.embarque.slice(0, 4), sub(x), "cabine " + CAB[x.cab], "12x de R$ " + num(x).trim() + " por pessoa", "de " + rs(x.antes) + " por " + rs(x.agora), x.vend >= 50 ? x.vend + "% vendida" : "", "mais detalhes"].filter(Boolean).join(", ");
+    return '<a class="q-item" href="#quedas" data-q="' + esc(x.q || link(x)) + '" data-queda="' + esc(x.id) + '" data-kcab="' + x.cab + '" aria-label="' + esc(fala) + '"><span class="q-data">' + d.map(function (t) { return "<span>" + placas(t) + "</span>"; }).join("") + '</span><span class="q-nome">' + placas(nome16(x)) + '</span><span class="q-info">' + esc(extra) + sit + '</span><span class="q-de"><b>por pessoa</b> <span>de <s>' + rs(x.antes) + '</s>' + (x.em ? " em " + esc(x.em) : "") + ' por ' + rs(x.agora) + '</span></span><em class="q-cai">-' + caiu(x) + '%</em><span class="q-preco"><b>12x R$</b>' + placas(num(x), "q-am") + '</span><span class="q-bt">Mais detalhes</span></a>';
   }
   // linha de uma saída do vídeo: sem o selo de queda e sem nada riscado, porque o preço pode até ter subido
   function itemVideo(x) {
     var d = data(x), sem = x.agora === null, bt = !sem ? "Mais detalhes" : x.sem === "Já embarcou" ? "Consultar outra data" : "Consultar nova cotação", noVideo = "No vídeo, em " + x.doVideo + ": " + rs(x.por);
-    var fala = [nome(x), d[0] + " de " + d[1] + " de " + x.embarque.slice(0, 4), sub(x), "cabine " + CAB[x.cab], noVideo, sem ? x.sem : "hoje " + rs(x.agora) + " por pessoa", bt.toLowerCase()].filter(Boolean).join(", ");
-    return '<a class="q-item q-video" ' + (sem ? 'href="' + esc(x.wa) + '" target="_blank" rel="noopener"' : 'href="#quedas" data-q="' + esc(link(x)) + '" data-queda="' + esc(x.id) + '" data-kcab="' + x.cab + '"') + ' aria-label="' + esc(fala) + '"><span class="q-data">' + d.map(function (t) { return "<span>" + placas(t) + "</span>"; }).join("") + '</span><span class="q-nome">' + placas(nome16(x)) + '</span><span class="q-info">' + esc([sub(x), CAB[x.cab]].join(" · ")) + '</span><span class="q-de">' + esc(noVideo) + '</span><span class="q-preco">' + (sem ? '<b class="q-sem">' + esc(x.sem) + "</b>" : "<b>R$</b>" + placas(num(x), "q-am")) + '</span><span class="q-bt">' + bt + "</span></a>";
+    var fala = [nome(x), d[0] + " de " + d[1] + " de " + x.embarque.slice(0, 4), sub(x), "cabine " + CAB[x.cab], noVideo, sem ? x.sem : "hoje 12x de R$ " + num(x).trim() + " por pessoa, " + rs(x.agora), bt.toLowerCase()].filter(Boolean).join(", ");
+    return '<a class="q-item q-video" ' + (sem ? 'href="' + esc(x.wa) + '" target="_blank" rel="noopener"' : 'href="#quedas" data-q="' + esc(link(x)) + '" data-queda="' + esc(x.id) + '" data-kcab="' + x.cab + '"') + ' aria-label="' + esc(fala) + '"><span class="q-data">' + d.map(function (t) { return "<span>" + placas(t) + "</span>"; }).join("") + '</span><span class="q-nome">' + placas(nome16(x)) + '</span><span class="q-info">' + esc([sub(x), CAB[x.cab]].join(" · ")) + '</span><span class="q-de">' + (sem ? "" : "<b>por pessoa</b> <span>hoje " + rs(x.agora) + "</span> ") + '<span>' + esc(noVideo) + '</span></span><span class="q-preco">' + (sem ? '<b class="q-sem">' + esc(x.sem) + "</b>" : "<b>12x R$</b>" + placas(num(x), "q-am")) + '</span><span class="q-bt">' + bt + "</span></a>";
   }
   var NAVIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3h4v3h3v4l4 1.5-2.5 6.5h-13L3 11.5 7 10V6h3Zm-1 5v1.3l3-1.1 3 1.1V8Z"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M2 20.5q2.5-2 5 0t5 0 5 0 5 0"/></svg>';
+  // MAIS 3 QUEDAS NA VIRADA (Leonardo, 26/12/2026: "o veja mais quedas some, no lugar, quando tem o efeito da troca, vão ser exibidas
+  // mais 3 quedas diferentes"): no painel geral a cada minuto as plaquinhas viram e entram as outras 3 (6 no total); no seguinte
+  // voltam as primeiras. Com menos de 3 outras, completa com as primeiras. Só o painel do vídeo segue com "Veja mais quedas":
+  // quem vem dele tem que achar parado o que viu. ANTES: a lista ficava fechada atrás do "Veja mais quedas" em todos.
+  function paginas(m) {
+    if (m.video || m.pessoal || !m.antes.length) return [m.hoje];
+    var o = m.antes.slice(0, 3); return [m.hoje, o.concat(m.hoje.slice(0, 3 - o.length)).sort(function (a, b) { return a.embarque < b.embarque ? -1 : 1; })];
+  }
   function html(m) {
     var aviso = m.aviso ? '<div class="q-aviso"><p>Ainda não coloquei aqui o cruzeiro deste vídeo. Me chama no WhatsApp que eu te mando a data e o preço de hoje.</p><a class="q-bt" href="' + esc(m.aviso) + '" target="_blank" rel="noopener">Falar no WhatsApp</a></div>' : "";
     if (!m.hoje.length) return aviso;
     return aviso + '<div class="q-topo">' + NAVIO + '<div><h2>' + (m.video ? m.video.titulo : m.pessoal ? 'Baixou na sua pesquisa' : 'Caíram de preço') + '</h2><span>' + (m.video ? 'Preço de hoje' : m.pessoal ? 'Desde ' + m.pessoal.dia : 'Saídas de Santos') + '</span></div><div class="q-relogio" aria-hidden="true">' + placas("00:00:00") + "</div></div>" +
-      '<div class="q-cap" aria-hidden="true"><span>Embarque</span><span>Navio</span><span>Por pessoa</span></div><div class="q-grade">' + m.hoje.map(item).join("") + "</div>" +
-      (m.antes.length ? '<details class="q-mais"><summary>Veja mais quedas</summary><div class="q-grade">' + m.antes.map(item).join("") + "</div></details>" : "") +
-      '<p class="q-nota">' + (m.video ? esc(m.video.nota) : m.pessoal ? esc(m.pessoal.nota) : 'Preço por pessoa, com 2 adultos na cabine, com taxas, sem bebidas. Riscado: preço típico dos últimos 30 dias, na tarifa mais em conta de cada dia. A tarifa pode ter mudado: confira as regras comigo antes de fechar.') + '</p>';
+      '<div class="q-cap" aria-hidden="true"><span>Embarque</span><span>Navio</span><span>Por pessoa</span></div><div class="q-pgs">' + paginas(m).map(function (g, i) { return '<div class="q-grade q-pg' + (i ? " q-fora" : "") + '">' + g.map(item).join("") + "</div>"; }).join("") + "</div>" +
+      (m.video && m.antes.length ? '<details class="q-mais"><summary>Veja mais quedas</summary><div class="q-grade">' + m.antes.map(item).join("") + "</div></details>" : "") +
+      '<p class="q-nota">' + (m.video ? esc(m.video.nota) : m.pessoal ? esc(m.pessoal.nota) : '12x sem juros. Preço por pessoa, com 2 adultos na cabine, com taxas, sem bebidas. Riscado: preço típico dos últimos 30 dias, na tarifa mais em conta de cada dia. A tarifa pode ter mudado: confira as regras comigo antes de fechar.') + '</p>';
   }
   // vira UMA plaquinha: a metade de cima com a letra velha cai e mostra a nova
   function virar(el, c) {
@@ -164,13 +175,21 @@
   // embaralha tudo que está à vista e volta às letras certas (data-c). Nunca muda preço: a letra certa não sai do lugar.
   function embaralhar(caixa, fim) {
     if (caixa._mexendo) return false; caixa._mexendo = true;
-    var l = [].filter.call(caixa.querySelectorAll(".q-item .q-l"), function (e) { return e.offsetParent !== null; }).map(function (e, i) { return { e: e, n: 9 + (i % 33) / 2.5 + Math.random() * 5 | 0 }; });
+    var l = [].filter.call(caixa.querySelectorAll(".q-item .q-l"), function (e) { return e.offsetParent !== null && !e.closest(".q-fora"); }).map(function (e, i) { return { e: e, n: 9 + (i % 33) / 2.5 + Math.random() * 5 | 0 }; });
     var t = setInterval(function () {
       var falta = 0;
       l.forEach(function (x) { if (x.n < 0) return; falta++; virar(x.e, x.n === 0 ? x.e.getAttribute("data-c") : LETRAS[Math.random() * 36 | 0]); x.n--; });
       if (!falta) { clearInterval(t); caixa._mexendo = false; if (fim) fim(); }
     }, 90);
     return true;
+  }
+  // mostra as outras 3, começando com as letras das que saem; quem está com o mouse ou o teclado no painel não perde a linha
+  function trocar(caixa, calmo) {
+    var g = caixa.querySelectorAll(".q-pg"); if (g.length < 2 || caixa._mexendo) return false;
+    if (raiz.matchMedia && raiz.matchMedia("(hover: hover)").matches && caixa.matches(":hover") || caixa.querySelector(":focus-visible")) return false;
+    var sai = g[0].classList.contains("q-fora") ? 1 : 0, a = g[sai].querySelectorAll(".q-l"), b = g[1 - sai].querySelectorAll(".q-l");
+    if (!calmo) for (var i = 0; i < b.length; i++) if (a[i]) b[i].textContent = a[i].textContent;
+    g[sai].classList.add("q-fora"); g[1 - sai].classList.remove("q-fora"); return true;
   }
   function hora(d) {
     try { return d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour12: false }); } catch (e) { return d.toTimeString().slice(0, 8); }
@@ -182,13 +201,13 @@
       if (!raiz.document.hidden) {
         var h = hora(new Date()), n = h.replace(/\D/g, ""), m = h.slice(0, 5);
         for (var i = 0; i < r.length; i++) virar(r[i], n[i]);
-        if (min !== null && m !== min && !calmo) embaralhar(caixa);
+        if (min !== null && m !== min) { trocar(caixa, calmo); if (!calmo) embaralhar(caixa); }
         min = m;
       }
       setTimeout(bate, 1005 - Date.now() % 1000);
     }
     bate(); if (!calmo) embaralhar(caixa);
   }
-  var api = { chaveDia: chaveDia, montar: montar, video: video, semRegistro: semRegistro, pessoal: pessoal, html: html, link: link, nome: nome, sub: sub, CAB: CAB, placas: placas, nome16: nome16, data: data, num: num, ligar: ligar, embaralhar: embaralhar, hora: hora };
+  var api = { chaveDia: chaveDia, montar: montar, video: video, semRegistro: semRegistro, pessoal: pessoal, html: html, link: link, nome: nome, sub: sub, CAB: CAB, placas: placas, nome16: nome16, data: data, num: num, ligar: ligar, embaralhar: embaralhar, trocar: trocar, paginas: paginas, hora: hora };
   if (typeof module !== "undefined") module.exports = api; else raiz.Quedas = api;
 })(typeof window !== "undefined" ? window : globalThis);
