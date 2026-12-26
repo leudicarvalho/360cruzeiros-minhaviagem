@@ -785,9 +785,13 @@
   function juntarCia(base, tem) { return (base || "") + (tem ? (base ? "+" : "") + "Temático" : "") || "todas"; }
   // Toque num botão: MSC e Costa / MSC / Costa trocam entre si e mantêm o Temáticos; Temáticos liga e desliga
   // (desligar quando só ele está marcado volta para "MSC e Costa").
+  // Só temáticos (Leonardo, 26/12/2026: "A pessoa não consegue pesquisar só pelo navio temático"): Temáticos tocado em cima do
+  // padrão "MSC e Costa" fica sozinho; e tocar na companhia já marcada junto com ele a desmarca. ANTES: o toque dava "MSC e
+  // Costa + temáticos", nada desmarcava a companhia, e só o link cia=tematico chegava aos temáticos sozinhos.
   function tocarCia(atual, v) {
     var p = partesCia(atual);
-    if (v !== "Temático") return juntarCia(v, p.tem);
+    if (v !== "Temático") return p.tem && p.base === v ? "Temático" : juntarCia(v, p.tem);
+    if (!p.tem && p.base === "todas") return "Temático";
     return p.tem && !p.base ? "todas" : juntarCia(p.base, !p.tem);
   }
   function ciaMarcada(atual, v) { var p = partesCia(atual); return v === "Temático" ? p.tem : p.base === v; }
