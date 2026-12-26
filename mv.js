@@ -408,13 +408,14 @@
   };
   var VOYAGERS = { botao: "Já viajei com a MSC",
     pergunta: "Já viajei com a MSC. Pode conferir se eu tenho desconto de sócio do MSC Voyagers Club nesta saída?" };
-  var PERGUNTAS_SAIDA = ["Em quantas vezes dá para parcelar?",
+  // 1ª pergunta trocada em 26/12/2026 (Leonardo: "Pode trocar"): o card já mostra o 12x. ANTES: "Em quantas vezes dá para parcelar?".
+  var PERGUNTAS_SAIDA = ["Como funciona o pagamento? Dá para pagar no cartão ou no boleto?",
     "Esse valor já é com tudo incluso? Não tem nenhuma taxa a mais?", "Pode me ajudar a garantir esta cabine?"];
   // 16/12/2026, Leonardo: "retire o desconto a vista" e "quero uma pergunta mais tranquila, pra quem nao tem duvidas"
   // (escolheu "Pode me ajudar a garantir esta cabine?"). ANTES: 3ª pergunta "Tem desconto pagando à vista?".
   // Formato das cotações do Leonardo (Leonardo, 21/11/2026: "deixar no padrão das minhas cotações... com a pergunta
   // destacada no fim em negrito"; modelo da habilidade cotacao-krooze-360cruzeiros). ANTES: uma linha "Navio:", "Datas:"...
-  // Sem a linha "12x": quem parcela e em quantas vezes é o Leonardo quem diz (é uma das perguntas).
+  // Sem a linha "12x" na mensagem; a parcela aparece no card desde 26/12/2026.
   function msgSaida(s, f, cab, salvaB, pergunta) {
     var a = String(f.a), na = Number(a), o = (s.ocup || {})[a], v = o && (cab in o.cab) ? o.cab[cab] : undefined;
     var pp = function (n) { return na > 1 ? rs(n) + " total (" + rs(n / na) + "/pessoa)" : rs(n); };
