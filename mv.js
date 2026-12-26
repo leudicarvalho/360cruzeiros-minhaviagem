@@ -1260,7 +1260,10 @@
   // n (7º, opcional; ERRO 11, Leonardo, 21/12/2026): código do número do link curto (6 letras e números); a calculadora
   // manda o "Usar este pacote" pelo guarda-pesquisas sem pedir o WhatsApp. ANTES: só o w, e quem veio do link curto
   // (sem w) via a janela pedindo o número.
-  function linkCalc(id, adultos, s, w, pesq, cr, n) {
+  // ig (8º, opcional; Leonardo, 26/12/2026, tarefa 750, "Sim, os dois"): veio do Instagram, vai como "vi=ig" e a calculadora
+  // manda a origem junto com a escolha. NÃO é "o=ig": esse abre a versão do Instagram, que pede nome e WhatsApp antes do
+  // resultado. ANTES: quem passava da página para a calculadora perdia a origem.
+  function linkCalc(id, adultos, s, w, pesq, cr, n, ig) {
     var q = [];
     if (/^[A-Za-z0-9_-]{1,40}$/.test(String(id || ""))) q.push("id=" + id);
     var a = parseInt(adultos, 10);
@@ -1271,7 +1274,19 @@
     if (nc >= 1 && nc <= 4) q.push("cr=" + nc);
     if (/^\?t=/.test(String(pesq || ""))) q.push("pesq=" + encodeURIComponent(String(pesq).slice(1)));
     if (/^[A-Za-z0-9]{6}$/.test(String(n || ""))) q.push("n=" + n);
+    if (ig === true) q.push("vi=ig");
     return q.length ? "?" + q.join("&") : "";
+  }
+  // VEIO DO INSTAGRAM, TAMBÉM NA VOLTA (Leonardo, 26/12/2026, tarefa 750, "Sim, os dois"): vale o ?o=ig do endereço ou a visita
+  // guardada no aparelho (mv_ig, a hora em que entrou) há até 30 dias. Link pessoal do WhatsApp (id do cliente ou n) não usa o
+  // guardado: esse cliente já está no CRM com a origem dele. ANTES: só o endereço, e quem voltava outro dia perdia a origem.
+  var DIAS_IG = 30;
+  function veioDoInstagram(busca, guardado, agora) {
+    var b = String(busca || "");
+    if (/[?&]o=ig(&|$)/.test(b)) return true;
+    if (/[?&]n=[A-Za-z0-9]{6}(&|$)/.test(b) || /[?&]id=(?!site(?:&|$))[^&]/.test(b)) return false;
+    var idade = agora - Number(guardado || NaN);
+    return idade >= 0 && idade <= DIAS_IG * 86400000;
   }
 
   // Dicas da pesquisa sem resultado (Leonardo, 18/12/2026: "dê dicas do que pode mudar... pode só ter um mini cruzeiro, ou
@@ -1339,7 +1354,7 @@
     };
   }
 
-  var api = { maisBaratosQueSoft: maisBaratosQueSoft, addDias: addDias, alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, saidaDaCalc: saidaDaCalc, saidasDaCalc: saidasDaCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
+  var api = { maisBaratosQueSoft: maisBaratosQueSoft, addDias: addDias, alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, veioDoInstagram: veioDoInstagram, saidaDaCalc: saidaDaCalc, saidasDaCalc: saidasDaCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,

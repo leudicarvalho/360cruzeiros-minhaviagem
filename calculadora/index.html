@@ -425,7 +425,7 @@
   <p class="rodape">Valores aproximados: preços avulsos com o dólar a <span id="rodape-dolar">R$ 5,20</span>; a bordo, dependem da cotação do dólar no dia. Os preços avulsos já incluem a taxa de serviço de 15%. Todos da mesma cabine precisam ter o mesmo pacote (com pacote alcoólico, menores de 18 ficam com o sem álcool).</p>
 </main>
 
-<script src="../mv.js?v=20261225za"></script>
+<script src="../mv.js?v=20261226a"></script>
 <script src="calc.js?v=20261225a"></script>
 <script src="../registro.js?v=20261224a"></script>  <!-- registro de uso por visita (18/12/2026) -->
 <script src="instagram.js?v=20261224g"></script>  <!-- versão do Instagram, só com ?o=ig (24/12/2026) -->
@@ -1173,6 +1173,8 @@
       var pesquisa = pesquisaDoEnvio(nivel), id = link.codigo || "site";
       var corpo = pesquisa ? MV.montarEnvio(pesquisa, id, w, hp) : { telefone: "+" + w, id: id, b: C.NIVEL_PARA_B[nivel], hp: hp || "" };
       corpo.r = resumoEscolha(nivel, ciaId);
+      // ORIGEM INSTAGRAM (Leonardo, 26/12/2026, tarefa 750): a página passou vi=ig; o Marketing 1425 põe a tag origem_instagram.
+      if (/[?&]vi=ig(&|$)/.test(location.search)) corpo.o = "ig";
       if (n) { delete corpo.telefone; corpo.n = n; }  // o número fica só no guarda-pesquisas
       var aguarde = el("p", { "class": "dica", texto: "Guardando sua escolha..." });
       final.appendChild(aguarde);
