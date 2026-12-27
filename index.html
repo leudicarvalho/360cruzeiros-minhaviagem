@@ -1191,6 +1191,7 @@
   .quedas { --t: 17px; margin: 14px 0 0; background: linear-gradient(#e9edf0, #c8d0d6); color: #16232a; border: 1px solid #aeb9c1; border-radius: 14px; padding: 0 0 8px; overflow: hidden; box-shadow: 0 6px 18px rgba(16,37,46,.16); }
   .quedas .q-topo { display: flex; align-items: center; gap: 9px; background: #ffc91f; color: #14181b; padding: 8px 12px; border-bottom: 3px solid #14181b; }
   .q-topo > svg { width: 34px; height: 34px; padding: 4px; background: #14181b; color: #ffc91f; border-radius: 6px; flex: none; }
+  .q-outras { margin: 0; padding: 8px 12px; background: #fff; color: #14181b; font-size: 15px; font-weight: 700; text-align: center; border-bottom: 1px solid #aeb9c1; }   /* aviso do painel geral para quem tem pesquisa (27/12/2026) */
   .quedas h2 { font-size: 19px; line-height: 1.1; font-weight: 800; letter-spacing: -.2px; color: #14181b; } .q-topo span { display: block; font-size: 13px; font-weight: 600; }
   .q-relogio { margin-left: auto; white-space: nowrap; --t: 17px; }
   .q-l, .q-p { font-style: normal; font-family: "Roboto Mono", Consolas, Menlo, monospace; font-weight: 700; font-size: calc(var(--t) * .92); }
@@ -2720,9 +2721,19 @@
     novaLista(); desenhar();
     $('filtros').classList.remove('sem-pesquisa');
     if ($('filtros').classList.contains('aberto')) $('mudar').onclick();
-    var t = $('filtros').getBoundingClientRect().top + window.pageYOffset - 4;
-    window.scrollTo({ top: t, behavior: 'smooth' });
+    avisoOutras(f);
+    indoSaidas = true; irParaSaidas('smooth');
   };
+  // PESQUISAR PARA NOS CARDS (Leonardo, 27/12/2026: "tá caindo no caíram de preço, não tá ficando exatamente ali onde ficam os
+  // cards"): a tela para no título "N saídas", com os cards logo abaixo da barra, no celular e no computador.
+  // Mede pelo título, não pela barra, que gruda no alto. O painel de quedas pode entrar acima da lista com a rolagem no meio
+  // (porPainel): até a pessoa mexer na tela, ele chama de novo e a tela fica nos cards. ANTES: a rolagem ia para o lugar antigo.
+  var indoSaidas = false;
+  function irParaSaidas(modo) {
+    var a = $('topo-lista').offsetHeight ? $('topo-lista') : $('lista');
+    window.scrollTo({ top: Math.max(0, a.getBoundingClientRect().top + window.pageYOffset - $('filtros').offsetHeight - 12), behavior: modo });
+  }
+  ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(function (x) { document.addEventListener(x, function () { indoSaidas = false; }, { capture: true, passive: true }); });
   $('mudar').onclick = function () {
     if (!$('filtros').classList.contains('aberto')) copiarParaPainel();   // abre com a pesquisa da tela (fechar sem Pesquisar descarta)
     var topo = $('filtros').getBoundingClientRect().top + window.pageYOffset;   // antes de abrir (preso no alto, ela anda)
@@ -2750,7 +2761,7 @@
   });
   $('voltar').onclick = function () {
     f = Object.assign({}, salva, { navio: '', cia: salva.cia || 'todas', ordem: f.ordem }); if (f.b === 'entender') f.b = 'sem';
-    copiarParaPainel(); novaLista(); desenhar(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    copiarParaPainel(); novaLista(); desenhar(); avisoOutras(f); window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Salvar como minha preferência: grava NESTE aparelho na hora (sem pedir nada). Quem veio pelo link do WhatsApp (código
@@ -2965,15 +2976,27 @@
   function quedasGerais(topo, vez) {
     fetch('dados/quedas.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var m = Quedas.montar(MV, j, dados); if (m && vez === vezQueda) porPainel(m, topo); }).catch(function () {});
   }
+  // OUTRAS SAÍDAS (Leonardo, 27/12/2026: "colocar o aviso no painel geral"): o "Caíram de preço" embaixo da lista é igual para todos (2 adultos,
+  // sem bebidas, qualquer data e cabine), e quem tem pesquisa podia achar que era dela. Só diz "fora da sua pesquisa" quando nenhuma
+  // das quedas do painel é dela: mesma saída na lista, mesma cabine, 2 adultos sem criança e sem pacote. ANTES: não avisava.
+  function avisoOutras(p) {
+    var q = $('quedas'), v = q.querySelector('.q-outras'), l = [].slice.call(q.querySelectorAll('.q-pgs a[data-queda]'));
+    if (v) v.remove();
+    if (!l.length || !dados || !pesquisou || !q.classList.contains('q-embaixo') || q.classList.contains('q-pessoal')) return;
+    var igual = p.a === '2' && p.c === '0' && (p.b === 'sem' || p.b === 'entender'), ids = {}, cabs = MV.cabinesDe(p.k);
+    if (igual) MV.filtrar(dados.saidas, p, dados.leitura).lista.forEach(function (s) { ids[s.id] = 1; });
+    if (l.some(function (a) { return ids[a.dataset.queda] && cabs.indexOf(a.dataset.kcab) >= 0; })) return;
+    q.querySelector('.q-topo').insertAdjacentHTML('afterend', '<p class="q-outras">Outras saídas, fora da sua pesquisa</p>');
+  }
   function porPainel(m, topo) {
     var q = $('quedas'), y = $('topo-lista').getBoundingClientRect().top, parado = window.pageYOffset > 0 || tocouTela, raizCss = document.documentElement.style;
     if (topo) raizCss.overflowAnchor = 'none';
     q.innerHTML = Quedas.html(m); q.classList.toggle('q-pessoal', !!m.pessoal); q.classList.toggle('q-embaixo', !topo);
     if (topo) { document.body.classList.add('com-quedas'); document.querySelector('header').after(q); q.after($('resumo')); } else $('sem-preco').after(q);
-    q.hidden = false; Quedas.ligar(q);
+    q.hidden = false; Quedas.ligar(q); avisoOutras(f);
     // o painel chega depois da lista: quem já desceu ou tocou na tela continua vendo o mesmo ponto. Mede pela lista, que não gruda
     // no alto como a barra (revisão de 25/12: a tela pulava 430 px)
-    if (topo) { if (parado) window.scrollBy(0, $('topo-lista').getBoundingClientRect().top - y); raizCss.overflowAnchor = ''; }
+    if (topo) { if (indoSaidas) irParaSaidas('auto'); else if (parado) window.scrollBy(0, $('topo-lista').getBoundingClientRect().top - y); raizCss.overflowAnchor = ''; }
     q.onclick = function (ev) { var a = ev.target.closest('a[data-queda]'); if (a) { ev.preventDefault(); abrirQueda(a); } };
   }
   $('q-fechar').onclick = function () { $('janela-q').hidden = true; };
