@@ -1564,6 +1564,11 @@
   function pesquisaDele() { return qs ? qs.volta.f : f; }
   function kDe(s) { return qs && qs.k[s.id] || f.k; }
   function fDe(s) { return qs ? Object.assign({}, f, { k: kDe(s), de: s.embarque, ate: s.embarque }) : f; }
+  // CALCULADORA ABERTA POR UM CARD DE QUEDA (Leonardo, 27/12/2026: "Pode corrigir"): o pacote escolhido lá é gravado na pesquisa DELE; a cabine
+  // do card vai à parte (kc), só para a mensagem do WhatsApp. ANTES: ia a data da saída e a preferência virava essa data. Quem ainda não
+  // pesquisou não tem outra: vai a saída do card.
+  function pesqCalc(s) { return MV.linkPesquisa(qs && qs.volta.pesquisou ? qs.volta.f : fDe(s), ''); }
+  function kCalc(s) { return qs ? '&kc=' + (cabDetalhe[s.id] || menorCabine(s)) : ''; }
   function achar(g) { return qs ? Quedas.lista(MV, dados.saidas, qs.itens, g, dados.leitura, kDe) : MV.filtrar(dados.saidas, g, dados.leitura); }
   function copiarParaPainel() { e = Object.assign({}, pesquisaDele()); $('navio').value = e.navio || ''; }
   var dados = null, hist = null, histPedido = null, cabDetalhe = {}, alturaCabs = {};   // alturaCabs: altura do bloco das cabines antes da troca (15/12/2026)
@@ -2020,7 +2025,7 @@
     cardSoft[s.id] = mb.length > 0 && cabs.length > 1;   // com mais de uma cabine o texto vai corrido e, no computador, o gráfico fica mais baixo (teto de 600 px)
     var quebra = cabs.length > 1 ? ' ' : '<br>';
     if (mb.length) nota = '12x por pessoa, com o pacote sem álcool.' + (comDia ? ' Preço de ' + dm(o.dia) + '.' : '') + quebra + 'Mais barato' + (mb.length > 1 ? 's' : '') + ' hoje' + (cabs.length > 1 ? ' na ' + NOME[menor] : '') + ' em 12x: ' +
-      mb.map(function (x) { return x.nome + ' ' + reais(Math.ceil(Math.round(x.v / a) / 12)); }).join(' e ') + '.' + quebra + '<a class="soft-calc" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(fDe(s), ''), 0, nCalc(), veioDoInstagram) + '&b=soft&k=' + menor) + '">Veja qual vale a pena para você</a>';
+      mb.map(function (x) { return x.nome + ' ' + reais(Math.ceil(Math.round(x.v / a) / 12)); }).join(' e ') + '.' + quebra + '<a class="soft-calc" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), pesqCalc(s), 0, nCalc(), veioDoInstagram) + kCalc(s) + '&b=soft&k=' + menor) + '">Veja qual vale a pena para você</a>';
     // Esgotada nas cabines escolhidas (Leonardo, 21/11/2026, "Mostrar como Esgotada"): diz a cabine que ainda tem preço.
     var outra = MV.esgotadaNa(s, Object.assign({}, f, { a: a })) ? MV.outraComPreco(s, Object.assign({}, f, { a: a })) : null;
     if (outra) nota += '. Ainda tem ' + NOME[outra.c] + ': ' + parc(outra.t / a) + ' por pessoa';
@@ -2254,7 +2259,7 @@
     calcSoTematico = MV.partesCia(g.cia).base === ''; calcNavio = g.navio || ''; pintarCalc();
   }
   function botaoCalc(s, rotulo) {
-    return '<a class="btn bebidas" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(fDe(s), ''), MV.criancasPagantes(f.i, f.c), nCalc(), veioDoInstagram)) + '"><span>' + esc(rotulo) + '</span></a>';
+    return '<a class="btn bebidas" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), pesqCalc(s), MV.criancasPagantes(f.i, f.c), nCalc(), veioDoInstagram) + kCalc(s)) + '"><span>' + esc(rotulo) + '</span></a>';
   }
   function pintarCalc() {
     var calc = MV.conviteCalc(salva.b, f.b);
@@ -2285,7 +2290,7 @@
     // bebidas"). ANTES: "Pacote de bebidas ideal", que quebrava em 2 linhas ao lado do "Quero esta saída".
     // Botão azul (Leonardo, 23/11/2026: "trocar o bebidas por outra cor... Azul tá bom para bebidas"): o amarelo agora é das
     // barras do gráfico logo acima. ANTES: botão dourado (btn ouro).
-    return '<a class="btn bebidas" style="margin-top:12px" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(fDe(s), ''), MV.criancasPagantes(f.i, f.c), nCalc(), veioDoInstagram)) + '"><span>' + '<i class="so-pc">' + esc(botao) + '</i><i class="so-cel">Bebidas</i>' + '</span></a>';
+    return '<a class="btn bebidas" style="margin-top:12px" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), pesqCalc(s), MV.criancasPagantes(f.i, f.c), nCalc(), veioDoInstagram) + kCalc(s)) + '"><span>' + '<i class="so-pc">' + esc(botao) + '</i><i class="so-cel">Bebidas</i>' + '</span></a>';
   }
 
   // Linha do pacote escolhido, à parte do histórico: valor por adulto e desde quando não muda.

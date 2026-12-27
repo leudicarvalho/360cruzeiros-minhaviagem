@@ -1213,7 +1213,7 @@
     function msgQueroCalc(nivel, ciaId, pesquisa) {
       var saida = C.saidaDoDia(precosDia, link.saida);
       if (!saida || !saida.navio || !saida.embarque) return null;
-      var k = pesquisa && pesquisa.k, cab = k && MV.CABINES.indexOf(k) >= 0 ? MV.NOME_CABINE[k] : "";
+      var kc = /[?&]kc=(int|ext|var|sui|yc)/.exec(location.search), k = kc ? kc[1] : pesquisa && pesquisa.k, cab = k && MV.CABINES.indexOf(k) >= 0 ? MV.NOME_CABINE[k] : "";
       var pessoas = (estado.adultos === 1 ? "1 adulto" : estado.adultos + " adultos") + (estado.criancas ? " e " + (estado.criancas === 1 ? "1 criança" : estado.criancas + " crianças") : "");
       var pacote = nivel === "sem_pacote" ? "sem pacote de bebidas" : "com o " + minusc(nomePac(nivel, ciaId || cia));
       return MV.msgQuero({ navio: saida.navio, embarque: saida.embarque, noites: estado.noites, cabine: cab, pessoas: pessoas, pacote: pacote });
