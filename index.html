@@ -1472,7 +1472,7 @@
 
 <script src="mv.js?v=20261226d"></script>
 <script src="registro.js?v=20261225a"></script>
-<script src="quedas.js?v=20261227a"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="quedas.js?v=20261227b"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -2895,7 +2895,7 @@
     var cinco = MV.lotacao(f) === '5', r = cinco ? null : achar(f2()), tem = function (l) { return l.some(function (s) { return s.id === id; }); };
     cabDetalhe = {}; alturaCabs = {};
     if (r) r.lista.forEach(function (s) { var c = itens.filter(function (x) { return x.id === s.id; })[0].cab; if (typeof MV.total(s, adultos(), c, f.b) === 'number') cabDetalhe[s.id] = c; });
-    var cheia = !!r && !tem(r.lista) && !tem(r.semPreco), txt = cheia ? MV.textoSemCabine(f) : '';
+    var cheia = !!r && !tem(r.lista) && !tem(r.semPreco), txt = cheia ? Quedas.semCabine(MV, f, qs.tipo, r.lista.length) : '';
     if (cheia && !r.lista.length) { f = volta.f; cabDetalhe = volta.cab; qs = null; }   // nenhuma tem cabine para elas: volta a pesquisa dele
     pesquisou = true;
     registrar('tocou_queda', id + '|' + a.dataset.kcab + (pess ? '|pessoal' : ''));

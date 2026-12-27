@@ -223,6 +223,11 @@
   }
   // cabines do card: a que caiu. outras = ele pesquisou para outras pessoas: todas, e na queda de Yacht Club as 3 em que ele aparece
   function cabinesDoCard(cab, outras) { var yc = /^yc/.test(cab); return outras ? (yc ? "var.sui.yc" : "todas") : yc ? "yc" : cab; }
+  // saída tocada sem cabine para as pessoas dele, com as outras quedas logo abaixo (Leonardo, 27/12/2026: "Usar o texto novo"). ANTES: "Quer
+  // ver outras datas?", que segue quando não sobra nenhuma queda (volta a pesquisa dele) e no painel do vídeo.
+  function semCabine(MV, f, tipo, sobrou) {
+    var t = MV.textoSemCabine(f); return sobrou && tipo === "geral" ? t.replace("Quer ver outras datas?", sobrou === 1 ? "Veja abaixo a outra que caiu de preço." : "Veja abaixo as outras que caíram de preço.") : t;
+  }
   function titulo(tipo, n) {
     if (tipo === "video") return n === 1 ? "O cruzeiro do vídeo" : "Os cruzeiros do vídeo";
     return "<em>" + n + "</em> " + (n === 1 ? "saída" : "saídas") + (tipo === "pessoal" ? (n === 1 ? " que baixou" : " que baixaram") + " na sua pesquisa" : (n === 1 ? " que caiu" : " que caíram") + " de preço");
@@ -254,6 +259,6 @@
       };
     });
   }
-  var api = { fila: fila, lista: lista, cabinesDoCard: cabinesDoCard, titulo: titulo, chaveDia: chaveDia, montar: montar, video: video, semRegistro: semRegistro, pessoal: pessoal, html: html, link: link, nome: nome, sub: sub, CAB: CAB, placas: placas, nome16: nome16, data: data, num: num, ligar: ligar, embaralhar: embaralhar, trocar: trocar, paginas: paginas, hora: hora };
+  var api = { fila: fila, lista: lista, cabinesDoCard: cabinesDoCard, semCabine: semCabine, titulo: titulo, chaveDia: chaveDia, montar: montar, video: video, semRegistro: semRegistro, pessoal: pessoal, html: html, link: link, nome: nome, sub: sub, CAB: CAB, placas: placas, nome16: nome16, data: data, num: num, ligar: ligar, embaralhar: embaralhar, trocar: trocar, paginas: paginas, hora: hora };
   if (typeof module !== "undefined") module.exports = api; else raiz.Quedas = api;
 })(typeof window !== "undefined" ? window : globalThis);
