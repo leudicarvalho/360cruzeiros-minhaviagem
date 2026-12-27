@@ -203,6 +203,30 @@
     if (!calmo && !caixa._mexendo) for (var i = 0; i < b.length; i++) if (a[i]) b[i].textContent = a[i].textContent;
     g[sai].classList.add("q-fora"); g[vem].classList.remove("q-fora"); return true;
   }
+  // "MAIS DETALHES" MOSTRA TODAS (Leonardo, 27/12/2026: "fica ruim quando eu clico em mais detalhes e fica apenas uma saída"; "Pode fazer"):
+  // a lista abre com as saídas do painel em que ele tocou (as 6 do geral, as do vídeo ou as da pesquisa dele), a tocada em primeiro e
+  // as outras na ordem do painel (no geral, maior queda primeiro). ANTES: só a tocada. itens = [{id, cab}]; repetida entra uma vez.
+  function fila(itens, id) {
+    var vi = {}, l = itens.filter(function (x) { return !vi[x.id] && (vi[x.id] = 1); });
+    return l.filter(function (x) { return x.id === id; }).concat(l.filter(function (x) { return x.id !== id; }));
+  }
+  // o mesmo que MV.filtrar, só com as saídas da fila e na ordem dela. Esgotada para as pessoas dele sai da lista. Cada saída com a
+  // cabine do SEU card (kDe): "qualquer cabine" não conta o Yacht Club, e a que só tinha ele sumia com aviso falso (revisão de 27/12/2026)
+  function lista(MV, saidas, itens, f, hoje, kDe) {
+    var o = { lista: [], esgotadas: [], semPreco: [] };
+    itens.forEach(function (x) {
+      var s0 = saidas.filter(function (s) { return s.id === x.id; }); if (!s0.length) return;
+      var r = MV.filtrar(s0, Object.assign({}, f, { k: kDe(s0[0]) }), hoje);
+      o.lista = o.lista.concat(r.lista); o.semPreco = o.semPreco.concat(r.semPreco);
+    });
+    return o;
+  }
+  // cabines do card: a que caiu. outras = ele pesquisou para outras pessoas: todas, e na queda de Yacht Club as 3 em que ele aparece
+  function cabinesDoCard(cab, outras) { var yc = /^yc/.test(cab); return outras ? (yc ? "var.sui.yc" : "todas") : yc ? "yc" : cab; }
+  function titulo(tipo, n) {
+    if (tipo === "video") return n === 1 ? "O cruzeiro do vídeo" : "Os cruzeiros do vídeo";
+    return "<em>" + n + "</em> " + (n === 1 ? "saída" : "saídas") + (tipo === "pessoal" ? (n === 1 ? " que baixou" : " que baixaram") + " na sua pesquisa" : (n === 1 ? " que caiu" : " que caíram") + " de preço");
+  }
   function hora(d) {
     try { return d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour12: false }); } catch (e) { return d.toTimeString().slice(0, 8); }
   }
@@ -230,6 +254,6 @@
       };
     });
   }
-  var api = { chaveDia: chaveDia, montar: montar, video: video, semRegistro: semRegistro, pessoal: pessoal, html: html, link: link, nome: nome, sub: sub, CAB: CAB, placas: placas, nome16: nome16, data: data, num: num, ligar: ligar, embaralhar: embaralhar, trocar: trocar, paginas: paginas, hora: hora };
+  var api = { fila: fila, lista: lista, cabinesDoCard: cabinesDoCard, titulo: titulo, chaveDia: chaveDia, montar: montar, video: video, semRegistro: semRegistro, pessoal: pessoal, html: html, link: link, nome: nome, sub: sub, CAB: CAB, placas: placas, nome16: nome16, data: data, num: num, ligar: ligar, embaralhar: embaralhar, trocar: trocar, paginas: paginas, hora: hora };
   if (typeof module !== "undefined") module.exports = api; else raiz.Quedas = api;
 })(typeof window !== "undefined" ? window : globalThis);

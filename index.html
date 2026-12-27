@@ -436,6 +436,7 @@
   .ordem { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 18px 2px 8px; flex-wrap: wrap; }
   .ordem h2 { font-size: 19px; font-weight: 800; }
   .ordem h2 em { font-style: normal; color: var(--marca); }
+  #volta-quedas { width: auto; margin: 0; padding: 8px 14px; font-size: 14px; }   /* no lugar dos botões de ordem, na lista das quedas (27/12/2026) */
 
   /* Cartão de cada saída (Leonardo, 21/11/2026: "destacar mais quando sai um do outro... muito negrito... destacar o preço
      por pessoa"): a data vira um bloco grande à esquerda (dia, mês, dia da semana), o navio ao lado; negrito só no preço por
@@ -1377,7 +1378,8 @@
   </div>
 
   <div class="ordem" id="topo-lista"><h2 id="titulo-lista">Saídas</h2>
-    <div class="pilulas" id="ordem"><button data-v="preco" class="ativo">Menor preço primeiro</button><button data-v="data">Por data</button></div></div>
+    <div class="pilulas" id="ordem"><button data-v="preco" class="ativo">Menor preço primeiro</button><button data-v="data">Por data</button></div>
+    <button class="btn contorno" id="volta-quedas" hidden>‹ Voltar à minha pesquisa</button></div>
   <p class="dica" id="dica">Arraste para o lado para ver as outras saídas <span class="seta">→</span></p>
   <div class="caixa base" id="aviso-pessoas" role="status" hidden></div>
   <div id="lista"></div>
@@ -1470,7 +1472,7 @@
 
 <script src="mv.js?v=20261226d"></script>
 <script src="registro.js?v=20261225a"></script>
-<script src="quedas.js?v=20261226r"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="quedas.js?v=20261227a"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -1556,14 +1558,21 @@
   // aberta e nenhuma saída até tocar em Pesquisar (Leonardo, 21/11/2026).
   // f = a pesquisa que está na tela; e = o que o cliente está marcando no painel (só vale ao tocar em Pesquisar).
   var e = Object.assign({}, f);
-  function copiarParaPainel() { e = Object.assign({}, f); $('navio').value = f.navio || ''; }
+  // LISTA DAS QUEDAS (27/12/2026): null, ou {itens: [{id, cab}] na ordem da tela, k: {id: cabine do card}, tipo, volta: a pesquisa que
+  // estava na tela}. A pesquisa dele fica guardada em volta: o painel do Refazer abre com ela e o botão Voltar devolve a lista dela.
+  var qs = null;
+  function pesquisaDele() { return qs ? qs.volta.f : f; }
+  function kDe(s) { return qs && qs.k[s.id] || f.k; }
+  function fDe(s) { return qs ? Object.assign({}, f, { k: kDe(s), de: s.embarque, ate: s.embarque }) : f; }
+  function achar(g) { return qs ? Quedas.lista(MV, dados.saidas, qs.itens, g, dados.leitura, kDe) : MV.filtrar(dados.saidas, g, dados.leitura); }
+  function copiarParaPainel() { e = Object.assign({}, pesquisaDele()); $('navio').value = e.navio || ''; }
   var dados = null, hist = null, histPedido = null, cabDetalhe = {}, alturaCabs = {};   // alturaCabs: altura do bloco das cabines antes da troca (15/12/2026)
   var favs = {}; try { favs = JSON.parse(ler('mv_favoritas') || '{}') || {}; } catch (e) { favs = {}; }
 
-  function pesquisaAtual() {
+  function pesquisaAtual(x) {   // x = pesquisaDele() no Salvar: da lista das quedas nunca se salva a lista, e sim a pesquisa dele (revisão de 27/12/2026)
     // "entender" continua salvo enquanto o cliente não escolher um pacote
-    var p = Object.assign({}, f);
-    if (salva.b === 'entender' && f.b === 'sem') p.b = 'entender';
+    var p = Object.assign({}, x || f);
+    if (salva.b === 'entender' && p.b === 'sem') p.b = 'entender';
     return p;
   }
   // adultos() = pessoas na conta do preço: com criança, cada uma conta como adulto (MV.lotacao; Leonardo, 21/11/2026).
@@ -1822,10 +1831,10 @@
   // A pesquisa da tela não trouxe nenhuma saída (nem esgotada, nem sem preço).
   function semResultado() {
     if (!dados || !pesquisou || MV.lotacao(f) === '5') return false;
-    var r = MV.filtrar(dados.saidas, f2(), dados.leitura);
+    var r = achar(f2());
     return !r.lista.length && !r.esgotadas.length && !r.semPreco.length;
   }
-  function mudouPainel() { return !pesquisou || !MV.mesmaPesquisa(e, f) || (e.navio || '') !== (f.navio || '') || e.cia !== f.cia || (e.g || '') !== (f.g || ''); }
+  function mudouPainel() { var x = pesquisaDele(); return !pesquisou || !MV.mesmaPesquisa(e, x) || (e.navio || '') !== (x.navio || '') || e.cia !== x.cia || (e.g || '') !== (x.g || ''); }
 
 
 
@@ -1867,11 +1876,12 @@
     $('dica-pesq').innerHTML = pend ? '<b>Você mudou os filtros:</b> toque em Pesquisar para ver as saídas.' :
       pesquisou ? 'Pesquisar só mostra as saídas. Não muda a sua pesquisa salva.' : 'Escolha o que procura e toque em Pesquisar.';
     [].forEach.call($('ordem').children, function (b) { b.classList.toggle('ativo', b.dataset.v === f.ordem); });
-    var p = pesquisaAtual(), igual = MV.mesmaPesquisa(p, salva);
+    var p = pesquisaAtual(), igual = !qs && MV.mesmaPesquisa(p, salva);
     // A pesquisa aparece só na barra do Refazer, completa (Leonardo, 26/12/2026: "pode ficar só ali na de baixo todas as informações").
     // ANTES: "Sua pesquisa: ..." também no cabeçalho, e a barra sem "qualquer cabine" nem "sem bebidas". O #resumo ficou só com os 3 passos.
     $('resumo').hidden = pesquisou;
-    var rb = MV.resumoBarra(Object.assign({}, p, { cia: f.cia, navio: f.navio, g: f.g }));
+    var rb = MV.resumoBarra(Object.assign({}, p, { cia: qs ? 'todas' : f.cia, navio: f.navio, g: f.g }));
+    if (qs) rb = { datas: qs.tipo === 'video' ? 'Do vídeo' : 'Quedas de preço', resto: rb.resto.replace(' · qualquer cabine', '') };
     $('m-resumo').innerHTML = '<b class="m-datas">' + esc(rb.datas) + '</b>' + (rb.resto ? '<span class="m-resto">' + esc(rb.resto).split(' · ').map(function (x) { return x.replace(/ /g, '\u00a0'); }).join(' · ') + '</span>' : '');
     if (dados) navios();
     // Topo antes de pesquisar (Leonardo, 24/12/2026, texto aprovado). ANTES: "Escolha a data, as pessoas e a cabine, e veja os preços de hoje."
@@ -1886,10 +1896,10 @@
     // Só companhia ou navio filtrados (o resto igual à salva): sem caixa (Leonardo, 25/11/2026: "acho que não precisa ter essa
     // mensagem. Isso daí vai só confundir mais"). ANTES: "Você filtrou a companhia ou o navio, que não ficam salvos..." e Voltar.
     var soCiaNavio = jaSalvou && temPref && igual && !igualSalva;   // quem ainda não salvou continua vendo o Salvar (24/12/2026)
-    $('prefs').hidden = !pesquisou || semResultado() || (igualSalva && jaSalvou) || soCiaNavio;   // sem nada não vira preferência; salva = aviso na barra
+    $('prefs').hidden = !pesquisou || !!qs || semResultado() || (igualSalva && jaSalvou) || soCiaNavio;   // sem nada não vira preferência; salva = aviso na barra
     $('mudar').classList.toggle('salva', pesquisou && igualSalva && jaSalvou);
     $('m-rot').textContent = pesquisou && igualSalva && jaSalvou ? 'Salva' : '';   // numa linha só (21/11/2026); ANTES: 'Sua preferência salva' : 'Sua pesquisa'
-    $('ordem').hidden = semResultado();
+    $('ordem').hidden = !!qs || semResultado(); $('volta-quedas').hidden = !(qs && qs.volta.pesquisou);
     $('prefs').className = 'prefs ' + (igualSalva && jaSalvou ? 'salva' : 'nova');
     // Menos texto e "Voltar" como botão (Leonardo, 25/11/2026: "deixar menos escrito, explicando mais fácil, e voltar à minha
     // preferência pode virar um botão"). ANTES: "Esta pesquisa ainda não é a sua preferência" / "Gostou? Salve como sua
@@ -1916,7 +1926,7 @@
     if (calc) {
       // Botão "Bebidas" (Leonardo, 17/12/2026: "Agora o botão é só bebidas"). ANTES: citava calc.botao ("Descobrir o pacote de bebidas ideal").
       // Com a pesquisa feita, conta de novo com a companhia e o navio do painel (18/12/2026, contaCalc).
-      if (pesquisou && dados && MV.lotacao(f) !== '5') contaCalc(Object.assign(f2(), { cia: e.cia, navio: e.navio }));
+      if (pesquisou && dados && !qs && MV.lotacao(f) !== '5') contaCalc(Object.assign(f2(), { cia: e.cia, navio: e.navio }));
       else pintarCalc();
     }
     montarIdades();
@@ -1940,7 +1950,7 @@
     // Cabines de acordo com o filtro (Leonardo, 21/11/2026: "tem que ser de acordo com o que foi filtrado"; "só vai aparecer
     // as quatro se eles falarem qualquer uma"): "Qualquer uma" = as 4; cabines marcadas = só elas. A que a saída não tem
     // aparece como "Indisponível". ANTES: as que a saída tinha, com a escolhida em destaque.
-    var a = adultos(), o = s.ocup[a], cabs = MV.cabinesDe(f.k);
+    var a = adultos(), o = s.ocup[a], cabs = MV.cabinesDe(kDe(s));
     // Cabine trocada na aba do histórico vale para o preço de cima SÓ deste card (Leonardo, 21/11/2026, ideia 2 com a
     // opção B: "Vendo <cabine> · voltar · Ver todas em <cabine>" no lugar da linha cinza, para o card não crescer).
     // ANTES: o preço de cima seguia sempre a cabine da pesquisa e a aba só mudava o histórico.
@@ -2010,7 +2020,7 @@
     cardSoft[s.id] = mb.length > 0 && cabs.length > 1;   // com mais de uma cabine o texto vai corrido e, no computador, o gráfico fica mais baixo (teto de 600 px)
     var quebra = cabs.length > 1 ? ' ' : '<br>';
     if (mb.length) nota = '12x por pessoa, com o pacote sem álcool.' + (comDia ? ' Preço de ' + dm(o.dia) + '.' : '') + quebra + 'Mais barato' + (mb.length > 1 ? 's' : '') + ' hoje' + (cabs.length > 1 ? ' na ' + NOME[menor] : '') + ' em 12x: ' +
-      mb.map(function (x) { return x.nome + ' ' + reais(Math.ceil(Math.round(x.v / a) / 12)); }).join(' e ') + '.' + quebra + '<a class="soft-calc" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(f, ''), 0, nCalc(), veioDoInstagram) + '&b=soft&k=' + menor) + '">Veja qual vale a pena para você</a>';
+      mb.map(function (x) { return x.nome + ' ' + reais(Math.ceil(Math.round(x.v / a) / 12)); }).join(' e ') + '.' + quebra + '<a class="soft-calc" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(fDe(s), ''), 0, nCalc(), veioDoInstagram) + '&b=soft&k=' + menor) + '">Veja qual vale a pena para você</a>';
     // Esgotada nas cabines escolhidas (Leonardo, 21/11/2026, "Mostrar como Esgotada"): diz a cabine que ainda tem preço.
     var outra = MV.esgotadaNa(s, Object.assign({}, f, { a: a })) ? MV.outraComPreco(s, Object.assign({}, f, { a: a })) : null;
     if (outra) nota += '. Ainda tem ' + NOME[outra.c] + ': ' + parc(outra.t / a) + ' por pessoa';
@@ -2023,7 +2033,7 @@
     if (troca) celulas = celulas.replace('<small>' + NOME[troca], '<small>Visualizando ' + NOME[troca]) +
       '<div class="troca-painel"><div class="troca-bts">' +
       '<button class="troca-bt volta" data-volta="' + esc(s.id) + '">Desfazer</button>' +
-      '<button class="troca-bt todas" data-todas="' + troca + '">Todas em ' + NOME[troca] + '</button></div></div>';
+      (qs ? '' : '<button class="troca-bt todas" data-todas="' + troca + '">Todas em ' + NOME[troca] + '</button>') + '</div></div>';
     // Histórico sempre aberto, sem botão de recolher (Leonardo, 21/11/2026: "não vamos deixar recolher, fica sempre padrão
     // expandido"). ANTES: vinha aberto com um botão no pé para recolher e abrir de novo.
     var cia = s.cia === 'Temático' ? 'tem' : /^Costa/.test(s.navio || '') ? 'costa' : 'msc', vt = MV.volta(s);
@@ -2193,7 +2203,7 @@
   // Club = Varanda, Suíte e as 2 categorias do Yacht Club; sem ele = Interna, Externa, Varanda e Suíte. Só as que a saída tem.
   // ANTES: as 5 (Interna, Externa, Varanda, Suíte e Yacht Club).
   function abasDe(s, a) {
-    var o = s.ocup[a], comYc = MV.cabinesDe(f.k).indexOf('yc') >= 0 && o && ('yc' in o.cab);
+    var o = s.ocup[a], comYc = MV.cabinesDe(kDe(s)).indexOf('yc') >= 0 && o && ('yc' in o.cab);
     return (comYc ? ['var', 'sui', 'yc', 'yc2'] : ['int', 'ext', 'var', 'sui']).filter(function (c) { return o && (c in o.cab); });
   }
   // Pontos do histórico de uma cabine, por pessoa: com o pacote escolhido somado quando há ao menos 2 dias com ele.
@@ -2244,7 +2254,7 @@
     calcSoTematico = MV.partesCia(g.cia).base === ''; calcNavio = g.navio || ''; pintarCalc();
   }
   function botaoCalc(s, rotulo) {
-    return '<a class="btn bebidas" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(f, ''), MV.criancasPagantes(f.i, f.c), nCalc(), veioDoInstagram)) + '"><span>' + esc(rotulo) + '</span></a>';
+    return '<a class="btn bebidas" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(fDe(s), ''), MV.criancasPagantes(f.i, f.c), nCalc(), veioDoInstagram)) + '"><span>' + esc(rotulo) + '</span></a>';
   }
   function pintarCalc() {
     var calc = MV.conviteCalc(salva.b, f.b);
@@ -2275,7 +2285,7 @@
     // bebidas"). ANTES: "Pacote de bebidas ideal", que quebrava em 2 linhas ao lado do "Quero esta saída".
     // Botão azul (Leonardo, 23/11/2026: "trocar o bebidas por outra cor... Azul tá bom para bebidas"): o amarelo agora é das
     // barras do gráfico logo acima. ANTES: botão dourado (btn ouro).
-    return '<a class="btn bebidas" style="margin-top:12px" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(f, ''), MV.criancasPagantes(f.i, f.c), nCalc(), veioDoInstagram)) + '"><span>' + '<i class="so-pc">' + esc(botao) + '</i><i class="so-cel">Bebidas</i>' + '</span></a>';
+    return '<a class="btn bebidas" style="margin-top:12px" href="' + esc(CALCULADORA + MV.linkCalc(salva.id, adultosReais(), s, whatsCalc(), MV.linkPesquisa(fDe(s), ''), MV.criancasPagantes(f.i, f.c), nCalc(), veioDoInstagram)) + '"><span>' + '<i class="so-pc">' + esc(botao) + '</i><i class="so-cel">Bebidas</i>' + '</span></a>';
   }
 
   // Linha do pacote escolhido, à parte do histórico: valor por adulto e desde quando não muda.
@@ -2289,8 +2299,8 @@
 
   function menorCabine(s) {
     var a = adultos(), m = null;
-    MV.cabinesDe(f.k).forEach(function (c) { var t = MV.total(s, a, c, f.b); if (typeof t === 'number' && (m === null || t < MV.total(s, a, m, f.b))) m = c; });
-    return m || MV.cabinesDe(f.k).filter(function (c) { return s.ocup[a] && (c in s.ocup[a].cab); })[0] || 'int';
+    MV.cabinesDe(kDe(s)).forEach(function (c) { var t = MV.total(s, a, c, f.b); if (typeof t === 'number' && (m === null || t < MV.total(s, a, m, f.b))) m = c; });
+    return m || MV.cabinesDe(kDe(s)).filter(function (c) { return s.ocup[a] && (c in s.ocup[a].cab); })[0] || 'int';
   }
 
   // Faixa verde/amarela/vermelha com a marca "Hoje", e o menor e o maior com o dia.
@@ -2431,14 +2441,14 @@
   function chamada(lista, a) {
     $('selo-cia').textContent = MV.seloCia(lista, f.cia);
     if (!lista.length) { $('chamada').innerHTML = '<small>Com o preço de hoje, para a sua pesquisa</small>'; return; }
-    var m = MV.precoOrdem(lista.slice().sort(function (x, y) { return MV.precoOrdem(x, f2()) - MV.precoOrdem(y, f2()); })[0], f2());
-    $('chamada').innerHTML = '<small>Na sua pesquisa' + (temCrianca() ? ', com as crianças como adultos' : '') + ', a partir de</small><strong>' + parc(m / a) + '<span>por pessoa, sem juros</span></strong>' + (a === 1 ? '' : '<small class="ch-total">Total da cabine ' + reais(m) + '</small>');
+    var pr = function (s) { return MV.precoOrdem(s, Object.assign(f2(), { k: kDe(s) })); }, m = pr(lista.slice().sort(function (x, y) { return pr(x) - pr(y); })[0]);
+    $('chamada').innerHTML = '<small>' + (qs && qs.tipo !== 'pessoal' ? 'Nestas saídas' : 'Na sua pesquisa') + (temCrianca() ? ', com as crianças como adultos' : '') + ', a partir de</small><strong>' + parc(m / a) + '<span>por pessoa, sem juros</span></strong>' + (a === 1 ? '' : '<small class="ch-total">Total da cabine ' + reais(m) + '</small>');
   }
   function f2() { return Object.assign({}, f, { a: adultos() }); }
 
   var mostradas = [], listaToda = [];   // listaToda: a pesquisa inteira, sem o corte das 3 (Salvar; revisão 21/12/2026)
   function desenhar() {
-    $('aviso-pessoas').hidden = true;
+    $('aviso-pessoas').hidden = !(qs && qs.aviso);
     marcar();
     saidaCalc = null; pintarCalc();   // sem lista (sem pesquisa, 5+ pessoas, sem resultado) = sem o botão do topo
     if (!dados) return;
@@ -2456,7 +2466,7 @@
       return;
     }
     var g = f2();
-    var r = MV.filtrar(dados.saidas, g, hoje), aviso = '';
+    var r = achar(g), aviso = '';
     var todas = r.lista.concat(r.esgotadas), nLista = todas.length;
     var gente = temCrianca() ? MV.gente(f) : g.a + (g.a === '1' ? ' adulto' : ' adultos');
     chamada(r.lista, +g.a);
@@ -2487,7 +2497,7 @@
       $('lista').innerHTML = aviso;
       return;
     } else {
-      $('titulo-lista').innerHTML = '<em>' + nLista + '</em> ' + (nLista === 1 ? 'saída' : 'saídas') + ' para você';
+      $('titulo-lista').innerHTML = qs ? Quedas.titulo(qs.tipo, nLista) : '<em>' + nLista + '</em> ' + (nLista === 1 ? 'saída' : 'saídas') + ' para você';
       // Só Yacht Club marcado com todas as companhias (11/12/2026): a Costa some da lista; a linha explica por quê.
       if (MV.soYachtClub(f.k) && (!f.cia || MV.partesCia(f.cia).base === 'todas')) aviso = '<p class="aviso-yc">Yacht Club é exclusivo da MSC: a Costa não tem.</p>';   // Leonardo, 14/12/2026: "os temáticos são da MSC". ANTES: "a Costa e os cruzeiros temáticos não têm"
     }
@@ -2514,7 +2524,7 @@
     contar();
     if (r.semPreco.length) {
       $('sem-preco').innerHTML = '<div class="vazio">' + (nLista ? 'Mais ' : '') + r.semPreco.length + (r.semPreco.length === 1 ? ' saída' : ' saídas') +
-        ' desta pesquisa ainda sem o preço de hoje para ' + gente + (f.k !== 'todas' ? ' nas cabines escolhidas' : '') + '. Eu confiro para você:<a class="btn" href="' +
+        (qs ? ' desta lista' : ' desta pesquisa') + ' ainda sem o preço de hoje para ' + gente + (f.k !== 'todas' ? ' nas cabines escolhidas' : '') + '. Eu confiro para você:<a class="btn" href="' +
         linkWhats('Oi, Leonardo! Vi minha página de cruzeiros e quero o preço para ' + gente + '.') +
         '" target="_blank" rel="noopener">Chamar no WhatsApp</a></div>';
     }
@@ -2713,7 +2723,7 @@
   });
   // Pesquisar: o que está marcado no painel vai para a tela; o painel recolhe e a página desce até as saídas.
   $('pesquisar').onclick = function () {
-    f = Object.assign({}, e, { ordem: f.ordem });
+    f = Object.assign({}, e, { ordem: pesquisaDele().ordem }); if (qs) { qs = null; cabDetalhe = {}; }
     pesquisou = true;
     registrar('pesquisou', MV.linkPesquisa(f, '') + '|' + $('n-pesq').textContent);   // a pesquisa e quantas saídas
     guardar('mv_ult', JSON.stringify({ q: MV.linkPesquisa(f, ''), cia: f.cia, navio: f.navio })); diaDaPesquisa(f);   // para o "Baixou na sua pesquisa" (25/12/2026)
@@ -2760,7 +2770,7 @@
     else window.scrollTo({ top: Math.max(0, $('filtros').getBoundingClientRect().top + window.pageYOffset - 4), behavior: 'smooth' });
   });
   $('voltar').onclick = function () {
-    f = Object.assign({}, salva, { navio: '', cia: salva.cia || 'todas', ordem: f.ordem }); if (f.b === 'entender') f.b = 'sem';
+    f = Object.assign({}, salva, { navio: '', cia: salva.cia || 'todas', ordem: pesquisaDele().ordem }); qs = null; if (f.b === 'entender') f.b = 'sem';
     copiarParaPainel(); novaLista(); desenhar(); avisoOutras(f); window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -2774,7 +2784,7 @@
   // põe a tag origem_instagram. Lido ao abrir: o Salvar troca o endereço. ANTES: o Salvar não dizia de onde a pessoa veio.
   function comOrigem(corpo) { if (veioDoInstagram) corpo.o = 'ig'; return corpo; }
   function salvarAgora(hp) {
-    var p = pesquisaAtual();
+    var p = pesquisaAtual(pesquisaDele());
     guardar('mv_pref', MV.linkPesquisa(p, '')); guardar('mv_salvou', MV.linkPesquisa(p, '')); jaSalvou = true; diaDaPesquisa(p);
     registrar('salvou', MV.linkPesquisa(p, ''));
     Object.keys(links).forEach(function (k) { links[k] = 'superado'; });
@@ -2864,19 +2874,35 @@
     $('janela-q').hidden = false;
   }
   $('q-lista').onclick = function (ev) { var l = ev.target.closest('a'); if (l) { registrar('perguntou', l.textContent); $('janela-q').hidden = true; } };
+  $('volta-quedas').onclick = function () {
+    if (!qs) return;
+    f = qs.volta.f; cabDetalhe = qs.volta.cab; qs = null; alturaCabs = {};
+    copiarParaPainel(); novaLista(); desenhar(); indoSaidas = true; irParaSaidas('smooth');
+  };
   // QUEDAS DE HOJE: tocar abre a saída na própria página, com a cabine aberta e o "Quero esta" à vista. Não troca a pesquisa guardada.
   // A OFERTA ABRE COM AS PESSOAS DE QUEM TOCOU (Leonardo, 25/12/2026: "Sim, agora ficou ótimo"). ANTES: a pesquisa de 4 virava 2
   // adultos sem avisar. O preço do painel é sempre de 2 adultos (está na nota dele). Sem cabine para elas: volta a pesquisa e avisa.
+  // TODAS AS QUEDAS, A TOCADA PRIMEIRO (Leonardo, 27/12/2026: "Pode fazer"): ver Quedas.fila. Cada card abre na cabine que caiu, com o
+  // preço do painel; quem pesquisou para outras pessoas vê todas as cabines, aberta na que caiu se ela tiver preço para elas.
+  // ANTES: a pesquisa virava a data daquela saída e aparecia um card só.
   function abrirQueda(a) {
-    var antes = Object.assign({}, f), id = a.dataset.queda, pes = MV.pesquisaDaQueda(f, MV.lerPesquisa(a.dataset.q), pesquisou && !a.closest('.q-pessoal'));
-    f = pes.f; cabDetalhe = {}; cabDetalhe[id] = a.dataset.kcab;
-    var r = pes.outras && MV.lotacao(f) !== '5' ? MV.filtrar(dados.saidas, f2(), dados.leitura) : null, cheia = !!r && !r.lista.length && r.esgotadas.length > 0;
-    if (cheia) { f = antes; cabDetalhe = {}; }
+    var id = a.dataset.queda, pess = !!a.closest('.q-pessoal'), grupo = a.closest('.q-pgs, .q-mais'), volta = qs ? qs.volta : { f: Object.assign({}, f), pesquisou: pesquisou, cab: cabDetalhe };
+    var pes = MV.pesquisaDaQueda(volta.f, MV.lerPesquisa(a.dataset.q), volta.pesquisou && !pess);
+    var itens = Quedas.fila([].map.call(grupo.querySelectorAll('a[data-queda]'), function (x) { return { id: x.dataset.queda, cab: x.dataset.kcab }; }), id);
+    f = Object.assign(pes.f, { t: 'todos', k: 'todas', p: 'todas', de: '', ate: '', cia: 'todas+Temático' });
+    qs = { itens: itens, k: {}, tipo: pess ? 'pessoal' : grupo.classList.contains('q-pgs') && grupo.querySelector('.q-video') ? 'video' : 'geral', volta: volta };
+    itens.forEach(function (x) { qs.k[x.id] = Quedas.cabinesDoCard(x.cab, pes.outras); });
+    var cinco = MV.lotacao(f) === '5', r = cinco ? null : achar(f2()), tem = function (l) { return l.some(function (s) { return s.id === id; }); };
+    cabDetalhe = {}; alturaCabs = {};
+    if (r) r.lista.forEach(function (s) { var c = itens.filter(function (x) { return x.id === s.id; })[0].cab; if (typeof MV.total(s, adultos(), c, f.b) === 'number') cabDetalhe[s.id] = c; });
+    var cheia = !!r && !tem(r.lista) && !tem(r.semPreco), txt = cheia ? MV.textoSemCabine(f) : '';
+    if (cheia && !r.lista.length) { f = volta.f; cabDetalhe = volta.cab; qs = null; }   // nenhuma tem cabine para elas: volta a pesquisa dele
     pesquisou = true;
-    registrar('tocou_queda', id + '|' + a.dataset.kcab + (a.closest('.q-pessoal') ? '|pessoal' : ''));
+    registrar('tocou_queda', id + '|' + a.dataset.kcab + (pess ? '|pessoal' : ''));
     copiarParaPainel(); novaLista(); desenhar(); $('filtros').classList.remove('sem-pesquisa');
-    var p = $('aviso-pessoas'); p.hidden = !cheia; if (cheia) p.innerHTML = '<div>' + MV.textoSemCabine(f) + '</div>';
-    var b = document.querySelector('#lista [data-fav="' + id + '"]'), c = cheia ? p : b && b.closest('.card') || document.querySelector('#lista .card, #lista .vazio'); if (c) window.scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + window.pageYOffset - 84), behavior: 'smooth' });
+    if ($('filtros').classList.contains('aberto')) $('mudar').onclick();   // como no Pesquisar: aberto, ele empurrava os cards para fora da tela
+    var p = $('aviso-pessoas'); p.hidden = !cheia; if (cheia) p.innerHTML = '<div>' + txt + '</div>'; if (qs) qs.aviso = cheia;   // fica quando a tela redesenha (revisão de 27/12/2026)
+    indoSaidas = true; irParaSaidas('smooth');
   }
   // DIA DA PESQUISA (Leonardo, 25/12/2026): mv_dias = {pesquisa: leitura de preços do dia em que ela foi vista pela 1ª vez neste
   // aparelho}. É o "Desde dd/mm" do painel de quem já pesquisou. Fica só no aparelho, sem telefone nem código; guarda as 20 últimas.
