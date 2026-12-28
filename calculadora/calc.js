@@ -90,13 +90,13 @@
   }
   // GOSTO (Leonardo, 23/11/2026: "Pedir o que a pessoa mais gosta... variado vai continuar como está hoje. Só cerveja vai
   // preencher algo que fique próximo do... pacote"; Costa cerveja "preencher até o My Drinks", porque o pacote é diário):
-  // "variado" = SEQ de sempre; os outros enchem só aquela bebida até a diária do pacote do foco (vinho: sempre contra o
-  // básico, porque o vinho não é item do premium). Vinho só aparece no foco "economia". Desde 19/12/2026 completa com
+  // "variado" = SEQ de sempre; os outros enchem só aquela bebida até a diária do pacote do foco. Vinho ou espumante vale nos
+  // dois pacotes, na MSC e na Costa (Leonardo, 27/12/2026: "Coloca vinho também na outra"; ANTES só no básico). Desde 19/12/2026 completa com
   // água ou refrigerante para ficar perto do pacote (montarGosto).
   var GOSTOS = ["variado", "cerveja", "drinks", "vinho"];
   var SEQ_GOSTO = {
-    msc: { cerveja: { basico: ["cerveja_0"], premium: ["longneck_1"] }, drinks: { basico: ["drink_0"], premium: ["premium_2"] }, vinho: { basico: ["vinho_0"] } },
-    costa: { cerveja: { basico: ["cerveja_0"], premium: ["artesanal_0"] }, drinks: { basico: ["drink_1"], premium: ["premium_0"] }, vinho: { basico: ["vinho_0"] } },
+    msc: { cerveja: { basico: ["cerveja_0"], premium: ["longneck_1"] }, drinks: { basico: ["drink_0"], premium: ["premium_2"] }, vinho: { basico: ["vinho_0"], premium: ["vinho_0"] } },
+    costa: { cerveja: { basico: ["cerveja_0"], premium: ["artesanal_0"] }, drinks: { basico: ["drink_1"], premium: ["premium_0"] }, vinho: { basico: ["vinho_0"], premium: ["vinho_0"] } },
   };
   // Monta o dia contra a diária "alvo" (SEQ e a regra no topo).
   function montarDia(cia, tipo, alvo) {
@@ -142,8 +142,7 @@
     var c = CIAS[cia] ? cia : "msc";
     var nivel = !alcool ? "sem_alcool" : foco === "qualidade" ? "premium" : "basico";
     var g = alcool && SEQ_GOSTO[c][gosto] ? SEQ_GOSTO[c][gosto] : null;
-    var seq = g ? g[nivel] || g.basico : null;
-    if (g && !g[nivel]) nivel = "basico"; // vinho: contra o básico
+    var seq = g ? g[nivel] : null;
     var n = noites > 0 ? noites : 1;
     var alvo = Math.ceil(precoPacote(c, nivel, n, pacotesSaida).valor / n);
     return seq ? montarGosto(c, nivel, alvo, seq[0]) : montarDia(c, nivel, alvo);

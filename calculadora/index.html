@@ -331,7 +331,7 @@
 
   <div id="depois-foco">
   <!-- Gosto (Leonardo, 23/11/2026: "Pedir o que a pessoa mais gosta... cerveja, drinks, misturado"): preenche o dia só com
-       aquela bebida (Variado = como antes). Só para quem bebe álcool. Vinho só no pacote básico. -->
+       aquela bebida (Variado = como antes). Só para quem bebe álcool. Vinho ou espumante nos dois pacotes (27/12/2026; ANTES só no básico). -->
   <section id="sec-gosto">
     <h2>O que você mais gosta de beber?</h2>
     <div class="opcoes" id="gosto"></div>
@@ -426,7 +426,7 @@
 </main>
 
 <script src="../mv.js?v=20261226a"></script>
-<script src="calc.js?v=20261225a"></script>
+<script src="calc.js?v=20261227a"></script>
 <script src="../registro.js?v=20261224a"></script>  <!-- registro de uso por visita (18/12/2026) -->
 <script src="instagram.js?v=20261224g"></script>  <!-- versão do Instagram, só com ?o=ig (24/12/2026) -->
 <script src="guia.js?v=20261224a"></script>  <!-- entrada do guia em PDF, só com ?o=guia (24/12/2026) -->
@@ -759,8 +759,7 @@
     function montarGosto() {
       var caixa = document.getElementById("gosto");
       caixa.innerHTML = "";
-      [["variado", "Variado"], ["cerveja", "Cerveja"], ["drinks", "Drinks"], ["vinho", "Vinho"]].forEach(function (o) {
-        if (o[0] === "vinho" && estado.foco === "qualidade") return;
+      [["variado", "Variado"], ["cerveja", "Cerveja"], ["drinks", "Drinks"], ["vinho", "Vinho ou espumante"]].forEach(function (o) {
         var b = el("button", { type: "button", "data-v": o[0], "aria-pressed": String(estado.gosto === o[0]), texto: o[1] });
         b.onclick = function () {
           estado.gosto = o[0];
@@ -790,8 +789,6 @@
           estado.foco = o[0];
           estado.preferencia = null;
           // Troca o foco = volta ao mínimo daquele foco quem bebe (como ao trocar o álcool).
-          // Vinho só no básico: no premium o gosto volta a Variado.
-          if (o[0] === "qualidade" && estado.gosto === "vinho") estado.gosto = "variado";
           [estado.voce].concat(estado.outros).forEach(function (p) { if (p.alcool && !p.zerou) { p.consumo = C.diaMinimo(ciaDia, true, o[0], pacotesDaSaida(ciaDia), estado.noites, estado.gosto); p.mexeu = false; } });
           montarGosto();
           montarPessoas();
