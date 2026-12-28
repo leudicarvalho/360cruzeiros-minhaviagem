@@ -625,7 +625,8 @@
   // ANTES: contava com a companhia, a cabine e o navio do painel e só na temporada aberta (faixa sumia em 27/28, com Costa ou
   // Yacht Club) e o toque, com Com cupom já ligado junto de um mês, só pesquisava (faixa 42, lista 13).
   function pesquisaDaFaixa(f, t) {
-    return Object.assign({}, f, { a: lotacao(f), cia: "todas", k: "todas", navio: "", b: f.bAntes != null ? f.bAntes : f.b,
+    // t: qualquer número de noites (28/12/2026). ANTES: ficava o "5+ noites" da pesquisa e a faixa dizia 20 em vez de 39.
+    return Object.assign({}, f, { a: lotacao(f), t: "todos", cia: "todas", k: "todas", navio: "", b: f.bAntes != null ? f.bAntes : f.b,
       p: "t" + t.slice(2) + ".cu1", de: "", ate: "", g: "" });
   }
   function faixaCupom(saidas, hoje, f, aberta) {

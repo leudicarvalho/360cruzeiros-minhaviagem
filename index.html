@@ -1477,7 +1477,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261227a"></script>
+<script src="mv.js?v=20261228a"></script>
 <script src="registro.js?v=20261225a"></script>
 <script src="quedas.js?v=20261227b"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
@@ -1697,7 +1697,7 @@
     if (!cupomFaixa) return;
     // sempre a pesquisa da faixa (revisão 22/12, item 1): sem as datas e promoções de antes, na temporada do cupom
     temporadaAberta = cupomFaixa.t;
-    e.p = ''; e.de = ''; e.ate = ''; e.cia = 'todas'; e.k = 'todas'; e.navio = ''; e.g = '';
+    e.p = ''; e.de = ''; e.ate = ''; e.cia = 'todas'; e.k = 'todas'; e.navio = ''; e.g = ''; e.t = 'todos';   // e com qualquer número de noites (28/12/2026)
     clicarQuando('cu1');   // liga o cupom na temporada aberta e devolve o pacote de antes de uma Bebidas grátis
     $('pesquisar').onclick();
   };
