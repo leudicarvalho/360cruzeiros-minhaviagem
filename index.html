@@ -1477,7 +1477,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261228a"></script>
+<script src="mv.js?v=20261228b"></script>
 <script src="registro.js?v=20261225a"></script>
 <script src="quedas.js?v=20261227b"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
@@ -2196,9 +2196,8 @@
       // pacote atual nos dias antigos sem leitura, o pacote cobre o 1º dia em 91% das cabines. Sem pacote, temático
       // (bebida só a bordo) ou poucos dias com pacote: sem bebidas. ANTES (21/11, até esta mudança): sempre sem bebidas,
       // com o pacote numa linha à parte; e antes disso com pacote, mas o histórico encurtava.
-      var lt = pontosCab(s, a, cab), pts = lt.pts;
+      var lt = pontosCab(s, a, cab), fx = MV.faixaPreco(lt.pts), pts = MV.historicoCupom(lt.pts).pts;   // cupom no histórico: regra no mv.js (28/12/2026)
       comPk = lt.pk;
-      var fx = MV.faixaPreco(pts);
       if (fx) fx.desde = pts[0][0];
       corpo = (!fx ? '<p class="legenda poucos">Ainda temos poucos dias de preço desta cabine para mostrar o histórico.</p>' : faixa(fx) + grafico(MV.escolherDias(pts, 20), fx, MV.temAlerta(fx), reguaComum(s, a, cab), cardSoft[s.id])) + (comPk || MV.incluso(s, a, cab) ? '' : linhaPacote(s, a));   // cabine com bebida inclusa: sem a linha do pacote (22/11/2026)
     }
@@ -2240,9 +2239,9 @@
     var lo = null, hi = null;
     ['int', 'ext', 'var'].forEach(function (c) {
       if (!s.ocup[a] || !(c in s.ocup[a].cab)) return;
-      MV.escolherDias(pontosCab(s, a, c).pts, 20).forEach(function (p) {
+      MV.escolherDias(MV.historicoCupom(pontosCab(s, a, c).pts).pts, 20).forEach(function (p) {
         if (p[1] === null || p[3]) return;
-        var v = p[4] || p[1];   // dia com cupom: o preço sem ele (21/12/2026)
+        var v = p[1];
         if (lo === null || v < lo) lo = v;
         if (hi === null || v > hi) hi = v;
       });
@@ -2323,12 +2322,12 @@
     // Selo curto ao lado de "Preço de hoje" (Leonardo, 21/11/2026: "Não precisa ser preço em alta, preço em baixa. Pode ser
     // só em alta e ao lado do preço de hoje... as três opções"). ANTES: "Preço em alta/Preço em baixa" à direita do valor.
     var txt = { baixo: 'Em baixa', medio: 'Na média', alto: 'Em alta', estavel: 'Sem mudança', esgotada: 'Esgotada', inclusa: 'Bebida inclusa' }[fx.nivel];
-    if (fx.hoje && fx.hoje.cupom && /^(alto|medio|estavel)$/.test(fx.nivel)) txt = 'Com cupom';   // o preço cobrado é o do cupom, abaixo do Maior; "Sem mudança" e "Na média" desmentiam o painel de quedas (revisão de 25/12/2026; ANTES só no alto)   // inclusa: 22/11/2026
+    if (fx.hoje && fx.hoje.cupom && fx.nivel !== 'inclusa') txt = 'Com cupom';   // também na baixa (28/12/2026): com o histórico pelo preço com cupom, quase todo cupom é "baixo" e o selo diz o porquê   // o preço cobrado é o do cupom, abaixo do Maior; "Sem mudança" e "Na média" desmentiam o painel de quedas (revisão de 25/12/2026; ANTES só no alto)   // inclusa: 22/11/2026
     // Esgotada hoje (Leonardo, 21/11/2026: "Por que que hoje não tem nada? Se é esgotada, tem que dizer que tá esgotado"):
     // quadro vermelho claro, "Esgotada" no lugar do valor e o último preço com o dia. ANTES: só um selo cinza "Esgotada".
-    // Hoje com cupom (21/12/2026): o valor com o cupom e "por pessoa" (26/12/2026; ANTES "com cupom" no lugar dele), e "com cupom" se o selo não disser; o nível segue o preço sem ele.
+    // Hoje com cupom (21/12/2026): o valor com o cupom e "por pessoa" (26/12/2026; ANTES "com cupom" no lugar dele), e "com cupom" se o selo não disser.
     var html = '<div class="nivel ' + fx.nivel + '">' + (fx.hoje ? '<span class="hoje-v"><span class="nv-topo"><small>Preço de hoje<i class="nv-pp">por pessoa</i></small><b>' + txt + '</b></span><strong>' +
-      reais(fx.hoje.cupom || fx.hoje.v) + '<em>' + 'por pessoa' + (fx.hoje.cupom && txt !== 'Com cupom' ? ', com cupom' : '') + '</em></strong></span>' : fx.ultimo ? '<span class="hoje-v"><span class="nv-topo"><small>Hoje</small></span><strong>Esgotada<em>' +
+      reais(fx.hoje.v) + '<em>' + 'por pessoa' + (fx.hoje.cupom && txt !== 'Com cupom' ? ', com cupom' : '') + '</em></strong></span>' : fx.ultimo ? '<span class="hoje-v"><span class="nv-topo"><small>Hoje</small></span><strong>Esgotada<em>' +
       'último ' + reais(fx.ultimo.v) + ' · ' + dm(fx.ultimo.dia) + '</em></strong></span>' : '<b>' + txt + '</b>') + '</div>';
     // Marcas na barra (Leonardo, 21/11/2026, 6ª rodada: "não é para ter a linha tracejada... é para só marcar lá em cima...
     // o mais barato, um risco ali no verde, e o mais caro no vermelho. Se o hoje for igual a qualquer um dos dois, as
@@ -2364,7 +2363,8 @@
       alerta = '<p class="alerta-preco ' + (barato ? 'barato' : 'caro') + '">' +
         // Selo sem data (Leonardo, 21/11/2026: "um diz menor preço desde uma data e outro de outra data"; escolheu "Selo sem
         // data"). ANTES: "Menor/Maior preço desde dd/mm" (1º dia do histórico), em choque com "menor preço desde" da linha de cima.
-        (barato ? '<b>↓</b>Menor preço do histórico' : '<b>↑</b>Maior preço do histórico') + '</p>';
+        // Cupom que já saiu (28/12/2026): "Menor preço sem cupom", porque com ele já esteve mais baixo.
+        (barato ? '<b>↓</b>' + (fx.semCupom ? 'Menor preço sem cupom' : 'Menor preço do histórico') : '<b>↑</b>Maior preço do histórico') + '</p>';
     }
     // Alerta de volta embaixo do menor e maior preço (Leonardo, 21/11/2026: "pode ficar ali embaixo... nesse lugar, só que
     // com um fundo bem mais destacado"). ANTES (7f17b21): logo abaixo do "Preço de hoje".
@@ -2411,7 +2411,7 @@
     function y(v) { return t + (H - t - b) * (1 - fr(v)); }
     // Todos os dias com o menor preço em verde e todos com o maior em vermelho (Leonardo, 21/11/2026, opção B). ANTES: só
     // o último dia de cada um ficava colorido.
-    function cor(i) { var v = pts[i][4] || pts[i][1]; return !igual && v === mx ? '#d64535' : !igual && v === mn ? '#1fa855' : i === hoje ? '#10252e' : '#f2c230'; }   // meio em amarelo, a cor do "na média" da faixa (Leonardo, 23/11/2026: "Trocar no gráfico de barras o cinza por amarelo"; ANTES: azul acinzentado #9cc3cc)
+    function cor(i) { var v = pts[i][1]; return !igual && v === mx ? '#d64535' : !igual && v === mn ? '#1fa855' : i === hoje ? '#10252e' : '#f2c230'; }   // meio em amarelo, a cor do "na média" da faixa (Leonardo, 23/11/2026: "Trocar no gráfico de barras o cinza por amarelo"; ANTES: azul acinzentado #9cc3cc)
     function corTxt(i) { return i === hoje ? '#10252e' : '#4b5f69'; }
     function ancora(cx, w) { return cx - w < e ? ['start', Math.max(e, cx - bw / 2)] : cx + w > W - d ? ['end', Math.min(W - d, cx + bw / 2)] : ['middle', cx]; }
     var barras = '', toques = '', rotulos = '';
@@ -2420,9 +2420,9 @@
       if (p[1] === null) { barras += '<rect x="' + x0 + '" y="' + (H - b - 8) + '" width="' + bw.toFixed(1) + '" height="8" rx="2" fill="#f2a69c"/>'; return; }
       // Dia só com bebida inclusa (p[3], 22/11/2026): barra dourada, fora da escala do menor/maior (presa dentro do gráfico),
       // e a dica diz "bebida inclusa". Nunca é comparada com os dias sem bebida.
-      // Dia com cupom (p[4] = sem ele, 21/12/2026): a barra fica na altura do preço SEM o cupom (a mesma régua dos outros dias)
-      // com um ponto dourado em cima; a dica diz os dois preços.
-      var inc = p[3], vb = p[4] || p[1], yy = inc ? Math.max(t, Math.min(H - b - 6, y(p[1]))) : y(vb), corI = inc ? '#c99a1e' : cor(i);
+      // Dia com cupom, com o cupom valendo hoje (p[4] = sem ele): a barra fica na altura do preço COM o cupom (28/12/2026; ANTES
+      // sem ele), com um ponto dourado em cima; a dica diz os dois preços.
+      var inc = p[3], yy = inc ? Math.max(t, Math.min(H - b - 6, y(p[1]))) : y(p[1]), corI = inc ? '#c99a1e' : cor(i);
       barras += '<rect x="' + x0 + '" y="' + yy.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (H - b - yy).toFixed(1) + '" rx="' + Math.min(4, bw / 2).toFixed(1) + '" fill="' + corI + '"/>';
       if (p[4]) barras += '<circle class="pt-cupom" cx="' + X(i).toFixed(1) + '" cy="' + Math.max(2.5, yy - 3.5).toFixed(1) + '" r="2.5" fill="#c99a1e"/>';
       toques += '<rect class="pt" data-topo="1" x="' + (X(i) - slot / 2).toFixed(1) + '" y="' + (yy - 6).toFixed(1) + '" width="' + slot.toFixed(1) + '" height="' + (H - b - yy + 6).toFixed(1) +
@@ -2432,7 +2432,7 @@
     // (Leonardo, 21/11/2026, opção B). ANTES: valor em cima do menor e do maior, e a data deles no eixo.
     // Datas embaixo: hoje (ou "Esgotada") e o primeiro dia (e todas com até 7 dias), sem encostar (34).
     var usados = [], ordem = [hoje, 0];
-    if (n <= 7) for (var m = 0; m < n; m++) ordem.push(m);
+    if (n <= 7 && !fx.semCupom) for (var m = 0; m < n; m++) ordem.push(m);
     var esgHoje = pts[hoje][1] === null;
     ordem.forEach(function (i) {
       var cx = X(i), larg = i === hoje && esgHoje ? 52 : 34;
@@ -2441,6 +2441,8 @@
       if (i === hoje && esgHoje) { rotulos += '<text class="esg-hoje" x="' + a[1].toFixed(1) + '" y="' + (H - 5) + '" text-anchor="' + a[0] + '" style="fill:#b3261e;font-weight:800">Esgotada</text>'; return; }
       rotulos += '<text x="' + a[1].toFixed(1) + '" y="' + (H - 5) + '" text-anchor="' + a[0] + '" style="fill:' + corTxt(i) + ';font-weight:700">' + (i === hoje ? 'hoje' : dm(pts[i][0])) + '</text>';
     });
+    // Cupom que já saiu (Leonardo, 28/12/2026): aviso no meio da linha das datas, sem mudar a altura do card.
+    if (fx.semCupom) rotulos += '<text class="sem-cupom" x="' + (W / 2) + '" y="' + (H - 5) + '" text-anchor="middle" style="fill:#4b5f69;font-weight:600">Histórico sem cupom</text>';
     var svg = '<svg class="grafico" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Preço por pessoa, dia a dia">' +
       '<line x1="' + e + '" y1="' + (H - b) + '" x2="' + (W - d) + '" y2="' + (H - b) + '" stroke="#dbe3e8"/>' + barras + rotulos + toques + '</svg>';
     return '<div class="graf-box">' + svg + '<div class="dica-graf" hidden></div></div>' + // Com o alerta de menor/maior preço, a legenda some para os cartões ficarem do mesmo tamanho (Leonardo, 21/11/2026:

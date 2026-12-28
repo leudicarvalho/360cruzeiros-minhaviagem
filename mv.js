@@ -1017,7 +1017,7 @@
     var pr = {};
     if (pk && b !== "soft") (h["pr_" + cab] || []).forEach(function (q) { if (q[2] >= NIVEL_ORDEM[b]) pr[q[0]] = q[1]; });
     // Cupom de agência do dia (série cp_<cab>, 21/12/2026): o ponto leva o total com o cupom e, no 5º campo, o total SEM ele.
-    // O menor, o maior e o "Em alta/Em baixa" (faixaPreco) usam o sem cupom: o cupom não vira queda nem, quando acaba, alta.
+    // Qual dos dois o histórico mostra: historicoCupom, abaixo (28/12/2026).
     var cp = {};
     (h["cp_" + cab] || []).forEach(function (q) { cp[q[0]] = q[1]; });
     // Tarifas com bebida por pacote (série tar_<cab>, 25/12/2026): só os dias em que mudou; vale a última até o dia. i = 0 sem, 1 com cupom.
@@ -1161,6 +1161,20 @@
     return { v: ult[1], lidoEm: hist.dias[ult[0]], desde: k < l.length - 1 ? hist.dias[l[k][0]] : "" };
   }
 
+  // CUPOM NO HISTÓRICO (Leonardo, 28/12/2026: "Quando tiver com o cupom, o preço de hoje fica sendo sempre o cupom [...] De todas
+  // as datas que tem cupom, fica aquele preço. Mas, quando o cupom sair, eu quero que você refaça e as datas anteriores fiquem
+  // sem o preço do cupom"). Cabine com cupom HOJE = cada dia com cupom vale o preço com ele (o 5º campo, sem ele, fica para o
+  // ponto dourado e a dica). Sem cupom hoje (ou esgotada) = todos os dias pelo preço sem ele, e saiu = true quando algum dia
+  // teve: a página escreve "Histórico sem cupom". Menor, maior, posição, nível e barras usam só o p[1] que sai daqui.
+  // ANTES (21/12 a 28/12/2026): sempre sem o cupom, e o Preço de hoje (com ele) ficava abaixo do Menor.
+  function historicoCupom(pts) {
+    pts = pts || [];
+    var ul = pts[pts.length - 1], hoje = !!(ul && ul[4]);
+    if (hoje) return { pts: pts, saiu: false };
+    var saiu = pts.some(function (p) { return !!p[4]; });
+    return { pts: saiu ? pts.map(function (p) { return p[4] ? [p[0], p[4], p[2], p[3]] : p; }) : pts, saiu: saiu };
+  }
+
   // Faixa do preço, como no Google Flights (Leonardo, 21/11/2026): de pts da linhaDoTempo tira o preço de hoje (o último
   // dia lido), o menor e o maior (com o dia; empate = o dia mais recente), onde o de hoje fica entre eles (pos 0 a 1) e o
   // nível: baixo (terço de baixo), medio, alto (terço de cima) ou estavel (sempre o mesmo). Esgotada hoje = hoje null.
@@ -1183,13 +1197,12 @@
     if (n <= max) return pts || [];
     var sel = {}, qt = 0, mn = null, mx = null, lMin = -1, lMax = -1, i;
     function pega(k) { if (k >= 0 && !sel[k]) { sel[k] = true; qt++; } }
-    var vb = function (p) { return p[4] || p[1]; };   // dia com cupom: o preço sem ele (21/12/2026)
-    pts.forEach(function (p) { if (p[1] !== null && !p[3]) { if (mn === null || vb(p) < mn) mn = vb(p); if (mx === null || vb(p) > mx) mx = vb(p); } });
-    pts.forEach(function (p, k) { if (!p[3] && p[1] !== null && vb(p) === mn) lMin = k; if (!p[3] && p[1] !== null && vb(p) === mx) lMax = k; });
+    pts.forEach(function (p) { if (p[1] !== null && !p[3]) { if (mn === null || p[1] < mn) mn = p[1]; if (mx === null || p[1] > mx) mx = p[1]; } });
+    pts.forEach(function (p, k) { if (!p[3] && p[1] !== null && p[1] === mn) lMin = k; if (!p[3] && p[1] !== null && p[1] === mx) lMax = k; });
     pega(0); pega(n - 1); pega(lMin); pega(lMax);
     var mud = [];
     for (i = 1; i < n; i++) {
-      var a = pts[i - 1][4] || pts[i - 1][1], b = pts[i][4] || pts[i][1];
+      var a = pts[i - 1][1], b = pts[i][1];
       if (a !== b || !!pts[i - 1][3] !== !!pts[i][3]) mud.push([i, a === null || b === null ? 1 : Math.abs(b - a) / Math.max(a, b)]);
     }
     mud.sort(function (x, y) { return y[1] - x[1] || x[0] - y[0]; });
@@ -1208,15 +1221,14 @@
   }
 
   function faixaPreco(pts) {
-    // CUPOM (21/12/2026): dia com cupom (p[4] = o total sem ele) conta pelo preço SEM o cupom no menor, no maior, na posição e
-    // no "Em alta/Em baixa"; o preço com o cupom vai só no hoje.cupom (o que o quadro mostra). Sem isso a entrada do cupom
-    // virava "Em baixa" e a saída dele "Em alta". ANTES: não havia cupom.
-    var semCupom = (pts || []).map(function (p) { return p[4] ? [p[0], p[4], p[2], p[3]] : p; });
-    var r0 = faixaSemCupom(semCupom), ul0 = pts && pts.length ? pts[pts.length - 1] : null;
-    if (r0 && r0.hoje && ul0 && ul0[4]) r0.hoje.cupom = ul0[1];
-    return r0;
+    // CUPOM (28/12/2026): a regra é a do historicoCupom; aqui hoje.cupom = true diz que o preço de hoje é com cupom e semCupom =
+    // true que o cupom saiu. ANTES (21/12): a conta era sempre sem o cupom e só o hoje.cupom levava o preço com ele.
+    var hc = historicoCupom(pts), r = faixaDosPontos(hc.pts), ul = hc.pts[hc.pts.length - 1];
+    if (r && r.hoje && ul[4]) r.hoje.cupom = true;
+    if (r && hc.saiu) r.semCupom = true;
+    return r;
   }
-  function faixaSemCupom(pts) {
+  function faixaDosPontos(pts) {
     // Dia só com bebida inclusa (p[3], 22/11/2026, Leonardo: "Não pode confundir tudo?") não entra no menor, no maior nem
     // no "Em alta/Em baixa": é outro tipo de preço. Hoje assim = "Preço de hoje" com o selo "Bebida inclusa" (nivel "inclusa").
     var ok = (pts || []).filter(function (p) { return p[1] !== null && !p[3]; });
@@ -1368,7 +1380,7 @@
     };
   }
 
-  var api = { maisBaratosQueSoft: maisBaratosQueSoft, addDias: addDias, alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, veioDoInstagram: veioDoInstagram, saidaDaCalc: saidaDaCalc, saidasDaCalc: saidasDaCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
+  var api = { maisBaratosQueSoft: maisBaratosQueSoft, addDias: addDias, alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, historicoCupom: historicoCupom, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, veioDoInstagram: veioDoInstagram, saidaDaCalc: saidaDaCalc, saidasDaCalc: saidasDaCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
