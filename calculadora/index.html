@@ -426,7 +426,7 @@
 </main>
 
 <script src="../mv.js?v=20261226a"></script>
-<script src="calc.js?v=20261227b"></script>
+<script src="calc.js?v=20261227c"></script>
 <script src="../registro.js?v=20261224a"></script>  <!-- registro de uso por visita (18/12/2026) -->
 <script src="instagram.js?v=20261224g"></script>  <!-- versão do Instagram, só com ?o=ig (24/12/2026) -->
 <script src="guia.js?v=20261224a"></script>  <!-- entrada do guia em PDF, só com ?o=guia (24/12/2026) -->
@@ -589,12 +589,14 @@
     function tituloCia() {
       document.querySelector(".topo h1").textContent = "Calculadora de bebidas" + (cia ? " " + nomeCia(cia) : "");
       // Regra da cabine com o valor da criança na companhia da tela (22/11/2026).
-      if (cia) {
-        var av = document.getElementById("aviso-cabine"), k = C.CRIANCA[cia];
-        av.innerHTML = "";
-        av.appendChild(el("b", { texto: "Todos da cabine ficam com o mesmo pacote." }));
-        av.appendChild(document.createTextNode(" Crianças e adolescentes de 2 a 17 anos ficam com o pacote de menores, sem álcool (" + k.pacote + "): " + reais(k.dia) + " por dia, com qualquer pacote dos adultos. Até 1 ano não paga pacote."));
-      }
+      if (cia) avisoCabine(null);
+    }
+    // q = a cotação do cliente (27/12/2026): com criança, o pacote dela já está dentro dos valores, não é mais um preço por dia.
+    function avisoCabine(q) {
+      var av = document.getElementById("aviso-cabine"), k = C.CRIANCA[cia];
+      av.innerHTML = "";
+      av.appendChild(el("b", { texto: "Todos da cabine ficam com o mesmo pacote." }));
+      av.appendChild(document.createTextNode(" Crianças e adolescentes de 2 a 17 anos ficam com o pacote de menores, sem álcool (" + k.pacote + ")" + (q && estado.criancas ? ", já somado nestes valores." : ": " + reais(k.dia) + " por dia, com qualquer pacote dos adultos.") + " Até 1 ano não paga pacote."));
     }
     // Escolha da companhia (só sem ela no link): troca = volta ao mínimo da companhia nova e refaz a tela.
     function montarCia() {
@@ -749,6 +751,12 @@
       return Object.keys(itens).filter(function (k) { return itens[k].nivel === nivel; })
         .map(function (k) { return itens[k].nome.replace(/ \(taça\)/, "").toLowerCase(); }).join(", ");
     }
+    function foraDaCotacao(r) {
+      if (!link.cot || r.cot || !r.pacotes.length || !cotacao(noites0, link.adultos || 2, link.criancas || 0)) return "";
+      var a = link.adultos || 2, c = link.criancas || 0;
+      return "Você mudou as noites ou as pessoas da sua cotação, então este é o preço do pacote comprado à parte. Para ver quanto ele soma na sua cotação, volte para " + noites0 + " noites, " +
+        (a === 1 ? "1 adulto" : a + " adultos") + (c ? " e " + (c === 1 ? "1 criança" : c + " crianças") : "") + ".";
+    }
     function cotacaoAgora() { return cotacao(estado.noites, estado.adultos, estado.criancas); }
     function pacotesDaSaida(ciaId) {
       var doDia = saida && saida.cia === ciaId && estado.noites === saida.noites ? saida.pacotes : null, q = doDia && cotacaoAgora();
@@ -760,6 +768,11 @@
       if (!cia || !caixa.children.length) return;
       var n = estado.noites, ps = pacotesDaSaida(cia);
       var bas = C.precoPacote(cia, "basico", n, ps).valor, pre = C.precoPacote(cia, "premium", n, ps).valor;
+      // Cotação com criança (27/12/2026): o valor é o da cabine toda, então por pessoa divide também pelas crianças.
+      var q = link.cot && cotacaoAgora(), parte = estado.adultos / (estado.adultos + estado.criancas);
+      if (q && q.totais.basico) bas *= parte;
+      if (q && q.totais.premium) pre *= parte;
+      if (link.cot) avisoCabine(q);
       var dia = function (v) { return Math.round(v / n); };
       var dados = {
         economia: [reais(dia(bas)), reais(bas) + " na viagem de " + n + " noites", false],
@@ -1013,7 +1026,7 @@
           : dif < 0 ? el("span", { "class": "chip mais", texto: reais(-dif) + " a mais que avulso" }) : null;
         var extra = p.foraDoPacote > 0 ? el("div", { "class": "nota", texto: "+ " + reais(p.foraDoPacote) + " do que o pacote não cobre" }) : null;
         // Parte das crianças no total do pacote (22/11/2026): pacote de menores × noites, por criança.
-        var naCot = r.cot && r.cot.totais[p.nivel] ? el("div", { "class": "nota", texto: "Cabine com este pacote: " + reais(r.cot.totais[p.nivel]) + " no total" }) : null;
+        var naCot = r.cot && r.cot.totais[p.nivel] ? el("div", { "class": "nota", texto: "Cabine com este pacote: " + reaisJunto(r.cot.totais[p.nivel]) + " no total" }) : null;
         var dasCriancas = p.criancas && !r.cot ? el("div", { "class": "nota", texto: "Inclui " + (p.criancas === 1 ? "1 criança" : p.criancas + " crianças") + " no " + C.CRIANCA[r.cia].pacote + ": " + reais(p.pacoteCriancas) }) : null;
         return el("div", { "class": "pac" + (melhor ? " melhor" : "") }, [
           melhor ? el("span", { "class": "selo", texto: "Mais em conta" }) : null,
@@ -1039,7 +1052,9 @@
         r.pacotes.length ? el("div", { "class": "res-titulo", texto: "Com pacote · " + gente + ", viagem toda" }) : null,
         // Alerta da taxa e do dólar no resultado (Leonardo, 22/11/2026: "no resultado do pacote também, o alerta pode ser colocado").
         r.pacotes.length ? el("p", { "class": "res-taxa", texto: "Pacotes com a taxa de serviço de 15% já embutida na diária. Avulso com a taxa de 15% e o dólar a " + dolar() + "." }) : null,
-        r.cot ? el("p", { "class": "nota-perto", style: "margin:8px 0 12px", texto: "O valor de cada pacote é quanto ele soma na sua cotação. Cabine " + MV.NOME_CABINE[link.cab] + " sem bebidas: " + reais(r.cot.base) + "." }) : null,
+        r.cot ? el("p", { "class": "nota-perto", style: "margin:8px 0 12px", texto: "O valor de cada pacote é quanto ele soma na sua cotação" + (link.cot.vivo ? ", no preço de hoje" : "") + ". Cabine " + MV.NOME_CABINE[link.cab] + " sem bebidas: " + reaisJunto(r.cot.base) + "." }) : null,
+        // Mudou noites ou pessoas da cotação: o preço volta a ser o do pacote à parte, bem maior; a tela diz por quê (27/12/2026).
+        foraDaCotacao(r) ? el("p", { "class": "nota-perto", style: "margin:8px 0 12px", texto: foraDaCotacao(r) }) : null,
         r.hojeCab ? el("p", { "class": "nota-perto", style: "margin:8px 0 12px", texto: "Hoje, por promoção, pacotes com álcool saem mais baratos que o sem álcool nesta saída. O valor é quanto cada pacote soma ao preço da cabine " + MV.NOME_CABINE[r.hojeCab] + " sem bebidas." }) : null,
         el("div", { "class": "pacotes" }, pacs),
         // Limite da MSC, discreto (Leonardo, 24/12/2026): só na MSC e só com pacote alcoólico na tela. A Costa não tem limite.
@@ -1086,8 +1101,10 @@
       if (IG) return null;   // no Instagram não há pesquisa para guardar: o botão é "Abrir o WhatsApp"
       if (GUIA) return nivel === "sem_pacote" ? el("p", { style: "margin:10px 0 0", texto: GUIA.SEM_PACOTE })
         : el("a", { "class": "btn" + (pequeno ? " pequeno" : ""), href: linkWhats(msgGuia(nivel, ciaId)), target: "_blank", rel: "noopener", texto: GUIA.BOTAO });
+      // Quem veio da cotação não tem pesquisa no site (27/12/2026): "na minha cotação".
       var b = el("button", { type: "button", "class": "btn" + (pequeno ? " pequeno" : ""),
-        texto: nivel === "sem_pacote" ? "Seguir sem pacote na minha pesquisa" : nivel === "dividir" ? "Usar o pacote para dividir na minha pesquisa" : "Usar este pacote na minha pesquisa" });
+        texto: link.cot ? (nivel === "sem_pacote" ? "Seguir sem pacote na minha cotação" : nivel === "dividir" ? "Usar o pacote para dividir na minha cotação" : "Usar este pacote na minha cotação")
+          : nivel === "sem_pacote" ? "Seguir sem pacote na minha pesquisa" : nivel === "dividir" ? "Usar o pacote para dividir na minha pesquisa" : "Usar este pacote na minha pesquisa" });
       b.onclick = function () { usar(nivel, ciaId); };
       return b;
     }
@@ -1113,6 +1130,7 @@
         var pk = r.pacotes.filter(function (x) { return x.nivel === nivel; })[0];
         if (nivel === "dividir" && r.dividir) pk = r.dividir;
         if (r.cot && pk && r.cot.totais[nivel]) partes.push("cabine " + MV.NOME_CABINE[link.cab] + " com o pacote " + reais(r.cot.totais[nivel]) + " (sem bebidas " + reais(r.cot.base) + ", avulso " + reais(r.avulsoViagem) + ")");
+        else if (r.cot && nivel === "sem_pacote") partes.push("cabine " + MV.NOME_CABINE[link.cab] + " sem pacote " + reais(r.cot.base) + " (avulso " + reais(r.avulsoViagem) + ")");
         else partes.push((pk ? "pacote " + reais(pk.total) + " na viagem (avulso " : "avulso ") + reais(r.avulsoViagem) + (pk ? ")" : " na viagem"));
       }
       return partes.join(" · ").replace(/[{}<>]/g, "").slice(0, 240);
@@ -1235,6 +1253,7 @@
       var saida = C.saidaDoDia(precosDia, link.saida);
       if (!saida || !saida.navio || !saida.embarque) return null;
       var kc = /[?&]kc=(int|ext|var|sui|yc)/.exec(location.search), k = kc ? kc[1] : pesquisa && pesquisa.k, cab = k && MV.CABINES.indexOf(k) >= 0 ? MV.NOME_CABINE[k] : "";
+      if (!kc && link.cot && link.cab) cab = MV.NOME_CABINE[link.cab];   // a cabine da cotação (27/12/2026)
       var pessoas = (estado.adultos === 1 ? "1 adulto" : estado.adultos + " adultos") + (estado.criancas ? " e " + (estado.criancas === 1 ? "1 criança" : estado.criancas + " crianças") : "");
       var pacote = nivel === "sem_pacote" ? "sem pacote de bebidas" : "com o " + minusc(nomePac(nivel, ciaId || cia));
       return MV.msgQuero({ navio: saida.navio, embarque: saida.embarque, noites: estado.noites, cabine: cab, pessoas: pessoas, pacote: pacote });
@@ -1266,7 +1285,7 @@
           // Ninguém bebe álcool: só o pacote sem álcool (revisão Opus, 22/11/2026; ANTES os 3 pacotes).
           // 25/12/2026: e os alcoólicos que nesta saída saem mais baratos que ele.
           niveis: algumBebe() ? C.niveisDoFoco(estado.foco) : hoje ? hoje.niveis : ["sem_alcool"].concat(maisBaratos),
-          criancasInclusas: !!cot,
+          criancasInclusas: cot && cot.totais,
           pacotesSaida: hoje ? hoje.pacotes : pacotesDaSaida(ciaId), gosto: estado.gosto });
         r.hojeCab = hoje ? hoje.cab : "";
         r.cot = cot;

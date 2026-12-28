@@ -533,8 +533,9 @@
     perfis.forEach(function (p) { avulsoViagem += avulsoDia(cia, p.consumo, null) * noites * p.pessoas; });
     criancas.forEach(function (c) { avulsoCriancas += avulsoDia(cia, c, null) * noites; });
     avulsoViagem += avulsoCriancas;
-    // criancasInclusas (cotação do cliente, 27/12/2026): o valor do pacote já é o da cabine toda, com o dos menores.
-    var pacoteCriancas = entrada.criancasInclusas ? 0 : CRIANCA[cia].dia * noites * criancas.length;
+    // criancasInclusas (cotação do cliente, 27/12/2026) = os totais da cotação: nesses níveis o valor do pacote já é o da cabine
+    // toda, com o dos menores. Pacote que a cotação não tem (0 no link) fica o preço à parte e soma o dos menores.
+    function menores(nivel) { return entrada.criancasInclusas && entrada.criancasInclusas[nivel] ? 0 : CRIANCA[cia].dia * noites * criancas.length; }
     var pessoas = adultos + criancas.length;
 
     // niveis (opcional): só os pacotes do foco (niveisDoFoco). Sem: os três.
@@ -544,7 +545,7 @@
       var foraViagem = 0;
       perfis.forEach(function (p) { foraViagem += avulsoDia(cia, p.consumo, nivel) * noites * p.pessoas; });
       criancas.forEach(function (c) { foraViagem += avulsoDia(cia, c, "sem_alcool") * noites; });
-      var total = preco.valor * adultos + pacoteCriancas + foraViagem;
+      var pacoteCriancas = menores(nivel), total = preco.valor * adultos + pacoteCriancas + foraViagem;
       return { nivel: nivel, pacote: CIAS[cia].niveis[nivel].pacote, rotulo: ROTULO_NIVEL[nivel], porAdulto: preco.valor, fonte: preco.fonte, foraDoPacote: foraViagem,
         criancas: criancas.length, pacoteCriancas: pacoteCriancas, total: total };
     });
