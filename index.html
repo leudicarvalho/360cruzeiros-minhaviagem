@@ -1260,6 +1260,10 @@
   .nivel .nv-pp { display: block; font-style: normal; font-size: 12px; line-height: 12px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--texto); }
   .card .nivel:not(.esgotada) { padding-top: 5px; padding-bottom: 5px; }
   @media (min-width: 700px) and (max-height: 700px) { .card .nivel:not(.esgotada) { padding-top: 3px; padding-bottom: 3px; } }
+  /* Preço de 5 dígitos por pessoa com "Sem mudança" (28/12/2026): o selo passava 1 px da borda do quadro. */
+  .card .nivel.longo:not(.esgotada) .hoje-v { gap: 4px; }
+  .card .nivel.longo:not(.esgotada) .nv-topo b { font-size: 11px; padding: 2px 5px; letter-spacing: 0; }
+  @media (max-width: 345px) { .card .nivel.longo:not(.esgotada) .nv-topo b { flex: 0 1 auto; white-space: normal; text-align: center; line-height: 1.05; border-radius: 9px; } }   /* tela de 320 px: selo em 2 linhas */
   .chamada .ch-total { margin-top: 4px; font-size: 13px; }
 </style>
 </head>
@@ -1477,7 +1481,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261228b"></script>
+<script src="mv.js?v=20261228c"></script>
 <script src="registro.js?v=20261225a"></script>
 <script src="quedas.js?v=20261227b"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
@@ -2225,9 +2229,11 @@
     var porPessoa = function (p) { var r = [p[0], p[1] === null ? null : Math.round(p[1] / a), p[2], p[3]]; if (p[4]) r.push(Math.round(p[4] / a)); return r; };   // p[4] = total sem o cupom (21/12/2026)   // p[3] = dia só com bebida inclusa (22/11/2026)
     var pts = pk && !pk.aBordo ? MV.linhaDoTempo(hist, s.id, a, cab, f.b).map(porPessoa) : [];
     // Tarifa com bebida (19/12/2026): cada dia com o menor entre cabine + pacote e ela; nunca mistura com o preço sem bebida.
-    if (inc && inc.promo && f.b !== 'sem') return { pts: MV.linhaDoTempo(hist, s.id, a, cab, f.b).map(porPessoa), pk: null };
+    // Varanda Experience do temático (28/12/2026): com pacote, a série dela ("vex"), como no card. ANTES: a da Varanda comum
+    // (Laura Pausini 05/01/27: card R$ 11.758, histórico R$ 6.226).
+    if (inc && (inc.promo || (cab === 'var' && s.ocup[a].comExp)) && f.b !== 'sem') return { pts: MV.soComBebida(MV.linhaDoTempo(hist, s.id, a, cab, f.b).map(porPessoa)), pk: null };
     if (pts.length >= 2) return { pts: pts, pk: pk };
-    return { pts: MV.linhaDoTempo(hist, s.id, a, cab, 'sem').map(porPessoa), pk: null };
+    return { pts: MV.soComBebida(MV.linhaDoTempo(hist, s.id, a, cab, 'sem').map(porPessoa)), pk: null };
   }
   // Régua comum do gráfico (Leonardo, 15/12/2026: "Quando eu fico trocando de interna, externa, varanda, os valores mudam,
   // mas o gráfico não muda nada. Deveria mudar"; escolheu a régua comum): Interna, Externa e Varanda da mesma saída usam a
@@ -2326,7 +2332,7 @@
     // Esgotada hoje (Leonardo, 21/11/2026: "Por que que hoje não tem nada? Se é esgotada, tem que dizer que tá esgotado"):
     // quadro vermelho claro, "Esgotada" no lugar do valor e o último preço com o dia. ANTES: só um selo cinza "Esgotada".
     // Hoje com cupom (21/12/2026): o valor com o cupom e "por pessoa" (26/12/2026; ANTES "com cupom" no lugar dele), e "com cupom" se o selo não disser.
-    var html = '<div class="nivel ' + fx.nivel + '">' + (fx.hoje ? '<span class="hoje-v"><span class="nv-topo"><small>Preço de hoje<i class="nv-pp">por pessoa</i></small><b>' + txt + '</b></span><strong>' +
+    var html = '<div class="nivel ' + fx.nivel + (fx.hoje && fx.hoje.v >= 10000 ? ' longo' : '') + '">' + (fx.hoje ? '<span class="hoje-v"><span class="nv-topo"><small>Preço de hoje<i class="nv-pp">por pessoa</i></small><b>' + txt + '</b></span><strong>' +
       reais(fx.hoje.v) + '<em>' + 'por pessoa' + (fx.hoje.cupom && txt !== 'Com cupom' ? ', com cupom' : '') + '</em></strong></span>' : fx.ultimo ? '<span class="hoje-v"><span class="nv-topo"><small>Hoje</small></span><strong>Esgotada<em>' +
       'último ' + reais(fx.ultimo.v) + ' · ' + dm(fx.ultimo.dia) + '</em></strong></span>' : '<b>' + txt + '</b>') + '</div>';
     // Marcas na barra (Leonardo, 21/11/2026, 6ª rodada: "não é para ter a linha tracejada... é para só marcar lá em cima...

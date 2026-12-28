@@ -1161,6 +1161,15 @@
     return { v: ult[1], lidoEm: hist.dias[ult[0]], desde: k < l.length - 1 ? hist.dias[l[k][0]] : "" };
   }
 
+  // CABINE QUE SÓ TEVE PREÇO COM BEBIDA (Leonardo, 28/12/2026: "Sim, corrige os dois"): a marca "só com bebida inclusa" (4º campo)
+  // tira o dia da conta para não misturar com o preço sem bebida; sem nenhum dia sem bebida não há o que misturar, e os dias se
+  // comparam entre si. Um dia sem bebida que seja = tudo como antes. ANTES: a Suíte e a Varanda Experience do temático nunca
+  // tinham quadro nem gráfico ("Ainda temos poucos dias"), mesmo com 24 dias lidos.
+  function soComBebida(pts) {
+    var tem = false, todos = (pts || []).every(function (p) { if (p[1] === null) return true; tem = tem || p[3]; return p[3]; });
+    return tem && todos ? pts.map(function (p) { p = p.slice(); p[3] = false; return p; }) : pts;
+  }
+
   // CUPOM NO HISTÓRICO (Leonardo, 28/12/2026: "Quando tiver com o cupom, o preço de hoje fica sendo sempre o cupom [...] De todas
   // as datas que tem cupom, fica aquele preço. Mas, quando o cupom sair, eu quero que você refaça e as datas anteriores fiquem
   // sem o preço do cupom"). Cabine com cupom HOJE = cada dia com cupom vale o preço com ele (o 5º campo, sem ele, fica para o
@@ -1380,7 +1389,7 @@
     };
   }
 
-  var api = { maisBaratosQueSoft: maisBaratosQueSoft, addDias: addDias, alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, historicoCupom: historicoCupom, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, veioDoInstagram: veioDoInstagram, saidaDaCalc: saidaDaCalc, saidasDaCalc: saidasDaCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
+  var api = { maisBaratosQueSoft: maisBaratosQueSoft, addDias: addDias, alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, historicoCupom: historicoCupom, soComBebida: soComBebida, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, veioDoInstagram: veioDoInstagram, saidaDaCalc: saidaDaCalc, saidasDaCalc: saidasDaCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
