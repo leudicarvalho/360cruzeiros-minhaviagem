@@ -391,6 +391,28 @@
     return b === "basico" ? "economia" : b === "premium" ? "qualidade" : null;
   }
 
+  // CALCULADORA DA COTAÇÃO (Leonardo, 27/12/2026, tarefa 784): quem já recebeu a cotação vê quanto cada pacote SOMA à cabine dele,
+  // e não o pacote comprado à parte (Virtuosa 30/01, Interna, 2 adultos: o Easy à parte é 3.371 e na cotação soma 912).
+  // totais = { sem, sem_alcool, basico, premium }, a cabine inteira com cada pacote. Volta { base, totais, pacotes } no formato de
+  // pacotesSaida (valor por adulto) ou null sem o preço da cabine sem bebidas. Pacote sem total na tarifa = fica o preço à parte.
+  function somaNaCotacao(cia, totais, adultos, pacotesSaida) {
+    if (!CIAS[cia] || !totais || !(totais.sem > 0) || !(adultos > 0)) return null;
+    var pacotes = {}, tot = {}, tem = false;
+    ["sem_alcool", "basico", "premium"].forEach(function (n) {
+      var nome = CIAS[cia].niveis[n].pacote, t = totais[n];
+      if (t > 0) { pacotes[nome] = { valor: Math.max(0, t - totais.sem) / adultos }; tot[n] = t; tem = true; }
+      else if (pacotesSaida && pacotesSaida[nome]) pacotes[nome] = pacotesSaida[nome];
+    });
+    return tem ? { base: totais.sem, totais: tot, pacotes: pacotes } : null;
+  }
+  // cot do link: "1" = os preços de hoje do site (só adultos); "sem.soft.basico.premium" em reais = os da cotação (com criança o
+  // site não tem o preço certo). 0 = sem esse pacote. Outro formato = null, a calculadora de sempre.
+  function lerCot(v) {
+    if (v === "1") return { vivo: true };
+    var m = /^(\d{3,6})\.(\d{1,6})\.(\d{1,6})\.(\d{1,6})$/.exec(String(v || ""));
+    return m && +m[1] > 0 ? { sem: +m[1], sem_alcool: +m[2], basico: +m[3], premium: +m[4] } : null;
+  }
+
   function inteiro(v, min, max, padrao) {
     var n = parseInt(v, 10);
     if (!isFinite(n)) return padrao;
@@ -511,7 +533,8 @@
     perfis.forEach(function (p) { avulsoViagem += avulsoDia(cia, p.consumo, null) * noites * p.pessoas; });
     criancas.forEach(function (c) { avulsoCriancas += avulsoDia(cia, c, null) * noites; });
     avulsoViagem += avulsoCriancas;
-    var pacoteCriancas = CRIANCA[cia].dia * noites * criancas.length;
+    // criancasInclusas (cotação do cliente, 27/12/2026): o valor do pacote já é o da cabine toda, com o dos menores.
+    var pacoteCriancas = entrada.criancasInclusas ? 0 : CRIANCA[cia].dia * noites * criancas.length;
     var pessoas = adultos + criancas.length;
 
     // niveis (opcional): só os pacotes do foco (niveisDoFoco). Sem: os três.
@@ -614,7 +637,8 @@
       p[k] = v;
     });
     var cia = String(p.cia || "").toLowerCase();
-    return {
+    var cot = lerCot(p.cot);   // só entra no resultado quando o link traz a cotação
+    return Object.assign(cot ? { cot: cot } : {}, {
       // código fora do formato (ex.: "{{contact.id}}" que o Entur não trocou) = sem código, como na página (mv.js).
       // ANTES: limpava os caracteres e "{{contact.id}}" virava o código "contactid".
       codigo: /^[A-Za-z0-9_-]{1,40}$/.test(String(p.c || p.id || "")) ? String(p.c || p.id) : "",
@@ -639,10 +663,10 @@
       // número aparecer"). O guarda-pesquisas troca o código pelo WhatsApp e repassa a escolha ao Entur; a calculadora
       // não pede o número. ANTES (desde 15/12, "Telefone sai"): sem w, pedia o WhatsApp numa janela.
       n: /^[A-Za-z0-9]{6}$/.test(String(p.n || "")) ? String(p.n) : "",
-    };
+    });
   }
 
-  var api = { GOSTOS: GOSTOS, SEQ_GOSTO: SEQ_GOSTO, SEQ: SEQ, montarDia: montarDia, diaZerado: diaZerado, precoChave: precoChave, chaveMarca: chaveMarca, comMarcas: comMarcas, mudarMarca: mudarMarca, CAMBIO: CAMBIO, CAMBIO_BASE: CAMBIO_BASE, aplicarCambio: aplicarCambio, CRIANCA: CRIANCA, diaMinimoCrianca: diaMinimoCrianca, ITENS: ITENS, FOCOS: FOCOS, itensDoFoco: itensDoFoco, blocoDoItem: blocoDoItem, niveisDoFoco: niveisDoFoco,
+  var api = { somaNaCotacao: somaNaCotacao, lerCot: lerCot, GOSTOS: GOSTOS, SEQ_GOSTO: SEQ_GOSTO, SEQ: SEQ, montarDia: montarDia, diaZerado: diaZerado, precoChave: precoChave, chaveMarca: chaveMarca, comMarcas: comMarcas, mudarMarca: mudarMarca, CAMBIO: CAMBIO, CAMBIO_BASE: CAMBIO_BASE, aplicarCambio: aplicarCambio, CRIANCA: CRIANCA, diaMinimoCrianca: diaMinimoCrianca, ITENS: ITENS, FOCOS: FOCOS, itensDoFoco: itensDoFoco, blocoDoItem: blocoDoItem, niveisDoFoco: niveisDoFoco,
     soDoFoco: soDoFoco, precoMarca: precoMarca, mediaMarcas: mediaMarcas, focoDaPesquisa: focoDaPesquisa, noitesDaPesquisa: noitesDaPesquisa, diaMinimo: diaMinimo, CIAS: CIAS, NIVEIS: NIVEIS, ROTULO_NIVEL: ROTULO_NIVEL, FAIXA: FAIXA, PERTO: PERTO,
     avulsoDia: avulsoDia, precoPacote: precoPacote, calcular: calcular, decidir: decidir, pacoteDividir: pacoteDividir,
     nivelDasDuas: nivelDasDuas, NIVEL_PARA_B: NIVEL_PARA_B, montarEnvio: montarEnvio, saidaDoDia: saidaDoDia, lerLink: lerLink };

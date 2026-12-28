@@ -426,7 +426,7 @@
 </main>
 
 <script src="../mv.js?v=20261226a"></script>
-<script src="calc.js?v=20261227a"></script>
+<script src="calc.js?v=20261227b"></script>
 <script src="../registro.js?v=20261224a"></script>  <!-- registro de uso por visita (18/12/2026) -->
 <script src="instagram.js?v=20261224g"></script>  <!-- versão do Instagram, só com ?o=ig (24/12/2026) -->
 <script src="guia.js?v=20261224a"></script>  <!-- entrada do guia em PDF, só com ?o=guia (24/12/2026) -->
@@ -509,7 +509,24 @@
     // Dia já preenchido contra a diária REAL do pacote desta saída (Leonardo, 22/11/2026: "ficar o mínimo possível para
     // valer a pena o pacote"); sem a saída, contra a referência. ANTES: sempre contra a referência.
     var noites0 = link.noites || (saida && saida.noites) || (pesq && C.noitesDaPesquisa(pesq.t)) || (IG ? IG.NOITES : 4);
-    function pacotesIni(c) { return saida && saida.cia === c && noites0 === saida.noites ? saida.pacotes : null; }
+    // COTAÇÃO DO CLIENTE (cot no link; Leonardo, 27/12/2026, tarefa 784): quanto cada pacote soma à cabine cotada. Vale enquanto as
+    // noites e as pessoas da tela são as da cotação; mudou = a calculadora de sempre. Com criança, só com os valores no link.
+    function cotacao(noites, adultos, criancas) {
+      var q = link.cot;
+      if (!q || IG || GUIA || !saida || !link.cab || noites !== saida.noites) return null;
+      if (!q.vivo) return adultos === (link.adultos || 2) && criancas === (link.criancas || 0) ? C.somaNaCotacao(saida.cia, q, adultos, saida.pacotes) : null;
+      if (criancas) return null;
+      var bruta = ((precos && precos.saidas) || []).filter(function (x) { return x.id === link.saida; })[0], tot = {};
+      [["sem", "sem"], ["sem_alcool", "soft"], ["basico", "basico"], ["premium", "premium"]].forEach(function (n) {
+        tot[n[0]] = MV.total(MV.preparar(bruta, { b: n[1] }), String(adultos), link.cab, n[1]);
+      });
+      return C.somaNaCotacao(saida.cia, tot, adultos, saida.pacotes);
+    }
+    function pacotesIni(c) {
+      if (!saida || saida.cia !== c || noites0 !== saida.noites) return null;
+      var q = cotacao(noites0, link.adultos || 2, link.criancas || 0);
+      return q ? q.pacotes : saida.pacotes;
+    }
     function pessoa() { return { alcool: true, consumo: C.diaMinimo(ciaDia, true, foco0, pacotesIni(ciaDia), noites0) }; }
     var estado = {
       noites: noites0,
@@ -732,7 +749,11 @@
       return Object.keys(itens).filter(function (k) { return itens[k].nivel === nivel; })
         .map(function (k) { return itens[k].nome.replace(/ \(taça\)/, "").toLowerCase(); }).join(", ");
     }
-    function pacotesDaSaida(ciaId) { return saida && saida.cia === ciaId && estado.noites === saida.noites ? saida.pacotes : null; }
+    function cotacaoAgora() { return cotacao(estado.noites, estado.adultos, estado.criancas); }
+    function pacotesDaSaida(ciaId) {
+      var doDia = saida && saida.cia === ciaId && estado.noites === saida.noites ? saida.pacotes : null, q = doDia && cotacaoAgora();
+      return q ? q.pacotes : doDia;
+    }
     // Preço de cada cartão: por pessoa por dia, total da viagem e, no premium, quanto a mais por dia que o básico.
     function precosFoco() {
       var caixa = document.getElementById("foco");
@@ -992,10 +1013,11 @@
           : dif < 0 ? el("span", { "class": "chip mais", texto: reais(-dif) + " a mais que avulso" }) : null;
         var extra = p.foraDoPacote > 0 ? el("div", { "class": "nota", texto: "+ " + reais(p.foraDoPacote) + " do que o pacote não cobre" }) : null;
         // Parte das crianças no total do pacote (22/11/2026): pacote de menores × noites, por criança.
-        var dasCriancas = p.criancas ? el("div", { "class": "nota", texto: "Inclui " + (p.criancas === 1 ? "1 criança" : p.criancas + " crianças") + " no " + C.CRIANCA[r.cia].pacote + ": " + reais(p.pacoteCriancas) }) : null;
+        var naCot = r.cot && r.cot.totais[p.nivel] ? el("div", { "class": "nota", texto: "Cabine com este pacote: " + reais(r.cot.totais[p.nivel]) + " no total" }) : null;
+        var dasCriancas = p.criancas && !r.cot ? el("div", { "class": "nota", texto: "Inclui " + (p.criancas === 1 ? "1 criança" : p.criancas + " crianças") + " no " + C.CRIANCA[r.cia].pacote + ": " + reais(p.pacoteCriancas) }) : null;
         return el("div", { "class": "pac" + (melhor ? " melhor" : "") }, [
           melhor ? el("span", { "class": "selo", texto: "Mais em conta" }) : null,
-          el("div", {}, [el("div", { "class": "pac-nome" }, [p.rotulo + " ", el("small", { texto: "(" + p.pacote + ")" })]), chip ? el("div", {}, [chip]) : null, extra, dasCriancas]),
+          el("div", {}, [el("div", { "class": "pac-nome" }, [p.rotulo + " ", el("small", { texto: "(" + p.pacote + ")" })]), chip ? el("div", {}, [chip]) : null, naCot, extra, dasCriancas]),
           el("div", { "class": "pac-valor", texto: reais(p.total) }),
         ]);
       });
@@ -1017,6 +1039,7 @@
         r.pacotes.length ? el("div", { "class": "res-titulo", texto: "Com pacote · " + gente + ", viagem toda" }) : null,
         // Alerta da taxa e do dólar no resultado (Leonardo, 22/11/2026: "no resultado do pacote também, o alerta pode ser colocado").
         r.pacotes.length ? el("p", { "class": "res-taxa", texto: "Pacotes com a taxa de serviço de 15% já embutida na diária. Avulso com a taxa de 15% e o dólar a " + dolar() + "." }) : null,
+        r.cot ? el("p", { "class": "nota-perto", style: "margin:8px 0 12px", texto: "O valor de cada pacote é quanto ele soma na sua cotação. Cabine " + MV.NOME_CABINE[link.cab] + " sem bebidas: " + reais(r.cot.base) + "." }) : null,
         r.hojeCab ? el("p", { "class": "nota-perto", style: "margin:8px 0 12px", texto: "Hoje, por promoção, pacotes com álcool saem mais baratos que o sem álcool nesta saída. O valor é quanto cada pacote soma ao preço da cabine " + MV.NOME_CABINE[r.hojeCab] + " sem bebidas." }) : null,
         el("div", { "class": "pacotes" }, pacs),
         // Limite da MSC, discreto (Leonardo, 24/12/2026): só na MSC e só com pacote alcoólico na tela. A Costa não tem limite.
@@ -1089,7 +1112,8 @@
       if (r) {
         var pk = r.pacotes.filter(function (x) { return x.nivel === nivel; })[0];
         if (nivel === "dividir" && r.dividir) pk = r.dividir;
-        partes.push((pk ? "pacote " + reais(pk.total) + " na viagem (avulso " : "avulso ") + reais(r.avulsoViagem) + (pk ? ")" : " na viagem"));
+        if (r.cot && pk && r.cot.totais[nivel]) partes.push("cabine " + MV.NOME_CABINE[link.cab] + " com o pacote " + reais(r.cot.totais[nivel]) + " (sem bebidas " + reais(r.cot.base) + ", avulso " + reais(r.avulsoViagem) + ")");
+        else partes.push((pk ? "pacote " + reais(pk.total) + " na viagem (avulso " : "avulso ") + reais(r.avulsoViagem) + (pk ? ")" : " na viagem"));
       }
       return partes.join(" · ").replace(/[{}<>]/g, "").slice(0, 240);
     }
@@ -1232,16 +1256,20 @@
       if (!cia) return;
       mostrarFoco(); // adultos, "bebem parecido" e o álcool de cada um mudam se a pergunta aparece
       var rs = cias.map(function (ciaId) {
-        var hoje = maisBaratosHoje(ciaId);
+        var cot = cotacaoAgora(), hoje = cot ? null : maisBaratosHoje(ciaId);
+        // Ninguém bebe álcool: o sem álcool e, na cotação, os com álcool que somam menos que ele (a regra do maisBaratosHoje).
+        var maisBaratos = cot ? ["basico", "premium"].filter(function (n) { return cot.totais[n] < cot.totais.sem_alcool; }) : [];
         // Foco escolhido e alguém bebe: compara só o pacote do foco com o sem pacote ("todos" = os três).
         var r = C.calcular({ cia: ciaId, noites: estado.noites, adultos: estado.adultos, perfis: perfis(),
           // Parecidas entre si: a lista da 1ª criança vale para todas (22/11/2026).
           criancas: estado.filhos.slice(0, estado.criancas).map(function (p) { return semAlcool(estado.criancasIguais ? estado.filhos[0] : p); }),
           // Ninguém bebe álcool: só o pacote sem álcool (revisão Opus, 22/11/2026; ANTES os 3 pacotes).
           // 25/12/2026: e os alcoólicos que nesta saída saem mais baratos que ele.
-          niveis: algumBebe() ? C.niveisDoFoco(estado.foco) : hoje ? hoje.niveis : ["sem_alcool"],
+          niveis: algumBebe() ? C.niveisDoFoco(estado.foco) : hoje ? hoje.niveis : ["sem_alcool"].concat(maisBaratos),
+          criancasInclusas: !!cot,
           pacotesSaida: hoje ? hoje.pacotes : pacotesDaSaida(ciaId), gosto: estado.gosto });
         r.hojeCab = hoje ? hoje.cab : "";
+        r.cot = cot;
         return r;
       });
       precosFoco();
