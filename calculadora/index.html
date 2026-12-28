@@ -98,6 +98,10 @@
   @media (prefers-reduced-motion: reduce) { #cia-caixa.pendente { animation: none; } }
   .cia-aviso { text-align: center; font-weight: 800; color: var(--marca); font-size: 16px; margin: 18px 0 6px; }
   .v-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .idades-calc { border-top: 1px solid var(--linha); margin-top: 12px; padding-top: 12px; text-align: center; font-size: 14px; }
+  .idades-calc > span { display: block; font-size: 12.5px; color: var(--suave); margin-top: 2px; }
+  #idades-sel { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+  #idades-sel select { font: inherit; padding: 8px; border: 1px solid var(--linha); border-radius: 10px; background: #fff; max-width: 100%; }
   .v-nota { font-size: 11px; color: var(--suave); text-align: center; }
   /* Celular: Noites e Adultos lado a lado; Crianças numa linha só embaixo (22/11/2026; os 3 lado a lado passavam da borda). */
   @media (max-width: 699px) {
@@ -300,6 +304,8 @@
       <!-- Crianças de 2 a 17 anos (Leonardo, 22/11/2026: "Pode fazer"): cada uma com a própria aba e o pacote de menores. -->
       <div class="v-campo"><span class="v-rot">Crianças de 2 a 17</span><span class="passo" data-campo="criancas"></span><span class="v-nota">Até 1 ano não paga</span></div>
     </div>
+    <!-- IDADES (Leonardo, 27/12/2026, tarefa 784, "Aprovo os textos"): vão junto na escolha, para a cotação sair exata. -->
+    <div class="idades-calc" id="idades-calc" hidden><b>Qual a idade de cada criança no dia do embarque?</b><span>Até 1 ano não paga pacote de bebidas. O valor da cabine também muda com a idade.</span><div id="idades-sel"></div></div>
   </section>
 
   <!-- Dólar em destaque (Leonardo, 22/11/2026: "O dólar vai ter que ficar destacado na calculadora... De qual foi a base
@@ -425,7 +431,7 @@
   <p class="rodape">Valores aproximados: preços avulsos com o dólar a <span id="rodape-dolar">R$ 5,20</span>; a bordo, dependem da cotação do dólar no dia. Os preços avulsos já incluem a taxa de serviço de 15%. Todos da mesma cabine precisam ter o mesmo pacote (com pacote alcoólico, menores de 18 ficam com o sem álcool).</p>
 </main>
 
-<script src="../mv.js?v=20261226a"></script>
+<script src="../mv.js?v=20261227a"></script>
 <script src="calc.js?v=20261227c"></script>
 <script src="../registro.js?v=20261224a"></script>  <!-- registro de uso por visita (18/12/2026) -->
 <script src="instagram.js?v=20261224g"></script>  <!-- versão do Instagram, só com ?o=ig (24/12/2026) -->
@@ -655,13 +661,38 @@
         if (!p.mexeu && !p.zerou) p.consumo = C.diaMinimo(ciaDia, p.alcool, estado.foco, pacotesDaSaida(ciaDia), estado.noites, estado.gosto);
       });
     }
+    // Idades: as que pagam pacote (2 a 17) vêm da pesquisa do site (i) ou da pessoa; os bebês da pesquisa seguem só no texto.
+    var iPesq = (/[?&]i=([\dx.]+)/.exec(link.pesquisa || "") || ["", ""])[1].split(".").filter(Boolean);
+    var bebes = iPesq.filter(function (x) { return x === "0" || x === "1"; });
+    estado.idades = iPesq.filter(function (x) { return x !== "0" && x !== "1"; });
+    function criancasTxt() {
+      var n = estado.criancas + bebes.length;
+      if (!n) return "";
+      var xs = []; for (var j = 0; j < estado.criancas; j++) xs.push(estado.idades[j] || "x");
+      var id = MV.textoIdades(xs.concat(bebes).join("."));
+      return " e " + (n === 1 ? "1 criança" : n + " crianças") + (id ? " " + id : "");
+    }
+    function montarIdadesCalc() {
+      var cx = document.getElementById("idades-calc"), sel = document.getElementById("idades-sel");
+      cx.hidden = !estado.criancas || !!IG || !!GUIA;
+      sel.innerHTML = "";
+      for (var j = 0; j < estado.criancas; j++) (function (j) {
+        var s = el("select", { "aria-label": "Idade da " + (j + 1) + "ª criança" }, [el("option", { value: "x", texto: (j + 1) + "ª criança" })]);
+        for (var y = 2; y <= 17; y++) s.appendChild(el("option", { value: String(y), texto: y + " anos" }));
+        s.value = estado.idades[j] || "x";
+        s.onchange = function () { estado.idades[j] = s.value; };
+        sel.appendChild(s);
+      })(j);
+    }
     function montarViagem() {
+      montarIdadesCalc();
       document.querySelectorAll(".v-grade .passo").forEach(function (span) {
         var campo = span.getAttribute("data-campo");
         var lim = campo === "noites" ? [1, 30] : campo === "criancas" ? [0, 4] : [1, 4];
         span.innerHTML = "";
         passo(estado[campo], lim[0], lim[1], function (v) {
           estado[campo] = v;
+          if (campo === "criancas") montarIdadesCalc();
           if (campo === "noites") refazerDias();
           montarPessoas();
           atualizar();
@@ -1125,7 +1156,7 @@
       var saida = C.saidaDoDia(precosDia, link.saida);
       if (saida && saida.navio) partes.push("Navio " + saida.navio + ", " + saida.embarque.slice(8, 10) + "/" + saida.embarque.slice(5, 7));
       partes.push(estado.noites + " noites");
-      partes.push((estado.adultos === 1 ? "1 adulto" : estado.adultos + " adultos") + (estado.criancas ? " e " + (estado.criancas === 1 ? "1 criança" : estado.criancas + " crianças") : ""));
+      partes.push((estado.adultos === 1 ? "1 adulto" : estado.adultos + " adultos") + criancasTxt());
       if (r) {
         var pk = r.pacotes.filter(function (x) { return x.nivel === nivel; })[0];
         if (nivel === "dividir" && r.dividir) pk = r.dividir;
@@ -1254,7 +1285,7 @@
       if (!saida || !saida.navio || !saida.embarque) return null;
       var kc = /[?&]kc=(int|ext|var|sui|yc)/.exec(location.search), k = kc ? kc[1] : pesquisa && pesquisa.k, cab = k && MV.CABINES.indexOf(k) >= 0 ? MV.NOME_CABINE[k] : "";
       if (!kc && link.cot && link.cab) cab = MV.NOME_CABINE[link.cab];   // a cabine da cotação (27/12/2026)
-      var pessoas = (estado.adultos === 1 ? "1 adulto" : estado.adultos + " adultos") + (estado.criancas ? " e " + (estado.criancas === 1 ? "1 criança" : estado.criancas + " crianças") : "");
+      var pessoas = (estado.adultos === 1 ? "1 adulto" : estado.adultos + " adultos") + criancasTxt();
       var pacote = nivel === "sem_pacote" ? "sem pacote de bebidas" : "com o " + minusc(nomePac(nivel, ciaId || cia));
       return MV.msgQuero({ navio: saida.navio, embarque: saida.embarque, noites: estado.noites, cabine: cab, pessoas: pessoas, pacote: pacote });
     }

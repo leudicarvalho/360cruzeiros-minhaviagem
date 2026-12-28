@@ -885,11 +885,19 @@
     return CAMPOS.every(function (k) { return a[k] === b[k]; });
   }
 
+  // IDADES NO SALVAR (Leonardo, 27/12/2026, tarefa 784, "Aprovo os textos"): só números, para nada escrito por fora entrar no texto
+  // da tarefa: "9" e dois números por criança, 99 = não disse. "8.12" = "90812". Sem nenhuma idade = "". ANTES: só a quantidade.
+  function codigoIdades(i, c) {
+    var xs = lerIdades(i, c);
+    return /\d/.test(xs) ? "9" + xs.split(".").map(function (x) { return x === "x" ? "99" : ("0" + x).slice(-2); }).join("") : "";
+  }
+  function faltaIdade(f) { return String(f.c || "0") !== "0" && lerIdades(f.i, f.c).indexOf("x") >= 0; }
+
   // Corpo do POST ao webhook 53 "preferências salvas (site)" (formato fixado no passo 4).
   function montarEnvio(f, id, telefone, hp) {
-    var p = pesquisaDe(f);
-    return { telefone: "+" + telefone, id: id, t: p.t, p: periodoLink(p.p), de: p.de.replace(/-/g, ""), ate: p.ate.replace(/-/g, ""),
-      a: p.a, c: p.c, k: p.k, b: p.b, hp: hp || "" };
+    var p = pesquisaDe(f), ci = codigoIdades(p.i, p.c);
+    return Object.assign({ telefone: "+" + telefone, id: id, t: p.t, p: periodoLink(p.p), de: p.de.replace(/-/g, ""), ate: p.ate.replace(/-/g, ""),
+      a: p.a, c: p.c, k: p.k, b: p.b, hp: hp || "" }, ci ? { i: ci } : {});
   }
 
   // Endereço da página com a pesquisa (o mesmo que o Entur monta com os campos mv_*).
@@ -1363,7 +1371,7 @@
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
-    lerIdades: lerIdades, textoIdades: textoIdades, lotacao: lotacao, pesquisaDaQueda: pesquisaDaQueda, textoSemCabine: textoSemCabine, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, msgQuero: msgQuero, saidaQuero: saidaQuero, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA, TEXTO_CUPOM: TEXTO_CUPOM, VOYAGERS: VOYAGERS, comCupom: comCupom,
+    lerIdades: lerIdades, codigoIdades: codigoIdades, faltaIdade: faltaIdade, textoIdades: textoIdades, lotacao: lotacao, pesquisaDaQueda: pesquisaDaQueda, textoSemCabine: textoSemCabine, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, msgQuero: msgQuero, saidaQuero: saidaQuero, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA, TEXTO_CUPOM: TEXTO_CUPOM, VOYAGERS: VOYAGERS, comCupom: comCupom,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
     PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, temCupom: temCupom, codCupom: codCupom, cupomDoDia: cupomDoDia, faixaCupom: faixaCupom, pesquisaDaFaixa: pesquisaDaFaixa, comPacoteDaPromo: comPacoteDaPromo, trocarPacote: trocarPacote, temBebidaGratis: temBebidaGratis,
     incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, temGratis: temGratis, gratisOutras: gratisOutras, fraseGratis: fraseGratis,

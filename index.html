@@ -1439,6 +1439,13 @@
       <p class="erro" id="j-erro"></p>
       <button class="btn" id="j-salvar">Salvar</button>
     </div>
+    <!-- IDADE DAS CRIANÇAS AO SALVAR (Leonardo, 27/12/2026, tarefa 784, "Aprovo os textos"). ANTES: salvava só a quantidade. -->
+    <div id="j-idade" hidden>
+      <p>Falta a idade de cada criança no dia do embarque. Com ela, eu já preparo o valor exato da cabine.</p>
+      <div class="idades" id="j-idades"></div>
+      <button class="btn" id="j-por-idades" style="margin-top:10px">Colocar as idades</button>
+      <button class="btn contorno" id="j-sem-idades" style="margin-top:8px">Salvar sem as idades</button>
+    </div>
     <div id="j-pronto" class="pronto">
       <h3 id="j-titulo">Pronto, salvo!</h3>
       <!-- Leonardo, 21/11/2026: "vamos retirar essa frase... só deixa salvo e pronto". ANTES: "...Da próxima vez que
@@ -1470,7 +1477,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261226d"></script>
+<script src="mv.js?v=20261227a"></script>
 <script src="registro.js?v=20261225a"></script>
 <script src="quedas.js?v=20261227b"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
@@ -1938,14 +1945,15 @@
   }
 
   // Idade de cada criança no embarque, no cartão Crianças do painel (uma por criança; vale ao tocar em Pesquisar).
-  function montarIdades() {
-    var n = +e.c, xs = MV.lerIdades(e.i, e.c).split('.'), html = '';
+  function montarIdades() { var h = htmlIdades(e, 'idade'); if ($('idades').innerHTML !== h) $('idades').innerHTML = h; }
+  function htmlIdades(q, dado) {
+    var n = +q.c, xs = MV.lerIdades(q.i, q.c).split('.'), html = '';
     for (var k = 0; k < n; k++) {
       var op = '<option value="x">Escolher</option><option value="0"' + (xs[k] === '0' ? ' selected' : '') + '>Menos de 1 ano</option>';
       for (var y = 1; y <= 17; y++) op += '<option value="' + y + '"' + (xs[k] === String(y) ? ' selected' : '') + '>' + y + (y === 1 ? ' ano' : ' anos') + '</option>';
-      html += '<label>Idade da ' + (k + 1) + 'ª no embarque<select data-idade="' + k + '"' + (xs[k] === 'x' ? ' class="falta"' : '') + '>' + op + '</select></label>';
+      html += '<label>Idade da ' + (k + 1) + 'ª no embarque<select data-' + dado + '="' + k + '"' + (xs[k] === 'x' ? ' class="falta"' : '') + '>' + op + '</select></label>';
     }
-    if ($('idades').innerHTML !== html) $('idades').innerHTML = html;
+    return html;
   }
 
   function periodo(s) { var v = MV.volta(s); return MV.diaDaSemana(s.embarque) + ', ' + dm(s.embarque) + ' a ' + MV.diaDaSemana(v) + ', ' + dm(v); }
@@ -2820,7 +2828,7 @@
     if (sq) $('j-quero').href = linkWhats(MV.msgQuero({ navio: sq.navio, embarque: sq.embarque, noites: sq.noites,
       cabine: MV.nomeCab(sq, adultos(), menorCabine(sq)), pessoas: MV.gente(p), resumo: MV.resumo(p),
       pacote: p.b === 'entender' ? '' : p.b === 'sem' ? MV.NOME_NIVEL.sem : 'com o ' + MV.NOME_NIVEL[p.b] }));   // achado 4: o pacote na lista
-    $('j-pedir').hidden = true; $('j-pronto').hidden = false;
+    $('j-pedir').hidden = $('j-idade').hidden = true; $('j-pronto').hidden = false;
     $('janela').hidden = false;
     desenhar();
   }
@@ -2841,20 +2849,37 @@
     } catch (e) { nLink = ''; pedirWhatsSalvar(); }
   }
   function pedirWhatsSalvar() {
+    $('j-idade').hidden = true;
     $('j-erro').textContent = ''; $('j-whats').classList.remove('falta');
     $('j-pedir-aviso').hidden = semAviso();
     $('j-pronto').hidden = true; $('j-pedir').hidden = false;
     $('janela').hidden = false;
     try { $('j-whats').focus(); } catch (e) {}
   }
+  // Falta a idade de alguma criança: pede antes de salvar; "Salvar sem as idades" segue como sempre (27/12/2026).
   $('salvar').onclick = function () {
+    if (!MV.faltaIdade(pesquisaDele())) { salvarOuPedir(); return; }
+    $('j-idades').innerHTML = ''; $('j-por-idades').textContent = 'Colocar as idades';
+    $('j-pronto').hidden = $('j-pedir').hidden = true; $('j-idade').hidden = false; $('janela').hidden = false;
+  };
+  $('j-sem-idades').onclick = function () { $('janela').hidden = true; salvarOuPedir(); };
+  $('j-por-idades').onclick = function () {
+    var q = pesquisaDele();
+    if (!$('j-idades').innerHTML) { $('j-idades').innerHTML = htmlIdades(q, 'jidade'); this.textContent = 'Salvar'; return; }
+    var xs = [].map.call($('j-idades').querySelectorAll('select'), function (s) { s.classList.toggle('falta', s.value === 'x'); return s.value; });
+    if (xs.indexOf('x') >= 0) return;
+    var i = xs.join('.');
+    q.i = i; if (f.c === q.c) f.i = i; if (e.c === q.c) { e.i = i; montarIdades(); }
+    $('janela').hidden = true; salvarOuPedir();
+  };
+  function salvarOuPedir() {
     if (whatsLink || nLink || ler('mv_whats')) { salvarAgora(''); return; }   // com o n do link curto não pede o WhatsApp (21/12/2026)
     $('j-erro').textContent = ''; $('j-whats').classList.remove('falta');
     $('j-pedir-aviso').hidden = semAviso();
-    $('j-pronto').hidden = true; $('j-pedir').hidden = false;
+    $('j-pronto').hidden = $('j-idade').hidden = true; $('j-pedir').hidden = false;
     $('janela').hidden = false;
     try { $('j-whats').focus(); } catch (e) {}
-  };
+  }
   $('j-salvar').onclick = function () {
     var r = MV.conferirWhats($('j-whats').value);
     if (!r.num) { $('j-erro').textContent = r.motivo; $('j-whats').classList.add('falta'); return; }
