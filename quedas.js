@@ -44,8 +44,9 @@
     };
   }
   function pessoal(MV, hist, precos, pesq, dia, hoje, aviso) {
+    if (pesq && MV.eTrav(pesq.t)) hist = hist && hist.trav;   // travessia: o histórico dela (29/12/2026)
     if (!dia || !(dia < precos.leitura) || !hist || !hist.dias || !hist.dias.length) return null;
-    var f = Object.assign({}, pesq, { b: pesq.b === "entender" ? "sem" : pesq.b, ordem: "preco", navio: pesq.navio || "", g: "", cia: pesq.cia || "todas" }), a = MV.lotacao(f), out = [], yc = false;
+    var f = Object.assign({}, pesq, { b: pesq.b === "entender" ? "sem" : pesq.b, ordem: "preco", navio: pesq.navio || "", g: "", cia: pesq.cia || "todas", cadaPorto: !!aviso }), a = MV.lotacao(f), out = [], yc = false;
     if (f.c !== "0" || a === "5") return null;
     var semLer = ycSemLer(hist), noDia = function (s, c) { return MV.linhaDoTempo(hist, s.id, a, c, f.b).filter(function (p) { return p[0] === dia; })[0]; };
     MV.filtrar(precos.saidas, f, hoje || precos.leitura).lista.forEach(function (s) {
@@ -61,11 +62,12 @@
       });
       if (!melhor) return;
       var v = s.vendT ? s.vendT[melhor.c] : s.vend, cia = s.tema ? "tematico" : String(s.cia).toLowerCase(), n = +a;
-      out.push({ id: s.id, navio: s.tema || s.navio, tema: !!s.tema, cia: cia, embarque: s.embarque, noites: s.noites, cab: melhor.c, d: melhor.d, av: melhor.av, em: melhor.em ? melhor.em.slice(8) + "/" + melhor.em.slice(5, 7) : "", vend: v >= 50 ? v : null, festa: null, yc: (f.b === "sem" || /^yc/.test(melhor.c)) && !!MV.incluso(s, a, melhor.c),
-        antes: Math.round(melhor.de / n), agora: Math.round(melhor.por / n), q: "?t=todos&a=" + a + "&c=0&b=" + f.b + "&k=" + (melhor.c === "yc2" ? "yc" : melhor.c) + "&cia=" + cia + "&de=" + s.embarque + "&ate=" + s.embarque });
+      out.push({ id: s.id, navio: s.tema || s.navio, tema: !!s.tema, cia: cia, embarque: s.embarque, noites: s.noites, cab: melhor.c, d: melhor.d, av: melhor.av, em: melhor.em ? melhor.em.slice(8) + "/" + melhor.em.slice(5, 7) : "", vend: v >= 50 ? v : null, festa: s.trav ? MV.trecho(s) : null, viagem: s.viagem || s.id, yc: (f.b === "sem" || /^yc/.test(melhor.c)) && !!MV.incluso(s, a, melhor.c),
+        antes: Math.round(melhor.de / n), agora: Math.round(melhor.por / n), q: "?t=" + (s.trav ? "t" + s.trav : "todos") + "&a=" + a + "&c=0&b=" + f.b + "&k=" + (melhor.c === "yc2" ? "yc" : melhor.c) + "&cia=" + cia + "&de=" + s.embarque + "&ate=" + s.embarque });
     });
     if (!out.length) return null;
-    out = out.sort(function (x, y) { return (y.av - x.av) || y.d - x.d; }).slice(0, 3).sort(function (x, y) { return x.embarque < y.embarque ? -1 : 1; });
+    // travessia: um porto por viagem, o do aviso primeiro (29/12/2026)
+    out = out.sort(function (x, y) { return (y.av - x.av) || y.d - x.d; }).filter(function (x, i, l) { return l.map(function (y) { return y.viagem; }).indexOf(x.viagem) === i; }).slice(0, 3).sort(function (x, y) { return x.embarque < y.embarque ? -1 : 1; });
     yc = out.some(function (x) { return x.yc; });
     var dl = aviso ? aviso.dia : dia, dm = dl.slice(8) + "/" + dl.slice(5, 7);
     return { novo: true, hoje: out, antes: [], pessoal: { dia: dm, nota: "12x sem juros. Preço por pessoa, " + (a === "1" ? "1 adulto" : a + " adultos") + " na cabine, com taxas, " + (yc && out.every(function (x) { return x.yc; }) ? "com bebidas" : BEB[f.b] + (yc && f.b === "sem" ? " (as que já incluem, com bebidas)" : "")) + ". Riscado: o preço de " + dm + "" + (out.some(function (x) { return x.em; }) ? ", ou do dia escrito ao lado." : ".") } };

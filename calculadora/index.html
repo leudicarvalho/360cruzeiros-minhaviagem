@@ -1287,7 +1287,8 @@
       if (!kc && link.cot && link.cab) cab = MV.NOME_CABINE[link.cab];   // a cabine da cotação (27/12/2026)
       var pessoas = (estado.adultos === 1 ? "1 adulto" : estado.adultos + " adultos") + criancasTxt();
       var pacote = nivel === "sem_pacote" ? "sem pacote de bebidas" : "com o " + minusc(nomePac(nivel, ciaId || cia));
-      return MV.msgQuero({ navio: saida.navio, embarque: saida.embarque, noites: estado.noites, cabine: cab, pessoas: pessoas, pacote: pacote });
+      return MV.msgQuero({ navio: saida.navio, embarque: saida.embarque, noites: estado.noites, cabine: cab, pessoas: pessoas, pacote: pacote,
+        trecho: MV.trecho((precosDia.saidas || []).filter(function (s) { return s.id === link.saida; })[0]) });   // travessia: diz o porto (29/12/2026)
     }
     function usar(nivel, ciaId) {
       registrar('usou_pacote', (ciaId || cia || '') + ':' + nivel);
@@ -1423,7 +1424,10 @@
   // Dólar do dia (Leonardo, 16/12/2026): dados/dolar.json, gravado pela atualização de preços; sem o arquivo, fica o base
   // (R$ 5,20). Vem antes de tudo, porque muda os preços avulsos da tela.
   function comPrecos() {
-    if (link.saida) fetch('../dados/precos.json').then(function (r) { return r.json(); }).then(iniciar).catch(function () { iniciar(null); });
+    // Travessia (29/12/2026) tem arquivo próprio: procura nele a saída que não está no precos.json.
+    if (link.saida) fetch('../dados/precos.json').then(function (r) { return r.json(); }).then(function (j) {
+      return (j.saidas || []).some(function (s) { return s.id === link.saida; }) ? j : fetch('../dados/travessias.json').then(function (r) { return r.json(); }).catch(function () { return j; });
+    }).then(iniciar).catch(function () { iniciar(null); });
     else iniciar(null);
   }
   var dolarDia = fetch('../dados/dolar.json', { cache: "no-store" });

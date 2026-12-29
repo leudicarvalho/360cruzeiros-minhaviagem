@@ -9,7 +9,7 @@
   "use strict";
 
   var LISTAS = {
-    t: ["mini", "longo", "todos"],
+    t: ["mini", "longo", "todos", "tv", "ts", "tc"],   // tv/ts/tc = travessias: as duas, saindo de Santos, chegando a Santos (29/12/2026)
     a: ["1", "2", "3", "4", "5"],
     c: ["0", "1", "2", "3", "4"],
     k: ["int", "ext", "var", "sui", "yc", "todas"],
@@ -253,7 +253,45 @@
 
   function addDias(iso, n) { var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   function volta(s) { return addDias(s.embarque, s.noites); }
-  function doTipo(s, t) { return t === "mini" ? s.noites <= 4 : t === "longo" ? s.noites >= 5 : true; }
+  // TRAVESSIAS (Leonardo, 29/12/2026, tarefa 834: "Pode ser saindo de Santos ou chegando a Santos"): só ida entre Santos e outro porto
+  // (s.trav = "s" sai de Santos, "c" chega a Santos). Nunca se misturam com as de ida e volta: "Todas" segue só com estas.
+  function eTrav(t) { return t === "tv" || t === "ts" || t === "tc"; }
+  // As saídas de que a escolha de Noites fala: só as travessias, ou só as de ida e volta (meses, contagens e calendário do painel).
+  function grupo(saidas, t) { return (saidas || []).filter(function (s) { return eTrav(t) ? doTipo(s, t) : !s.trav; }); }
+  // "de Santos a Barcelona"; "" nas de ida e volta.
+  function trecho(s) { return !s || !s.trav ? "" : s.trav === "s" ? "de Santos a " + s.porto : "de " + s.porto + " a Santos"; }
+  // Junta o dados/travessias.json ao precos.json. De outro dia, o cupom não vale (pode ter acabado) e o card diz "Preço de dd/mm";
+  // mais de 3 dias sem leitura nova = as travessias saem do site. Sem o arquivo = a página de sempre.
+  function juntarTravessias(precos, tr) {
+    if (!precos || !tr || !tr.saidas || !tr.leitura || (new Date(precos.leitura) - new Date(tr.leitura)) / 864e5 > 3) return precos;
+    var igual = tr.leitura === precos.leitura;
+    return Object.assign({}, precos, { saidas: precos.saidas.concat(tr.saidas.filter(function (s) { return s.trav && s.viagem; }).map(function (s) {
+      if (igual) return s;
+      var oc = {};
+      Object.keys(s.ocup || {}).forEach(function (a) { oc[a] = Object.assign({}, s.ocup[a]); delete oc[a].cup; });
+      return Object.assign({}, s, { ocup: oc });
+    })) });
+  }
+  // Um cartão por travessia: a mesma viagem é vendida com até 5 portos. Fica o porto escolhido (f.portos[viagem] = id) ou o mais em
+  // conta; "portos" leva todos os que têm preço, na ordem da viagem. f.cadaPorto = cada porto à parte (aviso de queda).
+  function umPorViagem(r, f) {
+    var g = {};
+    ["lista", "esgotadas", "semPreco"].forEach(function (k) {
+      r[k].forEach(function (s) { if (s.viagem) { var x = g[s.viagem] || (g[s.viagem] = { lista: [], esgotadas: [], semPreco: [] }); x[k].push(s); } });
+    });
+    Object.keys(g).forEach(function (v) {
+      var x = g[v], id = (f.portos || {})[v], com = x.lista.slice().sort(function (a, b) { return precoOrdem(a, f) - precoOrdem(b, f) || a.noites - b.noites; });
+      x.lugar = com[0] ? { v: precoOrdem(com[0], f), embarque: com[0].embarque } : null;   // trocar o porto não tira o cartão do lugar na lista
+      x.fica = com.filter(function (s) { return s.id === id; })[0] || com[0] || x.esgotadas[0] || x.semPreco[0];
+      x.portos = com.sort(function (a, b) { return a.noites - b.noites; }).map(function (s) { return { id: s.id, porto: s.porto, noites: s.noites, v: precoOrdem(s, f) }; });
+    });
+    var um = function (l) {
+      return l.filter(function (s) { return !s.viagem || g[s.viagem].fica === s; }).map(function (s) { return s.viagem ? Object.assign({}, s, { portos: g[s.viagem].portos, lugar: g[s.viagem].lugar }) : s; });
+    };
+    return { lista: um(r.lista), esgotadas: um(r.esgotadas), semPreco: um(r.semPreco) };
+  }
+  function doTipo(s, t) { if (eTrav(t)) return !!s.trav && (t === "tv" || s.trav === t.charAt(1)); return !s.trav && doDuracao(s, t); }
+  function doDuracao(s, t) { return t === "mini" ? s.noites <= 4 : t === "longo" ? s.noites >= 5 : true; }
   // Datas do cliente valem sobre os meses e contam só o EMBARQUE: embarca entre "de" e "ate" (Leonardo, 22/11/2026:
   // "posso colocar qualquer coisa, 2 a 3, 2 a 7, ela não acha essa"; "Sim, pelo embarque"; caso Virtuosa 02/01, 7 noites).
   // ANTES: a viagem inteira dentro (volta até "ate"), e "02/01 a 02/01" não achava nenhuma saída.
@@ -360,7 +398,7 @@
   // sem perguntar de novo. ANTES: "quero o preço exato com as idades das crianças", sem saída, cabine nem idade.
   function msgIdades(s, f, cab) {
     return "Oi, Leonardo! Vi na minha página o " + s.navio + ", de " + diaMes(s.embarque) + " a " + diaMes(volta(s)) + ", " + s.noites +
-      " noites, cabine " + nomeCab(s, f.a, cab).toLowerCase() + ", para " + gente(f) + ". Quero o valor exato com as idades." +
+      " noites, " + (s.trav ? "travessia " + trecho(s) + ", " : "") + "cabine " + nomeCab(s, f.a, cab).toLowerCase() + ", para " + gente(f) + ". Quero o valor exato com as idades." +
       (textoIdades(lerIdades(f.i, f.c)) ? "" : (String(f.c) === "1" ? " Já te passo a idade da criança." : " Já te passo a idade de cada criança."));
   }
   // BOTÃO VERDE "Quero esta, chamar no WhatsApp" (Leonardo, 21/12/2026: "Aprovo tudo"; no botão sem o nome dele, na
@@ -372,6 +410,7 @@
   // ANTES: não existia; depois de salvar só havia "Ver as saídas", e a calculadora voltava sozinha para a pesquisa.
   function msgQuero(o) {
     var partes = [o.navio + " de " + diaMes(o.embarque), o.noites + " noites"];
+    if (o.trecho) partes.push("travessia " + o.trecho);   // o porto, que muda o preço (29/12/2026)
     if (o.cabine) partes.push(o.cabine);
     if (o.pessoas) partes.push(o.pessoas);
     if (o.pacote) partes.push(o.pacote);
@@ -425,7 +464,7 @@
     else if (b === "sem" || !b) beb = salvaB === "entender" ? "Ainda não decidi o pacote de bebidas" : "Sem pacote de bebidas";
     else beb = pk ? "Pacote " + rotuloOficial(pk.nome) : "Pacote " + NOME_NIVEL[b].replace(/^pacote /, "") + " (preço a confirmar)";
     var l = ["Oi, Leonardo! Quero esta saída que vi na minha página:", "",
-      "🚢 " + s.navio + " | " + s.noites + " noites | " + rotaTexto(s.roteiro),
+      "🚢 " + s.navio + " | " + s.noites + " noites | " + rotaTexto(s.roteiro, s.trav),
       "📅 Embarque: " + diaMes(s.embarque) + "/" + s.embarque.slice(0, 4) + " | Desembarque: " + diaMes(volta(s)) + "/" + volta(s).slice(0, 4),
       "🥤 *" + beb + "*", "",
       "🛏️ " + nomeCab(s, a, cab) + " (" + gente(f) + ")"];
@@ -679,7 +718,8 @@
   }
 
   // Linha do roteiro no cartão: "Santos → Búzios → Santos"; sem paradas (temáticos: a API não diz) = "Saída e volta em Santos".
-  function rotaTexto(roteiro) {
+  function rotaTexto(roteiro, trav) {
+    if (trav) return "Travessia: " + paradas(roteiro, trav).join(" → ");
     var meio = String(roteiro || "").replace(/^Santos,\s*/, "").replace(/,\s*Santos$/, "").replace(/^ida e volta$/, "").replace(/^Santos$/, "");
     // Nomes longos abreviados para caber todas as cidades nas 2 linhas do card (Leonardo, 22/11/2026: "B. Camboriú pode ser
     // padrão geral"). ANTES: "Balneário Camboriú" e "Buenos Aires" inteiros cortavam a rota em "...".
@@ -690,8 +730,9 @@
   // Paradas do card em linha (Leonardo, 22/11/2026: "o percurso do navio podia ser bem mais moderno... fazer uma linha com
   // as paradas"): ["Santos", ..., "Santos"]; sem paradas (temáticos e minis "Santos, Santos") = só as 2 pontas. Nomes longos
   // encurtados para caber 6 paradas no celular. ANTES: só o texto "Santos → A, B → Santos" (rotaTexto, que segue na mensagem).
-  function paradas(roteiro) {
+  function paradas(roteiro, trav) {
     var meio = String(roteiro || "").split(/,\s*/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (trav) return meio.map(function (x) { return x.replace("Las Palmas de Gran Canaria", "Las Palmas").replace("Santa Cruz de Tenerife", "Tenerife").replace("Balneário Camboriú", "B. Camboriú"); });
     if (meio[0] === "Santos") meio.shift();
     if (meio[meio.length - 1] === "Santos") meio.pop();
     meio = meio.filter(function (x) { return x !== "ida e volta" && x !== "Santos"; }).map(function (x) {
@@ -835,9 +876,11 @@
     });
     var lista = [], esgotadas = [], semPreco = [];
     base.forEach(function (s) { (precoOrdem(s, f) !== null ? lista : esgotadaNa(s, f) ? esgotadas : semPreco).push(s); });
+    if (eTrav(f.t) && !f.cadaPorto) { var u = umPorViagem({ lista: lista, esgotadas: esgotadas, semPreco: semPreco }, f); lista = u.lista; esgotadas = u.esgotadas; semPreco = u.semPreco; }
+    var pv = function (s) { return s.lugar ? s.lugar.v : precoOrdem(s, f); }, em = function (s) { return s.lugar ? s.lugar.embarque : s.embarque; };
     lista.sort(function (x, y) {
-      if (f.ordem === "data") return x.embarque < y.embarque ? -1 : x.embarque > y.embarque ? 1 : precoOrdem(x, f) - precoOrdem(y, f);
-      return precoOrdem(x, f) - precoOrdem(y, f) || (x.embarque < y.embarque ? -1 : 1);
+      if (f.ordem === "data") return em(x) < em(y) ? -1 : em(x) > em(y) ? 1 : pv(x) - pv(y);
+      return pv(x) - pv(y) || (em(x) < em(y) ? -1 : 1);
     });
     esgotadas.sort(function (x, y) { return x.embarque < y.embarque ? -1 : x.embarque > y.embarque ? 1 : 0; });
     return { lista: lista, esgotadas: esgotadas, semPreco: semPreco };
@@ -943,10 +986,11 @@
   // Resumo da pesquisa (mensagem do WhatsApp e "Você pesquisou"): as datas primeiro, a duração só se escolhida
   // (Leonardo, 21/11/2026: "a primeira informação que tem que aparecer são as datas"; "qualquer duração... não tem nada a
   // ver mais"). ANTES: "qualquer duração · todas as datas · ..." (a duração sempre primeiro).
+  var NOME_TRAV = { tv: "travessias", ts: "travessia saindo de Santos", tc: "travessia chegando a Santos" };
   function resumo(f) {
     var p = pesquisaDe(f), partes = [];
     partes.push(nomePeriodo(p));
-    if (p.t !== "todos") partes.push(p.t === "mini" ? "3 e 4 noites" : "5 noites ou mais");
+    if (p.t !== "todos") partes.push(p.t === "mini" ? "3 e 4 noites" : p.t === "longo" ? "5 noites ou mais" : NOME_TRAV[p.t]);
     partes.push(gente(p));
     var ks = p.k === "todas" ? [] : p.k.split(".").map(function (c) { return NOME_CABINE[c]; });
     partes.push(!ks.length ? "qualquer cabine" : ks.length === 1 ? ks[0] : ks.slice(0, -1).join(", ") + " ou " + ks[ks.length - 1]);
@@ -983,7 +1027,7 @@
 
   function resumoBarra(f) {
     var p = pesquisaDe(f), resto = [];
-    if (p.t !== "todos") resto.push(p.t === "mini" ? "3 e 4 noites" : "5+ noites");
+    if (p.t !== "todos") resto.push(p.t === "mini" ? "3 e 4 noites" : p.t === "longo" ? "5+ noites" : { tv: "travessias", ts: "travessia de Santos", tc: "travessia até Santos" }[p.t]);
     var a = p.a === "5" ? "5+ adultos" : p.a + (p.a === "1" ? " adulto" : " adultos");
     if (p.c !== "0") a += " + " + p.c + (p.c === "1" ? " criança" : " crianças");
     resto.push(a);
@@ -1014,7 +1058,10 @@
 
   // Linha do tempo de uma cabine: [[dia, total, daLista], ...]; total = cabine + adultos x pacote do dia
   // (o último pacote lido até aquele dia). 0 na cabine = esgotada (total null).
+  // Travessia tem histórico próprio (hist.trav), com os dias dele.
+  function histDe(hist, id) { return hist && hist.trav && hist.trav.saidas && hist.trav.saidas[id] ? hist.trav : hist; }
   function linhaDoTempo(hist, id, a, cab, b) {
+    hist = histDe(hist, id);
     var h = hist && hist.saidas && hist.saidas[id] && hist.saidas[id][String(a)];
     if (!h || !h[cab]) return [];
     // Varanda Experience do temático com pacote escolhido (16/12/2026): a série dela ("vex", marca 2), não a da Varanda comum.
@@ -1160,6 +1207,7 @@
   // numa linha à parte). Do histórico do pacote (pk_<nível>) tira o valor mais recente por adulto, o dia dessa leitura e
   // desde quando ele não muda (só quando houve mais de uma leitura com o mesmo valor). null = sem leitura.
   function pacoteNoHistorico(hist, id, a, b) {
+    hist = histDe(hist, id);
     var h = hist && hist.saidas && hist.saidas[id] && hist.saidas[id][String(a)];
     var l = h && h["pk_" + b];
     if (!l || !l.length) return null;
@@ -1344,7 +1392,9 @@
     function soDuracao(t) { return acha({ t: t }); }
     if (f.g && acha({ g: "" })) return ["Com estas escolhas não tem saída com bebidas grátis. Em Bebidas, desmarque “Bebidas grátis” ou escolha outras datas e cabines."];
     var d = [], k = lerCabines(f.k), datas = !!(f.de || f.ate) || lerPeriodo(f.p).length > 0;
-    if (f.t === "mini" && soDuracao("longo")) d.push("Nessas datas só tem cruzeiro de 5 noites ou mais. Em Noites, marque “5 ou mais” ou “Todas”.");
+    if (f.t === "ts" && soDuracao("tc")) d.push("Nessas datas só tem travessia chegando a Santos. Em Noites, marque “Chegando a Santos” ou “As duas”.");
+    if (f.t === "tc" && soDuracao("ts")) d.push("Nessas datas só tem travessia saindo de Santos. Em Noites, marque “Saindo de Santos” ou “As duas”.");
+    if (f.t === "mini" && soDuracao("longo")) d.push("Nessas datas só tem cruzeiro de 5 noites ou mais. Em Noites, marque “5+” ou “Todas”.");
     if (f.t === "longo" && soDuracao("mini")) d.push("Nessas datas só tem mini cruzeiro, de 3 e 4 noites. Em Noites, marque “3 e 4” ou “Todas”.");
     if (k !== "todas" && acha({ k: "todas" }))
       d.push((k.split(".").length > 1 ? "As cabines marcadas não estão" : "A cabine " + NOME_CABINE[k] + " não está") +
@@ -1360,6 +1410,8 @@
     else if (f.de && !f.ate && acha({ de: "", ate: "", p: "" })) d.push("Você marcou só o dia do embarque, então aparecem apenas as saídas desse dia. Marque também a data da volta para ver um período.");
     else if (datas && acha({ de: "", ate: "", p: "" })) d.push("Nessas datas não tem saída com o que você escolheu. Experimente abrir mais o período ou escolher outro mês.");
     if (d.length) return d;
+    if (eTrav(f.t)) return ["As travessias são poucas por ano. Marque “Todas as datas” e veja também a outra temporada.",
+      "Em Cabine, marque “Qualquer uma”: nem toda cabine está disponível em todas as saídas."];
     return ["Experimente outras datas: as saídas mudam bastante de um mês para outro.",
       "Em Noites, marque “Todas”: às vezes só tem mini cruzeiro ou só cruzeiro mais longo.",
       "Em Cabine, marque “Qualquer uma”: nem toda cabine está disponível em todas as saídas."];
@@ -1396,7 +1448,7 @@
     };
   }
 
-  var api = { maisBaratosQueSoft: maisBaratosQueSoft, addDias: addDias, alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, historicoCupom: historicoCupom, soComBebida: soComBebida, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, veioDoInstagram: veioDoInstagram, saidaDaCalc: saidaDaCalc, saidasDaCalc: saidasDaCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
+  var api = { eTrav: eTrav, grupo: grupo, trecho: trecho, juntarTravessias: juntarTravessias, histDe: histDe, maisBaratosQueSoft: maisBaratosQueSoft, addDias: addDias, alertaVendido: alertaVendido, dicasSemResultado: dicasSemResultado, diasDeTrabalho: diasDeTrabalho, FERIADOS: FERIADOS, temAlerta: temAlerta, escolherDias: escolherDias, historicoCupom: historicoCupom, soComBebida: soComBebida, caminhoSuave: caminhoSuave, pacoteNoHistorico: pacoteNoHistorico, faixaPreco: faixaPreco, conviteCalc: conviteCalc, linkCalc: linkCalc, veioDoInstagram: veioDoInstagram, saidaDaCalc: saidaDaCalc, saidasDaCalc: saidasDaCalc, criancasPagantes: criancasPagantes, temporada: temporada, temporadas: temporadas, lerCabines: lerCabines, cabinesDe: cabinesDe, temTipo: temTipo, soYachtClub: soYachtClub, semYachtClub: semYachtClub, nomeTemporada: nomeTemporada, mesesDaTemporada: mesesDaTemporada, periodoLink: periodoLink, paginar: paginar, mascaraData: mascaraData, lerDataBR: lerDataBR, dataBR: dataBR,
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,

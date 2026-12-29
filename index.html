@@ -324,6 +324,19 @@
   .pilulas.opcoes { display: grid; gap: 6px; }
   .pilulas.opcoes.c2 { grid-template-columns: repeat(2, 1fr); }
   .pilulas.opcoes.c3 { grid-template-columns: repeat(3, 1fr); }
+  /* TRAVESSIAS (Leonardo, 29/12/2026): 4 botões em Noites numa linha; no celular estreito, letra menor */
+  .pilulas.opcoes.c4 { grid-template-columns: .8fr .6fr 1.3fr .9fr; }
+  .pilulas.opcoes.c4.sem-trav { grid-template-columns: repeat(3, 1fr); }
+  .sem-trav .bt-trav, .trav-op[hidden] { display: none !important; }
+  .rota-porto { position: relative; display: inline-flex; align-items: center; gap: 4px; border: 1px solid #9fbfc8; border-radius: 9px; background: var(--marca-clara); padding: 0 7px; margin: -3px 0; line-height: 18px; cursor: pointer; }
+  .rota-porto i { font-style: normal; font-size: 11px; }
+  .rota-porto select { position: absolute; inset: -8px 0; width: 100%; height: auto; opacity: 0; cursor: pointer; font-size: 16px; }
+  .rota-porto:focus-within { outline: 2px solid var(--marca); outline-offset: 1px; }
+  .rota.trav .rota-cid { white-space: nowrap; }
+  .rota.trav.aberta { height: auto; }
+  .rota.trav.aberta .rota-cid { white-space: normal; }
+  .rota-mais { border: 0; background: none; padding: 0; color: var(--marca); font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
+  .voo-parte { font-weight: 800; color: var(--texto); }
   .pilulas.opcoes.c5 { grid-template-columns: repeat(5, 1fr); }
   .pilulas.opcoes .larga { grid-column: span 2; }
   .pilulas.opcoes button.so-msc { opacity: .45; cursor: not-allowed; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
@@ -1281,7 +1294,7 @@
     </div>
     <h1 id="titulo-topo">Seu cruzeiro saindo de Santos</h1>
     <p class="chamada" id="chamada"><small>Carregando os preços de hoje...</small></p>
-    <div class="selos"><span id="selo-cia">MSC e Costa</span><span>Ida e volta por Santos</span><span>Taxas inclusas</span></div>
+    <div class="selos"><span id="selo-cia">MSC e Costa</span><span id="selo-ida">Ida e volta por Santos</span><span>Taxas inclusas</span></div>
     <button type="button" class="cupom-topo" id="cupom-topo" hidden></button>
     <p class="resumo" id="resumo"></p>
   </header>
@@ -1328,8 +1341,11 @@
       <div class="promos" id="promos"></div>
     </section>
     <div class="grade-filtros">
-      <div class="cartao"><div class="cartao-tit">Noites</div><div class="pilulas opcoes c3" data-f="t">
-        <button data-v="mini">3 e 4</button><button data-v="longo">5 ou mais</button><button data-v="todos">Todas</button></div></div>
+      <div class="cartao"><div class="cartao-tit">Noites</div><div class="pilulas opcoes c4" data-f="t">
+        <button data-v="mini">3 e 4</button><button data-v="longo">5+</button><button data-v="tv" class="bt-trav" title="Viagem só de ida entre Santos e outro país">Travessias</button><button data-v="todos">Todas</button></div>
+        <!-- Travessias (Leonardo, 29/12/2026, tarefa 834): o sentido só aparece depois de tocar em Travessias -->
+        <div class="pilulas opcoes c3 trav-op" id="trav-op" data-f="t" hidden>
+        <button data-v="ts" class="duas">Saindo de Santos</button><button data-v="tc" class="duas">Chegando a Santos</button><button data-v="tv">As duas</button></div></div>
       <div class="cartao"><div class="cartao-tit">Adultos</div><div class="pilulas opcoes c5" data-f="a">
         <button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5+</button></div></div>
       <div class="cartao"><div class="cartao-tit">Crianças</div><div class="pilulas opcoes c5" data-f="c">
@@ -1407,7 +1423,7 @@
   </section>
   <section class="conversa">
     <h2>Quer sair de outro porto? <em>Me chama no WhatsApp</em></h2>
-    <p>Esta página mostra os cruzeiros que saem e voltam para Santos. Para sair de outro porto, eu procuro as opções mais em conta para você.</p>
+    <p>Esta página mostra os cruzeiros que saem e voltam para Santos e as travessias, só de ida, entre Santos e outro país. Para sair de outro porto, eu procuro as opções mais em conta para você.</p>
     <a class="btn" id="chamar" href="#" target="_blank" rel="noopener">Chamar no WhatsApp</a>
   </section>
 
@@ -1483,9 +1499,9 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261229a"></script>
+<script src="mv.js?v=20261229t"></script>
 <script src="registro.js?v=20261229a"></script>
-<script src="quedas.js?v=20261227b"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
+<script src="quedas.js?v=20261229t"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
 (function () {
   "use strict";
@@ -1600,7 +1616,10 @@
   // pesquisou não tem outra: vai a saída do card.
   function pesqCalc(s) { return MV.linkPesquisa(qs && qs.volta.pesquisou ? qs.volta.f : fDe(s), ''); }
   function kCalc(s) { return qs ? '&kc=' + (cabDetalhe[s.id] || menorCabine(s)) : ''; }
-  function achar(g) { return qs ? Quedas.lista(MV, dados.saidas, qs.itens, g, dados.leitura, kDe) : MV.filtrar(dados.saidas, g, dados.leitura); }
+  var portoDe = {}, histTrav = null;   // travessias (29/12/2026): porto escolhido em cada cartão e o histórico delas
+  // As saídas de que o painel fala: só travessias (do sentido marcado) ou só ida e volta.
+  function doPainel() { return MV.grupo(dados.saidas, e.t); }
+  function achar(g) { return qs ? Quedas.lista(MV, dados.saidas, qs.itens, g, dados.leitura, kDe) : MV.filtrar(dados.saidas, Object.assign({}, g, { portos: portoDe }), dados.leitura); }
   function copiarParaPainel() { e = Object.assign({}, pesquisaDele()); $('navio').value = e.navio || ''; }
   var dados = null, hist = null, histPedido = null, cabDetalhe = {}, alturaCabs = {};   // alturaCabs: altura do bloco das cabines antes da troca (15/12/2026)
   var favs = {}; try { favs = JSON.parse(ler('mv_favoritas') || '{}') || {}; } catch (e) { favs = {}; }
@@ -1625,7 +1644,9 @@
   // Temporada (abas 2027 / 2028): abre na temporada do 1º mês marcado, ou na primeira com saída.
   var temporadaAberta = '';
   function contarSaidas(q) {
-    return dados.saidas.filter(function (s) { return s.embarque > dados.leitura && MV.noPeriodo(s, { p: q }); }).length;
+    var v = {};   // travessia conta uma vez, não uma por porto
+    doPainel().forEach(function (s) { if (s.embarque > dados.leitura && MV.noPeriodo(s, { p: q })) v[s.viagem || s.id] = 1; });
+    return Object.keys(v).length;
   }
   // Temporada como filtro (Leonardo, 21/11/2026, 6ª rodada: "quando selecionar uma, aparecem só os itens daquela temporada
   // e os outros são escondidos. E se teve algum marcado, desmarca"): trocar de aba desmarca o que era da outra (meses,
@@ -1642,8 +1663,19 @@
   }
   // Link antigo ou preferência com "todas" (as duas temporadas): abre na primeira temporada com saída.
   function ajustarTemporada(x, ts) { if (!x.de && !x.ate && !MV.lerPeriodo(x.p).length && ts[0]) x.p = codTemp(ts[0]); }
+  // Troca entre ida e volta e travessias (ou de sentido): se as datas marcadas não têm nenhuma, abre uma temporada que tenha.
+  function trocarTipo(v) {
+    var era = MV.eTrav(e.t); e.t = v;
+    if (!dados || !era && !MV.eTrav(v)) return;
+    var l = doPainel(), serve = function () { return l.some(function (s) { return s.embarque > dados.leitura && MV.noPeriodo(s, e); }); };
+    if (promosE().indexOf('uh') < 0 && serve()) return;
+    var ts = MV.temporadas(l, dados.leitura);
+    if (!ts.length) return;
+    if (ts.indexOf(temporadaAberta) < 0) temporadaAberta = ts[0];
+    e.de = ''; e.ate = ''; e.p = [codTemp(temporadaAberta)].concat(promosE().filter(function (x) { return x !== 'uh'; })).join('.');
+  }
   function montarQuando() {
-    var ts = MV.temporadas(dados.saidas, dados.leitura), ps = MV.lerPeriodo(e.p);
+    var ts = MV.temporadas(doPainel(), dados.leitura), ps = MV.lerPeriodo(e.p);
     if (ts.indexOf(temporadaAberta) < 0) {
       var t0 = e.de ? tempDe(e.de) : e.ate ? tempDe(e.ate) : ps.length ? MV.temporada(ps[0]) : '';
       temporadaAberta = ts.indexOf(t0) >= 0 ? t0 : ts[0];
@@ -1654,7 +1686,7 @@
         (marcados ? '<i>' + marcados + '</i>' : '') + '</b></button>';
     }).join('');
     var html = '';
-    MV.mesesComSaida(dados.saidas, dados.leitura).forEach(function (m) {
+    MV.mesesComSaida(doPainel(), dados.leitura).forEach(function (m) {
       if (MV.temporada(m) !== temporadaAberta) return;
       var nome = MV.nomeMes(m), n = contarSaidas(m);
       html += '<button data-q="' + m + '">' + nome.charAt(0).toUpperCase() + nome.slice(1, 3) + ' ' + nome.slice(-2) +
@@ -1699,7 +1731,7 @@
   // "1 saída" sozinho parecia erro): "4 saídas (63 em 27/28)". Última hora não tem (é sempre dos próximos 30 dias).
   function outrasPromo(q) {
     if (q === 'uh') return '';   // Última hora não tem temporada
-    var o = MV.temporadas(dados.saidas, dados.leitura).filter(function (t) { return t !== temporadaAberta; }).map(function (t) {
+    var o = MV.temporadas(doPainel(), dados.leitura).filter(function (t) { return t !== temporadaAberta; }).map(function (t) {
       var n = MV.filtrar(dados.saidas, Object.assign({}, e, { a: MV.lotacao(e), b: pacoteBase(), p: codTemp(t) + '.' + q, de: '', ate: '' }), dados.leitura).lista.length;
       return n ? n + ' em ' + MV.nomeTemporada(t) : '';
     }).filter(Boolean).join(', ');
@@ -1763,7 +1795,7 @@
       return '<button data-q="fm:' + q + '"' + (on ? ' class="ativo"' : '') + '>' + nome + '<small>' + n + (n === 1 ? ' saída' : ' saídas') + '</small></button>';
     };
     el.innerHTML = '<p>Fins de semana de quais meses?</p><div>' + bt('todos', 'Todos', contarSaidas(k), !ms.length) +
-      MV.mesesComSaida(dados.saidas, dados.leitura).filter(function (m) { return MV.temporada(m) === temporadaAberta; }).map(function (m) {
+      MV.mesesComSaida(doPainel(), dados.leitura).filter(function (m) { return MV.temporada(m) === temporadaAberta; }).map(function (m) {
         var n = contarSaidas(m + '.' + k), nome = MV.nomeMes(m), on = ms.indexOf(m) >= 0;
         return n || on ? bt(m, nome.charAt(0).toUpperCase() + nome.slice(1, 3) + ' ' + nome.slice(-2), n, on) : '';
       }).join('') + '</div>';
@@ -1813,7 +1845,7 @@
   function desenharCal(campos) {
     // só os meses da temporada aberta (do 1º ao último embarque dela)
     var hoje = dados.leitura, embarques = {}, primeiro = '', ultimo = '';
-    dados.saidas.forEach(function (s) {
+    doPainel().forEach(function (s) {
       if (s.embarque <= hoje || tempDe(s.embarque) !== temporadaAberta) return;
       embarques[s.embarque] = 1; var m = s.embarque.slice(0, 7);
       if (!primeiro || m < primeiro) primeiro = m;
@@ -1899,7 +1931,7 @@
     [].forEach.call(document.querySelectorAll('.pilulas[data-f]'), function (g) {
       [].forEach.call(g.children, function (b) {
         var on = g.dataset.f === 'k' ? (e.k === 'todas' ? b.dataset.v === 'todas' : e.k.split('.').indexOf(b.dataset.v) >= 0) :
-          g.dataset.f === 'cia' ? MV.ciaMarcada(e.cia, b.dataset.v) : b.dataset.v === String(e[g.dataset.f]);   // Temáticos junto (18/12/2026)
+          g.dataset.f === 'cia' ? MV.ciaMarcada(e.cia, b.dataset.v) : b.dataset.v === String(g.dataset.f === 't' && g.id !== 'trav-op' && MV.eTrav(e.t) ? 'tv' : e[g.dataset.f]);   // Temáticos junto (18/12/2026)
         b.classList.toggle('ativo', on);
         if (b.dataset.v === 'yc') {   // a Costa não tem Yacht Club (11/12/2026; temáticos liberados em 14/12/2026)
           var semYc = e.cia === 'Costa';   // temáticos são MSC e vendem Yacht Club (Leonardo, 14/12/2026). ANTES: Costa ou Temático
@@ -1908,6 +1940,8 @@
         }
       });
     });
+    $('trav-op').hidden = !MV.eTrav(e.t);
+    if (dados) document.querySelector('.pilulas.c4[data-f="t"]').classList.toggle('sem-trav', !dados.saidas.some(function (s) { return s.trav; }));   // arquivo das travessias não chegou: o botão some
     var pend = mudouPainel() && pesquisou;
     $('n-pesq').textContent = contarPainel();
     $('pesquisar').classList.toggle('pendente', pend);
@@ -1925,6 +1959,9 @@
     if (dados) navios();
     // Topo antes de pesquisar (Leonardo, 24/12/2026, texto aprovado). ANTES: "Escolha a data, as pessoas e a cabine, e veja os preços de hoje."
     $('titulo-topo').textContent = !semPesq ? 'Seu cruzeiro saindo de Santos' : 'Acompanhe aqui as melhores promoções de cruzeiro saindo de Santos';
+    var tela = !semPesq && !qs && MV.eTrav(f.t);
+    if (tela) $('titulo-topo').textContent = 'Sua travessia de navio';
+    $('selo-ida').textContent = tela ? 'Só ida, voo à parte' : 'Ida e volta por Santos';
     $('resumo').classList.toggle('passos', semPesq);
     if (semPesq) $('resumo').innerHTML = '<span>1. Escolha a data, as pessoas e a cabine.</span>' +
       '<span>2. Compare o preço final. Não se prenda a um tipo só de promoção: a mais barata hoje pode ser cupom, Super Bingo ou outra tarifa.</span>' +
@@ -2054,6 +2091,7 @@
       (s.bebidas === 'a bordo' ? '' : f.b === 'sem' ? '<span class="so-pc">, sem pacote de bebidas</span>' :
         pk ? '<span class="so-pc">, com o pacote ' + esc(MV.minusc(MV.rotulo(pk.nome))) + ' (' + reais(pk.v) + ' por adulto)</span>' : '') +   // no celular o pacote fica só no selo do histórico (opção B, 21/11/2026)
       (comDia ? '. Preço de ' + dm(o.dia) : '');
+    if (s.trav) nota = '<span class="voo-parte">' + (s.trav === 's' ? 'Voo de volta' : 'Voo de ida') + ' à parte.</span> ' + nota.replace(/^(<span class="so-pc">)?Cabine para (<\/span>)?/, '').replace(/<span class="so-pc">[^<]*<\/span>/g, '');   // uma linha só: o teto de altura
     // Linha cinza sem o 12x (Leonardo, 26/12/2026: "não precisa mostrar 12 vezes, só o escrito antigo"). ANTES, por algumas horas:
     // "12x por pessoa, sem juros. Total 2 adultos, com taxas".
     cabs.forEach(function (c) { var x = MV.incluso(s, a, c); if (x && o && (c in o.cab) && o.cab[c] !== null) nota += '<span class="so-pc">. ' + NOME[c] + ' com o pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' ' + (x.gratis ? 'grátis' : 'incluso na tarifa') + '</span>'; });   // no celular fica só o selo (altura do card)
@@ -2086,7 +2124,7 @@
         '<div class="c-info">' + nomeNavio(s) +
         // Volta em selo próprio com o dia da semana (Leonardo, 23/11/2026: "A volta ali também tá muito pequena"). ANTES:
         // "· volta dd/mm" em 13px ao lado das noites; o selo Temático saiu daqui e foi para a etiqueta de cima.
-        '<span class="periodo"><span class="noites">' + s.noites + ' noites</span><span class="volta"><i>volta</i> ' + MV.diaDaSemana(vt) + ' ' + dm(vt) + '</span></span></div>' + linhaParadas(s) +
+        ('<span class="periodo"><span class="noites">' + s.noites + ' noites</span><span class="volta"><i>volta</i> ' + MV.diaDaSemana(vt) + ' ' + dm(vt) + '</span></span></div>').replace('<i>volta</i>', s.trav ? '<i>chega</i>' : '<i>volta</i>') + linhaParadas(s) +
         '<button class="fav' + (favs[s.id] ? ' sim' : '') + '" data-fav="' + esc(s.id) + '" aria-label="Marcar como favorita">' + (favs[s.id] ? '★' : '☆') + '</button></div>' +
       '<div class="cabs' + (troca ? ' troca' : cabs.length === 1 ? ' uma' : cabs.length === 5 ? ' cinco' : '') + '"' + (troca && alturaCabs[s.id] ? ' style="height:' + alturaCabs[s.id] + 'px"' : '') + '>' + celulas + '</div><p class="pp' + (mb.length ? ' soft' : '') + '">' + nota + '</p>' +
       (temCrianca() ? '<div class="cri"><b>Com criança pode sair menos.</b> O valor depende da idade de cada uma.' +
@@ -2194,8 +2232,23 @@
     return '<span class="navio"' + dica + '><em class="etiq ' + m[1].toLowerCase() + '">' + m[1] + '<i>' + esc(m[2]) + '</i></em></span>';
   }
 
+  // TRAVESSIA (29/12/2026): as pontas são Santos e o outro porto; com mais de um porto à venda, a ponta é a escolha, com o preço
+  // de cada um. As cidades que não cabem na linha ficam atrás do "e mais N", para o cartão não crescer.
+  function linhaTravessia(s) {
+    var ps = MV.paradas(s.roteiro, s.trav), mid = ps.slice(1, -1), n = mid.length, cabe = [], a = adultos(), op = s.portos || [];
+    mid.forEach(function (x) { if (cabe.length < n && cabe.concat([x]).join(' · ').length <= 30 && cabe.length === mid.indexOf(x)) cabe.push(x); });
+    var resto = n - cabe.length, x = esc(s.trav === 's' ? ps[ps.length - 1] : ps[0]);
+    var ponta = op.length < 2 ? '<b>' + x + '</b>' : '<span class="rota-porto"><b>' + x + '</b><i>▼</i><select data-porto="' + esc(s.viagem) + '" aria-label="' + (s.trav === 's' ? 'Onde termina a viagem' : 'Onde começa a viagem') + '">' +
+      op.map(function (o) { return '<option value="' + esc(o.id) + '"' + (o.id === s.id ? ' selected' : '') + '>' + esc(o.porto) + ' · ' + o.noites + ' noites · ' + (temCrianca() ? 'até ' : '') + parcTexto(o.v / a) + ' por pessoa</option>'; }).join('') + '</select></span>';
+    var cid = function (l) { return l.map(esc).join(' <u>·</u> '); };
+    return '<div class="rota trav" aria-label="Roteiro: ' + esc(ps.join(', ')) + '"><div class="rota-l1">' + (s.trav === 's' ? '<b>Santos</b>' : ponta) + '<div class="rota-trilho"><span>⛴ ' + n + (n > 1 ? ' paradas' : ' parada') + '</span></div>' +
+      (s.trav === 's' ? ponta : '<b>Santos</b>') + '</div><div class="rota-cid longa">' + cid(cabe) + (resto ? '<span class="rota-resto" hidden> <u>·</u> ' + cid(mid.slice(cabe.length)) + '</span> <button class="rota-mais" data-rota="1">e mais ' + resto + '</button>' : '') + '</div></div>';
+  }
+  // Preço dentro da lista de portos, que não aceita letra formatada: igual ao do cartão, 12x sem juros.
+  function parcTexto(v) { return '12x ' + reais(Math.ceil(Math.round(v) / 12)); }
   // Linha com as paradas: bolinhas ligadas por um traço, Santos cheio nas pontas e o nome embaixo de cada uma.
   function linhaParadas(s) {
+    if (s.trav) return linhaTravessia(s);
     var ps = MV.paradas(s.roteiro);
     // Temático tem sempre uma parada que eles não divulgam (Leonardo, 22/11/2026: "É Santos, uma parada e coloque a definir";
     // 23/11: "Sudeste" com "(a definir)").
@@ -2676,10 +2729,10 @@
   // Lista de navios da companhia marcada no painel; navio de outra companhia sai da escolha.
   var naviosDe = null;
   function navios() {
-    var sel = $('navio'), nomes = {}, cia = e.cia || 'todas';
-    if (naviosDe === cia) return;
-    naviosDe = cia;
-    dados.saidas.forEach(function (s) { if (MV.doCia(s, cia)) nomes[s.navio] = 1; });   // "MSC e Costa" sem os temáticos (18/12/2026)
+    var sel = $('navio'), nomes = {}, cia = e.cia || 'todas', de = cia + (MV.eTrav(e.t) ? e.t : '');
+    if (naviosDe === de) return;
+    naviosDe = de;
+    doPainel().forEach(function (s) { if (MV.doCia(s, cia)) nomes[s.navio] = 1; });   // "MSC e Costa" sem os temáticos (18/12/2026)
     if (e.navio && !nomes[e.navio]) e.navio = '';
     sel.innerHTML = '<option value="">Todos os navios</option>' + Object.keys(nomes).sort().map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('');
     sel.value = e.navio || '';
@@ -2687,8 +2740,8 @@
 
   function pedirHistorico() {
     if (histPedido) return;
-    histPedido = fetch('dados/historico.json').then(function (r) { return r.json(); }).then(function (j) { hist = j; desenhar(); })
-      .catch(function () { hist = { dias: [], saidas: {} }; desenhar(); });
+    histPedido = fetch('dados/historico.json').then(function (r) { return r.json(); }).then(function (j) { hist = j; hist.trav = histTrav; desenhar(); })
+      .catch(function () { hist = { dias: [], saidas: {}, trav: histTrav }; desenhar(); });
   }
 
   // Balão do preço na bolinha do gráfico (mouse e toque); fica dentro da caixa do gráfico, sem passar da borda.
@@ -2714,6 +2767,10 @@
     ev.target.classList.toggle('falta', ev.target.value === 'x'); marcar();
   });
 
+  document.addEventListener('change', function (ev) {   // porto da travessia (29/12/2026)
+    var v = ev.target.dataset && ev.target.dataset.porto; if (!v) return;
+    portoDe[v] = ev.target.value; desenhar();
+  });
   // Cliques: filtros, ordem, abrir saída, cabine da linha do tempo, favorita.
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('button, .abre');
@@ -2734,8 +2791,10 @@
     if (grupo === 'b') { e.bAntes = null; var nv = { sem: 0, entender: 0, soft: 1, basico: 2, premium: 3 }[b.dataset.v];
       var pr = promosE().filter(function (x) { return !(x === 'dr1' && nv !== 2) && !(x === 'dr2' && nv < 3); });
       e.p = MV.lerPeriodo(e.p).filter(function (x) { return !MV.ePromo(x); }).concat(pr).join('.') || codTemp(temporadaAberta); }
+    if (grupo === 't') { trocarTipo(b.dataset.v); marcar(); return; }
     if (grupo) { e[grupo] = b.dataset.v; if (grupo === 'c') e.i = MV.lerIdades(e.i, e.c);
       marcar(); return; }
+    if (b.dataset.rota) { var ro = b.closest('.rota'); ro.classList.add('aberta'); ro.querySelector('.rota-resto').hidden = false; b.remove(); return; }
     if (b.dataset.quero) { registrar('quero', b.dataset.quero + '|' + b.dataset.qcab); abrirPerguntas(b.dataset.quero, b.dataset.qcab); return; }
     if (b.dataset.q) { clicarQuando(b.dataset.q); return; }
     if (b.dataset.temp) { trocarTemporada(b.dataset.temp); return; }
@@ -2859,7 +2918,7 @@
     $('j-troca').hidden = semAviso(); $('j-troca-cri').hidden = !semAviso();
     var sq = MV.saidaQuero(listaToda, f);
     $('j-quero').hidden = !sq;
-    if (sq) $('j-quero').href = linkWhats(MV.msgQuero({ navio: sq.navio, embarque: sq.embarque, noites: sq.noites,
+    if (sq) $('j-quero').href = linkWhats(MV.msgQuero({ trecho: MV.trecho(sq), navio: sq.navio, embarque: sq.embarque, noites: sq.noites,
       cabine: MV.nomeCab(sq, adultos(), menorCabine(sq)), pessoas: MV.gente(p), resumo: MV.resumo(p),
       pacote: p.b === 'entender' ? '' : p.b === 'sem' ? MV.NOME_NIVEL.sem : 'com o ' + MV.NOME_NIVEL[p.b] }));   // achado 4: o pacote na lista
     $('j-pedir').hidden = $('j-idade').hidden = true; $('j-pronto').hidden = false;
@@ -2953,7 +3012,7 @@
     var id = a.dataset.queda, pess = !!a.closest('.q-pessoal'), grupo = a.closest('.q-pgs, .q-mais'), volta = qs ? qs.volta : { f: Object.assign({}, f), pesquisou: pesquisou && !pronta, cab: cabDetalhe };
     var pes = MV.pesquisaDaQueda(volta.f, MV.lerPesquisa(a.dataset.q), volta.pesquisou && !pess);
     var itens = Quedas.fila([].map.call(grupo.querySelectorAll('a[data-queda]'), function (x) { return { id: x.dataset.queda, cab: x.dataset.kcab }; }), id);
-    f = Object.assign(pes.f, { t: 'todos', k: 'todas', p: 'todas', de: '', ate: '', cia: 'todas+Temático' });
+    f = Object.assign(pes.f, { t: MV.eTrav((MV.lerPesquisa(a.dataset.q) || {}).t) ? 'tv' : 'todos', k: 'todas', p: 'todas', de: '', ate: '', cia: 'todas+Temático' });
     qs = { itens: itens, k: {}, tipo: pess ? 'pessoal' : grupo.classList.contains('q-pgs') && grupo.querySelector('.q-video') ? 'video' : 'geral', volta: volta };
     itens.forEach(function (x) { qs.k[x.id] = Quedas.cabinesDoCard(x.cab, pes.outras); });
     var cinco = MV.lotacao(f) === '5', r = cinco ? null : achar(f2()), tem = function (l) { return l.some(function (s) { return s.id === id; }); };
@@ -2988,7 +3047,7 @@
   // abrissem a página de 25/12 em diante. REVISÃO: o arquivo tem 2,5 s para chegar, senão o painel segue sem ele.
   function diaAntigo(pesq) {
     var k = MV.linkPesquisa(semDuvida(pesq), ''), d0 = (/[?&]d0=(20\d\d)(\d\d)(\d\d)(&|$)/.exec(buscaAberta) || []).slice(1, 4).join('-'), l = doLink && semDuvida(doLink), dev = ler('mv_dev');
-    if (l) ajustarTemporada(l, MV.temporadas(dados.saidas, dados.leitura));
+    if (l) ajustarTemporada(l, MV.temporadas(MV.grupo(dados.saidas, l.t), dados.leitura));
     if (!l || MV.linkPesquisa(l, '') !== k) d0 = '';
     if (!dev || pesq.navio || pesq.cia && pesq.cia !== 'todas') return Promise.resolve(d0);   // o registro antigo não dizia a companhia
     return Promise.race([fetch('dados/desde.json').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }), new Promise(function (ok) { setTimeout(ok, 2500); })]).then(function (j) {
@@ -3015,7 +3074,7 @@
   function avisoDoLink(pesq) {
     var dq = (/[?&]dq=(20\d\d-\d\d-\d\d)(&|$)/.exec(buscaAberta) || [])[1], ds = (/[?&]ds=([\w~.-]+)/.exec(buscaAberta) || [])[1], o = {};
     if (!dq || !(dq < dados.leitura) || !doLink || !pesq) return null;
-    var l = Object.assign({}, doLink); ajustarTemporada(l, MV.temporadas(dados.saidas, dados.leitura));
+    var l = Object.assign({}, doLink); ajustarTemporada(l, MV.temporadas(MV.grupo(dados.saidas, l.t), dados.leitura));
     if (MV.linkPesquisa(l, '') !== MV.linkPesquisa(pesq, '')) return null;
     (ds || '').split('.').slice(0, 5).forEach(function (x) { var p = x.split('~'), d = p[2] || ''; if (p[1]) o[p[0] + '~' + p[1]] = /^20\d{6}$/.test(d) ? d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6) : dq; });
     return { dia: dq, saidas: o };
@@ -3102,10 +3161,14 @@
 
   if (/[?&]pq=1(&|$)/.test(location.search) && !temPref) $('filtros').classList.add('aberto');   // botão Montar a pesquisa do direct: painel aberto, com as saídas embaixo
   marcar();
+  // Travessias em arquivo próprio (29/12/2026): se faltar ou demorar, a página abre sem elas.
+  var esperaTrav = [f, salva, ultFeita].some(function (x) { return x && MV.eTrav(x.t); }) ? 4000 : 1500;   // quem não pediu travessia não espera por elas
+  var pedTrav = Promise.race([fetch('dados/travessias.json').then(function (r) { return r.json(); }), new Promise(function (ok) { setTimeout(ok, esperaTrav); })]).catch(function () { return null; });
   fetch('dados/precos.json').then(function (r) { return r.json(); }).then(function (j) {
+    return pedTrav.then(function (t) { histTrav = t && t.historico || null; return MV.juntarTravessias(j, t); });
+  }).then(function (j) {
     dados = j;
-    var ts = MV.temporadas(j.saidas, j.leitura);
-    [salva, f, e].forEach(function (x) { ajustarTemporada(x, ts); });
+    [salva, f, e].forEach(function (x) { ajustarTemporada(x, MV.temporadas(MV.grupo(j.saidas, x.t), j.leitura)); });   // travessia: a 1ª temporada que tem uma do sentido pedido
     $('atualizado').innerHTML = 'Preços de <b>' + dm(j.leitura) + '/' + j.leitura.slice(0, 4) + '</b>';
     // a última pesquisa já não traz preço (datas que passaram, navio que saiu, 5+ pessoas): abre na pronta (revisão de 29/12/2026)
     if (ultFeita && (MV.lotacao(f) === '5' || !achar(f2()).lista.length)) {
