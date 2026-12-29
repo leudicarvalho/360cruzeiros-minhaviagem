@@ -61,11 +61,33 @@
   function portao(t) {
     var MV = raiz.MV, doc = raiz.document, el = t.el, estado = t.estado;
     var g = { comprou: "", nome: "", telefone: "", num: "", hp: "", aviso: "", falta: "", aguarda: false, toque: 0, liberado: false, pendente: false };
-    var visita = null, ultimo = null;
+    var visita = null, ultimo = null, passos = {};
     function registrar(tipo, dado, unico) {
-      if (!visita && raiz.Registro) visita = raiz.Registro.iniciar("calc", "", "instagram");
-      try { if (visita) raiz.Registro.anotar(visita, tipo, dado, null, unico); } catch (e) {}
+      try {
+        if (!visita && raiz.Registro) visita = raiz.Registro.iniciar("calc", "", "instagram");
+        if (visita) raiz.Registro.anotar(visita, tipo, dado, null, unico);
+      } catch (e) {}
     }
+    // ONDE A PESSOA DESISTE (Leonardo, 29/12/2026, tarefa 822: "uma análise de quando a pessoa desiste"): cada passo entra uma vez por
+    // visita, nunca com nome nem telefone. ANTES: a visita só nascia com a conta pronta, e o envio recusado não deixava rastro.
+    // Manda na hora só na resposta do servidor; o resto vai ao sair (registro.js). Ao abrir não manda: cada envio gasta uma das 1.000
+    // gravações por dia do guarda-pesquisas, as mesmas que guardam o contato (revisão, 29/12/2026).
+    function passo(nome, manda) {
+      if (passos[nome]) return;
+      passos[nome] = true;
+      registrar("passo", nome);
+      if (manda) { try { if (visita) raiz.Registro.mandar(visita); } catch (e) {} }
+    }
+    passo("abriu");
+    // mexeu = primeiro toque num botão ou campo da calculadora, fora do pedido do WhatsApp
+    if (doc.addEventListener) doc.addEventListener("click", function (ev) {
+      var a = ev.target && ev.target.closest ? ev.target.closest("button, input, select, label") : null;
+      if (a && !a.closest("#ig")) passo("mexeu");
+    }, true);
+    // viu_pedido = o pedido do nome e WhatsApp apareceu na tela dela (não só foi montado lá embaixo)
+    var olho = raiz.IntersectionObserver ? new raiz.IntersectionObserver(function (l) {
+      if (l.some(function (x) { return x.isIntersecting; })) { passo("viu_pedido"); olho.disconnect(); }
+    }) : null;
     function p(texto, classe) { return el("p", classe ? { "class": classe, texto: texto } : { texto: texto }); }
     function opcoes(lista, valor, mudar) {
       var d = el("div", { "class": "opcoes" });
@@ -130,9 +152,9 @@
     function mandar(corpo) {
       var ctl = raiz.AbortController ? new AbortController() : null, tempo = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
       return fetch(GUARDA_IG, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(corpo), signal: ctl ? ctl.signal : undefined })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) { clearTimeout(tempo); return d ? d.nova === true : null; })
-        .catch(function () { clearTimeout(tempo); return null; });
+        .then(function (r) { if (!r.ok) passo("servidor:" + r.status, true); return r.ok ? r.json() : null; })
+        .then(function (d) { clearTimeout(tempo); if (d) passo(d.nova === true ? "servidor:ok" : "servidor:repetido", true); return d ? d.nova === true : null; })
+        .catch(function () { clearTimeout(tempo); passo("servidor:sem-rede", true); return null; });
     }
     function faltaPref() { return perguntaPref(ultimo) && !prefDe(ultimo, estado.preferencia); }
     // Manda a conta que está na tela NESTE momento (revisão, 24/12/2026: antes ia a de quando a pessoa clicou, mesmo se ela
@@ -153,14 +175,16 @@
     }
     function abrirResultado() {
       g.liberado = true; g.aguarda = false;
+      passo("resultado");
       if (!ultimo) return;
       mostrar(ultimo);
       t.caixa.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-    function avisar(texto, falta) { g.aviso = texto; g.falta = falta === true ? "whats" : falta || ""; g.aguarda = false; if (ultimo) mostrar(ultimo); }
+    function avisar(texto, falta) { if (g.toque === 0 || falta) passo("faltou:" + (falta === true ? "whats" : falta || "resposta")); g.aviso = texto; g.falta = falta === true ? "whats" : falta || ""; g.aguarda = false; if (ultimo) mostrar(ultimo); }
     // Botão "Ver o resultado". Também é chamado sozinho quando a pessoa marca a caixinha.
     function verResultado() {
       if (g.aguarda || !ultimo) return;
+      passo("tocou");
       if (!g.comprou) return avisar("Responda se você já comprou o cruzeiro.");
       if (faltaPref()) return avisar("Responda como você prefere pedir a bordo.");
       if (!NOME.test(limpaNome(g.nome))) return avisar("Escreva seu nome, só com letras.", "nome");
@@ -172,6 +196,7 @@
       esperarProva().then(function (ts) {
         if (!ultimo) { g.aguarda = false; return; }   // zerou a lista enquanto esperava: nada sai
         if (faltaPref()) return avisar("Responda como você prefere pedir a bordo.");
+        passo("prova:" + (ts ? "ok" : ts === null ? "pediu_toque" : prova.falhou ? "falhou" : "demorou"));
         if (ts) return enviar().then(abrirResultado);
         // Pede o toque uma vez; se a pessoa clicar de novo sem marcar, o resultado abre e a conta sai só se ela marcar depois.
         if (ts === null && !g.toque) { g.toque = 1; avisar("Marque a caixinha abaixo para confirmar que você é uma pessoa."); caixaTs.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
@@ -189,10 +214,10 @@
       function limpa() { g.aviso = ""; g.falta = ""; aviso.textContent = ""; campo.classList.remove("falta"); campoNome.classList.remove("falta"); }
       campoNome.value = g.nome; campoNome.disabled = g.aguarda;
       if (g.falta === "nome") campoNome.classList.add("falta");
-      campoNome.oninput = function () { g.nome = campoNome.value; limpa(); };
+      campoNome.oninput = function () { g.nome = campoNome.value; passo("nome"); limpa(); };
       campo.value = g.telefone; campo.disabled = g.aguarda;
       if (g.falta === "whats") campo.classList.add("falta");
-      campo.oninput = function () { g.telefone = campo.value; limpa(); };
+      campo.oninput = function () { g.telefone = campo.value; passo("whats"); limpa(); };
       var mel = el("input", { type: "text", name: "site", tabindex: "-1", autocomplete: "off" });
       mel.value = g.hp; mel.oninput = function () { g.hp = mel.value; };
       var ver = el("button", { type: "button", "class": "btn", texto: g.aguarda ? "Aguarde..." : "Ver o resultado" });
@@ -210,6 +235,7 @@
           el("label", { "for": "ig-whats" }, ["Seu WhatsApp, com DDD", campo]),
           el("div", { "class": "mel", "aria-hidden": "true" }, [mel])]),
         aviso, ver, p("Uso seu número só para falar com você sobre o seu cruzeiro.", "nota")]));
+      if (olho && !passos.viu_pedido) { olho.disconnect(); olho.observe(ver); }
       if (g.falta) (g.falta === "nome" ? campoNome : campo).focus();
       if (prova.falhou && !g.aguarda) abrirProva();
     }
