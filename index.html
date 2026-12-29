@@ -1610,8 +1610,9 @@
   function adultos() { var l = MV.lotacao(f); return l === '5' ? '4' : l; }
   function adultosReais() { return f.a === '5' ? '4' : f.a; }
   function temCrianca() { return f.c !== '0'; }
-  // Sem aviso de queda: com criança ou 5+ pessoas o alerta_queda.py nunca avisa, então a página não promete (revisão, 24/12/2026).
-  function semAviso(x) { x = x || f; return x.c !== '0' || MV.lotacao(x) === '5'; }
+  // Sem aviso de queda: 5+ pessoas, porque o alerta_queda.py nunca avisa (revisão, 24/12/2026). ANTES a criança também tirava o
+  // aviso; desde 29/12/2026 (tarefa 827, Leonardo: "Aprovo, com revisão") família de até 4 na cabine recebe.
+  function semAviso(x) { x = x || f; return MV.lotacao(x) === '5'; }
 
   // Quando (Leonardo, 21/11/2026): um botão por mês com saída, os Carnavais à parte e as datas de/até. Pode marcar vários
   // meses; marcar mês limpa as datas, e escolher data desmarca os meses (as datas valem sobre os meses).
@@ -1935,7 +1936,7 @@
     // Menos texto e "Voltar" como botão (Leonardo, 25/11/2026: "deixar menos escrito, explicando mais fácil, e voltar à minha
     // preferência pode virar um botão"). ANTES: "Esta pesquisa ainda não é a sua preferência" / "Gostou? Salve como sua
     // preferência: da próxima vez, a página já abre nela. Ou volte à sua preferência." e "Voltar à minha preferência" em link.
-    // Quem ainda não salvou vê o convite do aviso (Leonardo, 24/12/2026). Com criança não promete aviso: ele não sai (alerta_queda.py).
+    // Quem ainda não salvou vê o convite do aviso (Leonardo, 24/12/2026). Com 5+ pessoas não promete aviso: ele não sai (alerta_queda.py).
     var cri = semAviso();
     $('prefs-titulo').textContent = igualSalva && jaSalvou ? 'Você está vendo a sua pesquisa salva' : jaSalvou ? 'Esta pesquisa não está salva' :
       cri ? 'Quer salvar esta pesquisa?' : 'Quer que eu acompanhe esta pesquisa?';
@@ -2847,7 +2848,7 @@
     $('j-resumo').textContent = MV.resumo(p);
     var al = MV.alertaVendido(listaToda, function (s) { return menorCabine(s); }, function (s, c) { return typeof MV.total(s, adultos(), c, f.b) === 'number'; });
     $('j-vend').innerHTML = al.linhas.map(function (x) { return '<p>' + x + '</p>'; }).join('');
-    $('j-aviso').hidden = al.todas || semAviso();   // com criança ou 5+ o aviso não sai (24/12/2026)
+    $('j-aviso').hidden = al.todas || semAviso();   // com 5+ o aviso não sai (24/12/2026; com criança sai desde 29/12)
     $('j-troca').hidden = semAviso(); $('j-troca-cri').hidden = !semAviso();
     var sq = MV.saidaQuero(listaToda, f);
     $('j-quero').hidden = !sq;
