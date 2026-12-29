@@ -1481,7 +1481,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261228c"></script>
+<script src="mv.js?v=20261229a"></script>
 <script src="registro.js?v=20261225a"></script>
 <script src="quedas.js?v=20261227b"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
@@ -1694,8 +1694,9 @@
     cupomFaixa = c;
     el.hidden = !c;
     if (!c) return;
+    var ate = MV.validadeCupom(c.cod, new Date(Date.now() - 108e5).toISOString().slice(0, 10));   // até quando vale, pelo dia de Brasília (Leonardo, 29/12/2026)
     el.innerHTML = '<span><b>' + (/^NATAL/i.test(c.cod) ? 'Promoção de Natal' : 'Cupom de desconto') + '</b> · Cupom ' + c.cod +
-      ' já aplicado no preço de ' + c.n + (c.n === 1 ? ' saída' : ' saídas') + ' MSC</span><span class="ver">Ver as saídas com cupom</span>';
+      ' já aplicado no preço de ' + c.n + (c.n === 1 ? ' saída' : ' saídas') + ' MSC' + (ate ? ' · <b style="white-space:nowrap">' + ate + '</b>' : '') + '</span><span class="ver">Ver as saídas com cupom</span>';
   }
   $('cupom-topo').onclick = function () {
     if (!cupomFaixa) return;
