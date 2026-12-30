@@ -1511,7 +1511,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261230b"></script>
+<script src="mv.js?v=20261230c"></script>
 <script src="registro.js?v=20261229a"></script>
 <script src="quedas.js?v=20261229t"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
@@ -1538,10 +1538,7 @@
   if (/[?&]o=ig(&|$)/.test(location.search)) guardar('mv_ig', String(Date.now()));   // vale 30 dias neste aparelho (26/12/2026)
   // A pesquisa que a pessoa está vendo, em link: vai na mensagem do ig-whats para o atendimento abrir a mesma página (Leonardo,
   // 29/12/2026: "Como que eu vou seguir a conversa sem saber qual era o site dela?"). Sem telefone e sem código de cliente.
-  function linkDaPesquisa(p) {
-    var c = String(p.cia || '').toLowerCase().replace('á', 'a');
-    return location.origin + '/' + MV.linkPesquisa(p, '') + (/^(msc|costa|tematico)$/.test(c) ? '&cia=' + c : '');
-  }
+  function linkDaPesquisa(p) { return location.origin + '/' + MV.linkPesquisa(p, ''); }   // a companhia já vai no linkPesquisa (30/12/2026)
   function linkWhats(texto) { return 'https://wa.me/' + WHATS + '?text=' + encodeURIComponent(MV.marcaInstagram(texto, veioDoInstagram)); }
   function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function ler(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -1559,8 +1556,10 @@
   var links = {}; try { links = JSON.parse(ler('mv_links') || '{}') || {}; } catch (e) { links = {}; }
   var doLink = temLink ? MV.lerPesquisa(location.search) : null;
   var chaveLink = doLink ? MV.linkPesquisa(doLink, doLink.id) : '';
-  var linkVelho = !!(temLink && links[chaveLink] === 'superado' && ler('mv_pref'));
-  if (temLink && !links[chaveLink]) { links[chaveLink] = 'visto'; guardar('mv_links', JSON.stringify(links)); }
+  // Link com companhia anotado antes de 30/12/2026 ficou com a chave sem ela: vale o que estava anotado (revisão da tarefa 857).
+  var estadoLink = links[chaveLink] || (doLink && links[MV.linkPesquisa(Object.assign({}, doLink, { cia: 'todas' }), doLink.id)]) || '';
+  var linkVelho = !!(temLink && estadoLink === 'superado' && ler('mv_pref'));
+  if (temLink && !links[chaveLink]) { links[chaveLink] = estadoLink || 'visto'; guardar('mv_links', JSON.stringify(links)); }
   var busca = temLink && !linkVelho ? location.search : (ler('mv_pref') || '');
   var temPref = !!busca, pesquisou = temPref;
   var salva = MV.lerPesquisa(busca);   // a preferência
@@ -1580,7 +1579,8 @@
   // de 24/12 (sem mv_salvou): conta como salvo o link superado ou a pesquisa guardada sem nenhum link só visto.
   // ANTES: quem vinha do WhatsApp nunca via o Salvar (103 leads, 26 abriram, 3 salvaram).
   var chavesLink = Object.keys(links), salvouAqui = ler('mv_salvou');
-  var jaSalvou = salvouAqui ? salvouAqui === MV.linkPesquisa(salva, '') :
+  var jaSalvou = salvouAqui ? salvouAqui.replace(/&cia=[^&]*/, '') === MV.linkPesquisa(Object.assign({}, salva, { cia: 'todas' }), '') :   // só a companhia mudou = já salvou (25/11/2026)
+   
     linkVelho || (!temLink && temPref && (!chavesLink.length || chavesLink.some(function (k) { return links[k] === 'superado'; })));
   if (temLink && !linkVelho) { guardar('mv_pref', MV.linkPesquisa(salva, '')); if (salva.id) guardar('mv_id', salva.id); }
   // WhatsApp do link: fica guardado no aparelho (é com ele que o Salvar acha o contato no CRM) e CONTINUA na barra de
@@ -1626,7 +1626,7 @@
   // CALCULADORA ABERTA POR UM CARD DE QUEDA (Leonardo, 27/12/2026: "Pode corrigir"): o pacote escolhido lá é gravado na pesquisa DELE; a cabine
   // do card vai à parte (kc), só para a mensagem do WhatsApp. ANTES: ia a data da saída e a preferência virava essa data. Quem ainda não
   // pesquisou não tem outra: vai a saída do card.
-  function pesqCalc(s) { return MV.linkPesquisa(qs && qs.volta.pesquisou ? qs.volta.f : fDe(s), ''); }
+  function pesqCalc(s) { return MV.linkPesquisa(qs && qs.volta.pesquisou ? qs.volta.f : Object.assign({}, fDe(s), qs ? { cia: s.cia === 'Temático' ? s.cia : 'todas' } : {}), ''); }   // a lista das quedas usa todas+Temático só para mostrar (30/12/2026)
   function kCalc(s) { return qs ? '&kc=' + (cabDetalhe[s.id] || menorCabine(s)) : ''; }
   var portoDe = {}, histTrav = null;   // travessias (29/12/2026): porto escolhido em cada cartão e o histórico delas
   // As saídas de que o painel fala: só travessias (do sentido marcado) ou só ida e volta.
@@ -3073,9 +3073,10 @@
   // aparelho}. É o "Desde dd/mm" do painel de quem já pesquisou. Fica só no aparelho, sem telefone nem código; guarda as 20 últimas.
   // "entender a diferença" (b=entender) mostra os preços sem pacote: é a mesma pesquisa de b=sem (revisão de 25/12)
   function semDuvida(p) { return Object.assign({}, p, p.b === 'entender' ? { b: 'sem' } : {}); }
-  function chaveDias(p) { return MV.linkPesquisa(semDuvida(p), '') + (p.cia && p.cia !== 'todas' ? '&cia=' + p.cia : '') + (p.navio ? '&navio=' + p.navio : ''); }
+  function semCia(p) { return Object.assign({}, semDuvida(p), { cia: 'todas' }); }   // a chave de antes de 30/12/2026, quando a companhia não ia no linkPesquisa
+  function chaveDias(p) { return MV.linkPesquisa(semCia(p), '') + (p.cia && p.cia !== 'todas' ? '&cia=' + p.cia : '') + (p.navio ? '&navio=' + p.navio : ''); }
   function diaDaPesquisa(p, dia1) {   // dia1 = o dia do link do aviso de queda: só entra se ainda não há dia guardado
-    // companhia e navio não vão no linkPesquisa: sem eles aqui, "só Costa" e "MSC e Costa" dividiam o mesmo dia
+    // companhia e navio à parte, no formato de sempre: "só Costa" e "MSC e Costa" não dividem o mesmo dia
     var k = chaveDias(p), d = {};
     try { d = JSON.parse(ler('mv_dias') || '{}'); } catch (x) { d = {}; }
     if (!d || typeof d !== 'object' || Array.isArray(d)) d = {};
@@ -3088,7 +3089,7 @@
   // pelo sorteio do aparelho; vale o mais antigo, e o aparelho passa a guardar esse. ANTES: a conta deles começava na 1ª vez que
   // abrissem a página de 25/12 em diante. REVISÃO: o arquivo tem 2,5 s para chegar, senão o painel segue sem ele.
   function diaAntigo(pesq) {
-    var k = MV.linkPesquisa(semDuvida(pesq), ''), d0 = (/[?&]d0=(20\d\d)(\d\d)(\d\d)(&|$)/.exec(buscaAberta) || []).slice(1, 4).join('-'), l = doLink && semDuvida(doLink), dev = ler('mv_dev');
+    var k = MV.linkPesquisa(semCia(pesq), ''), d0 = (/[?&]d0=(20\d\d)(\d\d)(\d\d)(&|$)/.exec(buscaAberta) || []).slice(1, 4).join('-'), l = doLink && semCia(doLink), dev = ler('mv_dev');
     if (l) ajustarTemporada(l, MV.temporadas(MV.grupo(dados.saidas, l.t), dados.leitura));
     if (!l || MV.linkPesquisa(l, '') !== k) d0 = '';
     if (!dev || pesq.navio || pesq.cia && pesq.cia !== 'todas') return Promise.resolve(d0);   // o registro antigo não dizia a companhia

@@ -214,7 +214,10 @@
     var x = lerCabines(k);
     return x === "todas" ? x : lerCabines(x.split(".").filter(function (c) { return c !== "yc"; }).join("."));
   }
-  var CIA_LINK = { msc: "MSC", costa: "Costa", tematico: "Temático", "temático": "Temático" };
+  // COMPANHIA NO LINK E NO SALVAR (Leonardo, 30/12/2026, tarefa 857: "Aprovo as duas"): código da companhia, com os temáticos depois do ponto.
+  var CIA_LINK = { msc: "MSC", costa: "Costa", tematico: "Temático", "temático": "Temático", "msc.tematico": "MSC+Temático", "costa.tematico": "Costa+Temático",
+    "todas.tematico": "todas+Temático" };
+  function codigoCia(cia) { return Object.keys(CIA_LINK).filter(function (k) { return CIA_LINK[k] === cia; })[0] || "todas"; }
   function lerPesquisa(busca) {
     var q = {};
     String(busca || "").replace(/^\?/, "").split("&").forEach(function (par) {
@@ -245,9 +248,11 @@
     r.w = conferirWhats(String(q.w || "").replace(/^\{\{.*\}\}$/, "")).num;
     // Companhia no link (Leonardo, 18/12/2026, TAREFAS 593: "Se ele pedir temático, daí cotar e liberar o site para mostrar
     // também os temáticos"): cia=tematico abre já em "Temáticos"; cia=msc / cia=costa numa só; outra coisa ou sem cia =
-    // "todas" (o botão "MSC e Costa", padrão). Não entra na preferência salva nem no linkPesquisa. ANTES: a companhia não ia
-    // no link e a página sempre abria em "Todas", com os temáticos misturados.
-    r.cia = CIA_LINK[String(q.cia || "").trim().toLowerCase()] || "todas";
+    // "todas" (o botão "MSC e Costa", padrão). ANTES: a companhia não ia no link e a página sempre abria em "Todas", com os
+    // temáticos misturados. Desde 30/12/2026 (tarefa 857) entra na pesquisa salva e no linkPesquisa; até então ficava de fora,
+    // e quem salvava só Costa podia ser avisado de queda da MSC.
+    var cl = String(q.cia || "").trim().toLowerCase();
+    r.cia = Object.keys(CIA_LINK).indexOf(cl) >= 0 ? CIA_LINK[cl] : "todas";
     return r;
   }
 
@@ -954,8 +959,10 @@
     r.p = lerPeriodo(f.p).join(".") || "todas";
     r.b = comPacoteDaPromo(r).b;
     r.de = lerData(f.de); r.ate = lerData(f.ate);
+    r.cia = CIA_LINK[codigoCia(f.cia)] || "todas";
     return r;
   }
+  // A companhia fica de fora da comparação de propósito: só ela ou o navio mudou = sem caixa de salvar (Leonardo, 25/11/2026).
   function mesmaPesquisa(x, y) {
     var a = pesquisaDe(x), b = pesquisaDe(y);
     return CAMPOS.every(function (k) { return a[k] === b[k]; });
@@ -969,17 +976,19 @@
   }
   function faltaIdade(f) { return String(f.c || "0") !== "0" && lerIdades(f.i, f.c).indexOf("x") >= 0; }
 
-  // Corpo do POST ao webhook 53 "preferências salvas (site)" (formato fixado no passo 4).
+  // Corpo do POST ao webhook 53 "preferências salvas (site)" (formato fixado no passo 4). A companhia (cia) vai sempre, até
+  // "todas": o Entur ignora valor vazio, e a companhia do Salvar anterior ficaria valendo (30/12/2026, tarefa 857).
   function montarEnvio(f, id, telefone, hp) {
     var p = pesquisaDe(f), ci = codigoIdades(p.i, p.c);
     return Object.assign({ telefone: "+" + telefone, id: id, t: p.t, p: periodoLink(p.p), de: p.de.replace(/-/g, ""), ate: p.ate.replace(/-/g, ""),
-      a: p.a, c: p.c, k: p.k, b: p.b, hp: hp || "" }, ci ? { i: ci } : {});
+      a: p.a, c: p.c, k: p.k, b: p.b, cia: codigoCia(p.cia), hp: hp || "" }, ci ? { i: ci } : {});
   }
 
-  // Endereço da página com a pesquisa (o mesmo que o Entur monta com os campos mv_*).
+  // Endereço da página com a pesquisa (o mesmo que o Entur monta com os campos mv_*). A companhia só vai quando não é "todas":
+  // o endereço das pesquisas guardadas antes de 30/12/2026 continua igual.
   function linkPesquisa(f, id) {
     var p = pesquisaDe(f);
-    return "?t=" + p.t + "&p=" + periodoLink(p.p) + (p.de ? "&de=" + p.de.replace(/-/g, "") : "") + (p.ate ? "&ate=" + p.ate.replace(/-/g, "") : "") + "&a=" + p.a + "&c=" + p.c + (/\d/.test(p.i) ? "&i=" + p.i : "") + "&k=" + p.k + "&b=" + p.b + (id ? "&id=" + id : "");
+    return "?t=" + p.t + "&p=" + periodoLink(p.p) + (p.de ? "&de=" + p.de.replace(/-/g, "") : "") + (p.ate ? "&ate=" + p.ate.replace(/-/g, "") : "") + "&a=" + p.a + "&c=" + p.c + (/\d/.test(p.i) ? "&i=" + p.i : "") + "&k=" + p.k + "&b=" + p.b + (p.cia !== "todas" ? "&cia=" + codigoCia(p.cia) : "") + (id ? "&id=" + id : "");
   }
 
   function dmA(iso) { return iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4); }
