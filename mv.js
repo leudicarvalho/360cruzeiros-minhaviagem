@@ -99,12 +99,14 @@
   // conferido no Visual Tour em 21/12, o Costa Diadema 07/02/2027 cobra o 3º hóspede (cabine 12.592 com 2, 16.917 com 3).
   // ANTES: Última hora era uma data do Quando (valia sozinha) e Bebidas grátis um botão do cartão Bebidas, que não ficava salvo.
   var PROMOS = { uh: { nome: "Última hora" }, dr1: { nome: "Bebidas básicas grátis", b: "basico" },   // nome com "básicas" (Leonardo 21/12/2026: "acho que troca"; ANTES "Bebidas grátis")
-    dr2: { nome: "Bebidas premium grátis", b: "premium" }, cr1: { nome: "Crédito a bordo" }, cu1: { nome: "Com cupom" } };
+    dr2: { nome: "Bebidas premium grátis", b: "premium" }, cr1: { nome: "Crédito a bordo" }, cu1: { nome: "Com cupom" }, pv1: { nome: "Pré-venda 27/28" } };
   // COM CUPOM (Leonardo, 22/12/2026: "faz a faixa com o botão 'Com cupom'"): cu1 = saídas em que o cupom de agência do dia
   // (hoje NATAL20, ocup[N].cup) baixa o preço de uma cabine da pesquisa. No link e no Entur vai como "cr2" (a trava do fluxo
   // 1424 só aceita dr, cr e fn no início), como a Última hora vai como fn1. Cupom acaba = botão e faixa somem sozinhos.
-  var ORDEM_PROMO = ["dr1", "dr2", "cr1", "cu1", "uh"];
-  var PROMO_LINK = { uh: "fn1", cu1: "cr2" }, PROMO_LIDO = { fn1: "uh", cr2: "cu1" };
+  // PRÉ-VENDA 27/28 DA COSTA (Leonardo, 30/12/2026, tarefa 862: "Tá seguindo como foi da MSC nos 20% do cupom?"; "Sim, pode fazer"):
+  // pv1 = o mesmo padrão do cupom, nas 5 partes. No link e no Entur vai como "cr3". Regras em PREVENDA, mais abaixo.
+  var ORDEM_PROMO = ["dr1", "dr2", "cr1", "cu1", "pv1", "uh"];
+  var PROMO_LINK = { uh: "fn1", cu1: "cr2", pv1: "cr3" }, PROMO_LIDO = { fn1: "uh", cr2: "cu1", cr3: "pv1" };
   function ePromo(x) { return !!PROMOS[x]; }
   function promosDe(f) { return lerPeriodo(f && f.p).filter(ePromo); }
   function semPromos(ps) { return ps.filter(function (x) { return !ePromo(x); }); }
@@ -450,6 +452,25 @@
     selo: function (cod) { return "Cupom " + cod + " aplicado"; },   // Leonardo, 21/12/2026: sem % (ANTES "Cupom NATAL20: 14% a menos", o 20 do nome confundia)
     dica: "Desconto de agência já aplicado no preço, só na tarifa do cruzeiro (não nas taxas). Vale enquanto o cupom estiver ativo."
   };
+  // PRÉ-VENDA 27/28 DA COSTA (30/12/2026, tarefa 862): 30% só na tarifa do cruzeiro, de 16/12/2026 a 28/02/2027 ou 50 cabines por saída, em
+  // todas as saídas 27/28 do Diadema, interna, externa e varanda (suíte fora). O desconto JÁ ESTÁ no preço lido (conferido em 30/12 nas
+  // 21 saídas): aqui é só a marca, nenhuma conta muda. O preço sem ele não vem na leitura, por isso não há valor economizado. Some
+  // sozinha depois do "ate", pelo dia de Brasília. O Visual Tour não diz quando as 50 cabines acabam. Costa prorrogou = mudar o "ate".
+  var PREVENDA = { navio: "Costa Diadema", temporada: "2028", de: "2026-12-16", ate: "2027-02-28", cabines: ["int", "ext", "var"] };
+  var TEXTO_PREVENDA = {
+    msg: "Já com o desconto da pré-venda 27/28",
+    selo: "Pré-venda 27/28 aplicada",
+    etiqueta: "pré-venda",
+    dica: "Desconto da pré-venda já aplicado no preço, só na tarifa do cruzeiro (não nas taxas). Vale até 28/02/2027 ou até acabarem as 50 cabines de cada saída."
+  };
+  function diaBrasilia() { return new Date(Date.now() - 108e5).toISOString().slice(0, 10); }
+  function prevendaVale(hoje) { return (hoje || diaBrasilia()) <= PREVENDA.ate; }
+  // A cabine c da saída s, para a pessoas, está na pré-venda? Só com preço, e lido quando ela já valia.
+  function naPrevenda(s, a, c, hoje) {
+    var o = s && (s.ocup || {})[String(a)];
+    return !!o && prevendaVale(hoje) && s.cia === "Costa" && s.navio === PREVENDA.navio && !s.trav && temporada(mesDe(s.embarque)) === PREVENDA.temporada &&
+      PREVENDA.cabines.indexOf(c) >= 0 && typeof (o.cab || {})[c] === "number" && !(o.dia && o.dia < PREVENDA.de);
+  }
   var VOYAGERS = { botao: "Já viajei com a MSC",
     pergunta: "Já viajei com a MSC. Pode conferir se eu tenho desconto de sócio do MSC Voyagers Club nesta saída?",
     // MARCA DO CARD (Leonardo, 30/12/2026, tarefa 849: "Pode ser assim"): os textos inteiros. x = o que o voyagersNo devolve.
@@ -492,6 +513,7 @@
     } else l.push("💰 " + pp(v));
     // Cupom de agência (21/12/2026): o preço acima já é com ele; a linha diz o código e o preço sem ele, para conferir.
     if (typeof v === "number" && o && o.cupDif && o.cupDif[cab]) l.push("🏷️ " + TEXTO_CUPOM.msg(o.cupCod, rs(o.cupDif[cab])));
+    if (typeof v === "number" && naPrevenda(s, a, cab)) l.push("🏷️ " + TEXTO_PREVENDA.msg);   // pré-venda da Costa (30/12/2026)
     l.push("", "✅ Taxas portuárias e de serviço já incluídas");
     if (o && o.dia) l.push("Preço de " + diaMes(o.dia));
     l.push("", "*" + (pergunta || PERGUNTAS_SAIDA[0]) + "*");   // uma pergunta só, a tocada, em negrito (Leonardo, 21/11/2026)
@@ -660,6 +682,8 @@
     var o = (s.ocup || {})[lotacao(f)];
     return !!o && !!o.cupDif && cabinesDe(f.k).some(function (c) { return o.cupDif[c] > 0; });
   }
+  // Pré-venda da Costa numa das cabines da pesquisa (30/12/2026).
+  function temPrevenda(s, f, hoje) { return cabinesDe(f.k).some(function (c) { return naPrevenda(s, lotacao(f), c, hoje); }); }
   // Faixa do topo (22/12/2026): o código do cupom do dia e em quantas saídas da pesquisa g ele baixa o preço (g = a pesquisa
   // do painel com o período da faixa, ex. "t27.cu1": o mesmo número que a lista mostra ao tocar). Sem cupom = null e a faixa some.
   // VALIDADE DO CUPOM (Leonardo, 29/12/2026: "Sempre colocar essa observação de até quando vai, quando tiver cupom"): o Visual Tour não
@@ -687,10 +711,10 @@
   // a temporada inteira com cu1. Temporada = a aberta se tem cupom, senão a outra que tiver. Devolve {cod, n, t} ou null.
   // ANTES: contava com a companhia, a cabine e o navio do painel e só na temporada aberta (faixa sumia em 27/28, com Costa ou
   // Yacht Club) e o toque, com Com cupom já ligado junto de um mês, só pesquisava (faixa 42, lista 13).
-  function pesquisaDaFaixa(f, t) {
+  function pesquisaDaFaixa(f, t, q) {   // q = a promoção da faixa (30/12/2026: pv1 da pré-venda; sem q, o cupom)
     // t: qualquer número de noites (28/12/2026). ANTES: ficava o "5+ noites" da pesquisa e a faixa dizia 20 em vez de 39.
     return Object.assign({}, f, { a: lotacao(f), t: "todos", cia: "todas", k: "todas", navio: "", b: f.bAntes != null ? f.bAntes : f.b,
-      p: "t" + t.slice(2) + ".cu1", de: "", ate: "", g: "" });
+      p: "t" + t.slice(2) + "." + (q || "cu1"), de: "", ate: "", g: "" });
   }
   function faixaCupom(saidas, hoje, f, aberta) {
     var ts = temporadas(saidas, hoje), ordem = (ts.indexOf(aberta) >= 0 ? [aberta] : []).concat(ts.filter(function (t) { return t !== aberta; }));
@@ -700,10 +724,16 @@
     }
     return null;
   }
+  // Faixa da pré-venda (30/12/2026): igual à do cupom, sempre na temporada dela. Devolve {n, t, ate: "válida até 28/02"} ou null.
+  function faixaPrevenda(saidas, hoje, f) {
+    var n = prevendaVale() ? filtrar(saidas, pesquisaDaFaixa(f, PREVENDA.temporada, "pv1"), hoje).lista.length : 0;
+    return n ? { n: n, t: PREVENDA.temporada, ate: "válida até " + PREVENDA.ate.slice(8) + "/" + PREVENDA.ate.slice(5, 7) } : null;
+  }
   function cumprePromo(x, s, f) {
     if (x === ULTIMA) return !!s.uh;
     if (x === "cr1") return temCredito(s, f);
     if (x === "cu1") return temCupom(s, f);
+    if (x === "pv1") return temPrevenda(s, f);
     return temGratis(s, lotacao(f));   // dr1 e dr2: a saída já passou pelo preparar com o pacote da promoção
   }
   function temGratis(s, a) {
@@ -1494,7 +1524,7 @@
     semanasDoMes: semanasDoMes, somaMes: somaMes, tocarDia: tocarDia, diaDaSemana: diaDaSemana, nomeMesCurto: nomeMesCurto, MESES: MESES,
     LISTAS: LISTAS, PADRAO: PADRAO, CARNAVAL: CARNAVAL, lerPeriodo: lerPeriodo, lerData: lerData, nomeMes: nomeMes,
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
-    lerIdades: lerIdades, codigoIdades: codigoIdades, faltaIdade: faltaIdade, textoIdades: textoIdades, lotacao: lotacao, pesquisaDaQueda: pesquisaDaQueda, textoSemCabine: textoSemCabine, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, msgQuero: msgQuero, saidaQuero: saidaQuero, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA, TEXTO_CUPOM: TEXTO_CUPOM, VOYAGERS: VOYAGERS, comCupom: comCupom,
+    lerIdades: lerIdades, codigoIdades: codigoIdades, faltaIdade: faltaIdade, textoIdades: textoIdades, lotacao: lotacao, pesquisaDaQueda: pesquisaDaQueda, textoSemCabine: textoSemCabine, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, msgQuero: msgQuero, saidaQuero: saidaQuero, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA, TEXTO_CUPOM: TEXTO_CUPOM, TEXTO_PREVENDA: TEXTO_PREVENDA, PREVENDA: PREVENDA, prevendaVale: prevendaVale, naPrevenda: naPrevenda, temPrevenda: temPrevenda, faixaPrevenda: faixaPrevenda, VOYAGERS: VOYAGERS, comCupom: comCupom,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
     PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, temCupom: temCupom, codCupom: codCupom, validadeCupom: validadeCupom, cupomDoDia: cupomDoDia, faixaCupom: faixaCupom, pesquisaDaFaixa: pesquisaDaFaixa, comPacoteDaPromo: comPacoteDaPromo, trocarPacote: trocarPacote, temBebidaGratis: temBebidaGratis,
     incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, voyagersNo: voyagersNo, temGratis: temGratis, gratisOutras: gratisOutras, fraseGratis: fraseGratis,

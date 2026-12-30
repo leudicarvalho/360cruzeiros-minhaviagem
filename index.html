@@ -72,6 +72,7 @@
   .cupom-topo { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 10px; width: 100%; margin-top: 12px; padding: 9px 14px;
     border: 1px solid var(--ouro); border-radius: 14px; background: rgba(248,196,99,.16); color: #fff; font: 600 14px var(--fonte); line-height: 1.3; cursor: pointer; text-align: center; }
   .cupom-topo[hidden] { display: none; }
+  .cupom-topo:not([hidden]) + .cupom-topo { margin-top: 8px; }   /* a da pré-venda embaixo da do cupom (30/12/2026) */
   .cupom-topo b { color: var(--ouro); font-weight: 900; }
   .cupom-topo .ver { display: inline-block; background: linear-gradient(135deg, var(--ouro), var(--ouro-escuro)); color: #10252e; font-weight: 900; font-size: 13.5px; border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
   .cupom-topo:hover .ver { filter: brightness(1.06); }
@@ -292,9 +293,11 @@
   .promos button small { display: block; font-size: 12.5px; font-weight: 600; opacity: .85; margin-top: 2px; }
   .promos button.uh { border-color: #f4b99a; background: #fff1e8; color: #8a2c0d; }
   .promos button.cr { border-color: #e8c98a; background: var(--ouro-claro); color: var(--ouro-texto); }
+  .promos button.pv { border-color: var(--ouro); background: linear-gradient(135deg, #fff7e6, #fde9bf); color: var(--ouro-texto); }   /* pré-venda da Costa, igual ao cupom (30/12/2026) */
   .promos button.cu { border-color: var(--ouro); background: linear-gradient(135deg, #fff7e6, #fde9bf); color: var(--ouro-texto); }
   /* 5 promoções numa linha só no computador (22/12/2026; revisão: no celular ficavam 5 espremidas, ANTES valia em toda tela) */
   @media (min-width: 700px) { .promos.cinco button { flex-basis: calc((100% - 32px) / 5); } }
+  @media (min-width: 700px) { .promos.seis button { flex-basis: calc((100% - 16px) / 3); } }   /* 6 promoções = 2 linhas de 3 (30/12/2026) */
   .promos button.ativo { background: var(--marca); border-color: var(--marca); color: #fff; box-shadow: 0 3px 10px rgba(15,76,92,.3); }
   .promos button.ativo::before { content: '✓ '; }
   @media (max-width: 699px) { .promos button { flex-basis: calc(50% - 4px); font-size: 13.5px; padding: 8px 4px; } }
@@ -362,6 +365,9 @@
   .cab > .tag-cupom { position: absolute; top: -12px; right: 4px; background: var(--ouro); color: #5a3d00; font: 800 11px var(--fonte); line-height: 14px; padding: 0 5px; border-radius: 6px; white-space: nowrap; }
   .cab.cab > .tag-cupom.tag-cupom span { display: inline; font: inherit; color: inherit; }
   .card .cabs.cabs .cab.cab.cab.com-cupom.menor::before { left: 0; right: auto; transform: none; padding-left: 4px; padding-right: 4px; letter-spacing: -.2px; }   /* "Melhor preço" e "com cupom" lado a lado (25/12/2026) */
+  .card .cabs.cabs .cab.cab.cab.com-prevenda.menor::before { left: 0; right: auto; transform: none; padding-left: 3px; padding-right: 3px; letter-spacing: -.3px; }   /* "Melhor preço" e "pré-venda" lado a lado, como no cupom (30/12/2026) */
+  .cab.cab.com-prevenda.menor > .tag-cupom.tag-cupom { right: -6px; padding: 0 3px; letter-spacing: -.3px; }
+  @media (max-width: 345px) { .card .cabs.cabs .cab.cab.cab.com-prevenda.menor::before { content: 'Melhor'; } }   /* 320 px: os dois inteiros não cabem na célula */
   /* TABLET, 700 a 999 px: 2 cartões à vista (Leonardo, 26/12/2026: "corrige o corte no tablet também"). ANTES: 3 cartões de 227 px, com o
      selo do Preço de hoje, o Maior e as abas cortados, e a letra das cabines encolhida para caber. */
   @media (min-width: 700px) and (max-width: 999px) { .grade.grade > :not(.vazio) { flex-basis: calc((100% - 12px) / 2); } .carrossel { max-width: 742px; margin-left: auto; margin-right: auto; } }   /* 742: cartão até 335 px, para o gráfico não passar do teto de 600 */
@@ -1308,6 +1314,7 @@
     <p class="chamada" id="chamada"><small>Carregando os preços de hoje...</small></p>
     <div class="selos"><span id="selo-cia">MSC e Costa</span><span id="selo-ida">Ida e volta por Santos</span><span>Taxas inclusas</span></div>
     <button type="button" class="cupom-topo" id="cupom-topo" hidden></button>
+    <button type="button" class="cupom-topo" id="prevenda-topo" hidden></button>
     <p class="resumo" id="resumo"></p>
   </header>
   <section class="quedas" id="quedas" hidden></section>
@@ -1511,7 +1518,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261230c"></script>
+<script src="mv.js?v=20261230d"></script>
 <script src="registro.js?v=20261229a"></script>
 <script src="quedas.js?v=20261229t"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
@@ -1728,7 +1735,7 @@
   // Promoções (21/12/2026): quantas saídas da pesquisa do painel (datas, pessoas, cabine, companhia) cada uma traz sozinha.
   var DICA_PROMO = { uh: 'Embarque em até 30 dias e preço que caiu', dr1: 'A bebida sai pelo preço da cabine sem bebida',
     dr2: 'O pacote premium sai pelo preço da cabine sem bebida', cr1: 'Crédito para gastar a bordo',
-    cu1: 'Cupom de desconto da agência já aplicado no preço (só na tarifa do cruzeiro, não nas taxas)' };
+    cu1: 'Cupom de desconto da agência já aplicado no preço (só na tarifa do cruzeiro, não nas taxas)', pv1: MV.TEXTO_PREVENDA.dica };
   // Pacote da conta = o que o clique vai deixar: com uma promoção de bebida ligada, as outras devolvem o pacote de antes (23/12/2026).
   function pacoteBase() { return e.bAntes != null ? e.bAntes : e.b; }
   function contarPromo(q, troca) {
@@ -1771,23 +1778,38 @@
     clicarQuando('cu1');   // liga o cupom na temporada aberta e devolve o pacote de antes de uma Bebidas grátis
     $('pesquisar').onclick();
   };
+  // Faixa da pré-venda 27/28 da Costa (30/12/2026, tarefa 862): igual à do cupom, embaixo dela. Some sozinha depois da data.
+  function faixaPrevenda() {
+    var el = $('prevenda-topo'), c = dados && temporadaAberta ? MV.faixaPrevenda(dados.saidas, dados.leitura, e) : null;
+    el.hidden = !c;
+    if (c) el.innerHTML = '<span><b>Promoção da Costa</b> · Pré-venda 27/28 já aplicada no preço de ' + c.n + (c.n === 1 ? ' saída' : ' saídas') +
+      ' · <b style="white-space:nowrap">' + c.ate + '</b></span><span class="ver">Ver as saídas da pré-venda</span>';
+  }
+  $('prevenda-topo').onclick = function () {
+    temporadaAberta = MV.PREVENDA.temporada;
+    e.p = ''; e.de = ''; e.ate = ''; e.cia = 'todas'; e.k = 'todas'; e.navio = ''; e.g = ''; e.t = 'todos';   // a mesma pesquisa que a faixa conta
+    clicarQuando('pv1');
+    $('pesquisar').onclick();
+  };
   function montarPromos() {
     var on = promosE(), html = '';
     if (MV.lotacao(e) !== '5') MV.ORDEM_PROMO.forEach(function (q) {
       var n = contarPromo(q), ativo = on.indexOf(q) >= 0;
+      if (q === 'pv1' && !ativo && !MV.prevendaVale()) return '';   // pré-venda acabou: o botão some, menos para desmarcar uma pesquisa guardada (30/12/2026)
       // TODAS AS PROMOÇÕES SEMPRE À VISTA (Leonardo, 22/12/2026: "Já deixa os dois, e quando não tiver o premium, daí mostra 0
       // [...] vão ficar todas as promoções possíveis"; "mostre o cupom que está sendo do momento"): os 5 botões aparecem sempre,
       // sem saída = "0 saídas" (e a outra temporada); o Com cupom leva o código do dia ("Cupom NATAL20"). ANTES: botão sumia sem
       // saída no dia, e com 0 na pesquisa dizia o motivo ("nenhuma com pacote premium · 1 sem esse pacote", semPromoTxt).
       var cod = q === 'cu1' ? MV.codCupom(dados.saidas) : null;
       var nome = q === 'uh' ? 'Última hora · preço caiu' : cod ? 'Cupom ' + cod : MV.PROMOS[q].nome;
-      html += '<button data-q="' + q + '" class="' + (q === 'uh' ? 'uh' : q === 'cr1' ? 'cr' : q === 'cu1' ? 'cu' : 'dr') + (ativo ? ' ativo' : '') + '" title="' + DICA_PROMO[q] + '">' + nome +
+      html += '<button data-q="' + q + '" class="' + (q === 'uh' ? 'uh' : q === 'cr1' ? 'cr' : q === 'cu1' ? 'cu' : q === 'pv1' ? 'pv' : 'dr') + (ativo ? ' ativo' : '') + '" title="' + DICA_PROMO[q] + '">' + nome +
         '<small>' + n + (n === 1 ? ' saída' : ' saídas') + (q === 'uh' ? ' · 30d até a saída' : outrasPromo(q)) + '</small></button>';
     });
     $('promos').innerHTML = html;
     $('promos').classList.toggle('cinco', (html.match(/<button/g) || []).length === 5);
+    $('promos').classList.toggle('seis', (html.match(/<button/g) || []).length === 6);
     $('sec-promo').hidden = !html;
-    faixaCupom();
+    faixaCupom(); faixaPrevenda();
     $('promo-etiq').textContent = on.indexOf('uh') >= 0 ? 'uma por vez' : 'só nas datas marcadas acima';
   }
   // FINS DE SEMANA SEPARADO DOS MESES (Leonardo, 19/12/2026: "não quero mais que a pesquisa de fins de semana seja unida com os
@@ -2082,9 +2104,12 @@
       // O "p/pessoa" FICA COM CUPOM (Leonardo, 26/12/2026: "quando tem cupom não aparece por pessoa"): a etiqueta
       // vai na borda de cima da célula, como já era no Yacht Club. ANTES: no lugar dele.
       var cupBorda = dif && c !== troca ? '<i class="tag-cupom"><span>com </span>cupom</i>' : '';
+      // PRÉ-VENDA DA COSTA (30/12/2026, tarefa 862): a mesma etiqueta do cupom, em cada cabine com o desconto. O preço já vem com ele.
+      var pv = !dif && MV.naPrevenda(s, a, c);
+      if (pv && c !== troca) cupBorda = '<i class="tag-cupom">' + esc(MV.TEXTO_PREVENDA.etiqueta) + '</i>';
       var rotulo = ycn ? '<i class="ycn"> · ' + esc(ycn) + '</i>' : '<i> · ' + (cabs.length > 1 ? 'p/pessoa' : 'por pessoa') + '</i>';
       var dica = (ycn ? MV.nomeCab(s, a, c) + (dif ? '. ' : '') : '') + (dif ? 'De ' + reais(deP) + ' por ' + reais(t / a) + ' por pessoa, com o cupom ' + o.cupCod : '');
-      return '<div class="cab' + esc1 + (c === 'yc' || c === 'yc2' ? ' yc' : '') + (dif ? ' com-cupom' : '') + '"' + (dica ? ' title="' + esc(dica) + '"' : '') + '><small>' + NOME[c] + rotulo + '</small><div class="cab-v"><b' + (t / a >= 10000 || ate ? ' class="longo"' : '') + '>' + parc(t / a, ate) + '</b>' +
+      return '<div class="cab' + esc1 + (c === 'yc' || c === 'yc2' ? ' yc' : '') + (dif ? ' com-cupom' : pv ? ' com-prevenda' : '') + '"' + (dica ? ' title="' + esc(dica) + '"' : '') + '><small>' + NOME[c] + rotulo + '</small><div class="cab-v"><b' + (t / a >= 10000 || ate ? ' class="longo"' : '') + '>' + parc(t / a, ate) + '</b>' +
         // TOTAL DIZ DE QUANTAS PESSOAS É (Leonardo, 26/12/2026: "tem que deixar claro que é para todas as pessoas"): "Total 2 pessoas 4.464".
         // Com criança, e no celular estreito, sai a palavra "Total" (.tot-t) para caber. ANTES: "Total 4.464".
         ('<span class="tot"><i class="tot-r">' + (a > 1 ? '<i class="tot-t' + (ate ? ' fora' : '') + '">Total </i>' + a + ' pessoas' : 'Total') + '</i> <i class="tot-v">' + ate + reais(t).replace('R$ ', '<i class="so-pc">R$ </i>') + '</i></span>') + '</div>' + cupBorda + selo(c) + barraVendida(s, c) + '</div>';
@@ -2141,12 +2166,12 @@
       '<div class="cabs' + (troca ? ' troca' : cabs.length === 1 ? ' uma' : cabs.length === 5 ? ' cinco' : '') + '"' + (troca && alturaCabs[s.id] ? ' style="height:' + alturaCabs[s.id] + 'px"' : '') + '>' + celulas + '</div><p class="pp' + (mb.length ? ' soft' : '') + '">' + nota + '</p>' +
       (temCrianca() ? '<div class="cri"><b>Com criança pode sair menos.</b> O valor depende da idade de cada uma.' +
         '<a class="btn" href="' + esc(linkWhats(MV.msgIdades(s, f, menor || cabs[0]))) + '" target="_blank" rel="noopener">Valor exato com as idades</a></div>' : '') +
-      seloGratis(s, a, cabs, menor) + detalhe(s) + seloVendido(s, cabDetalhe[s.id] || menorCabine(s), cabs, function (c) { return typeof MV.total(s, a, c, f.b) === 'number'; }) + seloCredito(s, a, cabs, menor) + (seloVoyagers(s, a, cabs, menor) || seloCupom(s, a, cabs, menor)) + '</div>';
+      seloPrevenda(s, a, cabs, menor) + seloGratis(s, a, cabs, menor) + detalhe(s) + seloVendido(s, cabDetalhe[s.id] || menorCabine(s), cabs, function (c) { return typeof MV.total(s, a, c, f.b) === 'number'; }) + seloCredito(s, a, cabs, menor) + (seloVoyagers(s, a, cabs, menor) || seloCupom(s, a, cabs, menor)) + '</div>';
   }
 
   // Frase "Varanda: só R$ X a mais que interna com pacote" na borda de baixo do card, como o crédito a bordo: não muda a altura (19/12/2026).
   function seloGratis(s, a, cabs, menor) {
-    if (seloCredito(s, a, cabs, menor) || seloVoyagers(s, a, cabs, menor) || seloCupom(s, a, cabs, menor)) return '';   // mesmo lugar: o crédito a bordo, a marca do Voyagers e o cupom vêm primeiro
+    if (seloCredito(s, a, cabs, menor) || seloVoyagers(s, a, cabs, menor) || seloCupom(s, a, cabs, menor) || seloPrevenda(s, a, cabs, menor)) return '';   // mesmo lugar: o crédito a bordo, a marca do Voyagers e o cupom vêm primeiro
     var t = f.b !== 'premium' && cabs.indexOf('var') >= 0 && !temCrianca() ? MV.fraseGratis(s, a) : '';
     return t ? '<span class="credito frase-gratis" title="Por pessoa: Varanda com bebidas grátis, comparada com a Interna com o pacote alcoólico básico">' + esc(t) + '</span>' : '';
   }
@@ -2161,6 +2186,12 @@
     var com = cabs.filter(function (c) { return d[c] && typeof o.cab[c] === 'number'; });
     if (!com.length) return '';
     return '<span class="credito cupom" title="' + esc(MV.TEXTO_CUPOM.dica) + '">' + esc(MV.TEXTO_CUPOM.selo(o.cupCod)) + '</span>';
+  }
+
+  // PRÉ-VENDA DA COSTA (30/12/2026, tarefa 862): "Pré-venda 27/28 aplicada" no lugar do selo do cupom, sem %; o crédito a bordo vem primeiro.
+  function seloPrevenda(s, a, cabs, menor) {
+    if (seloCredito(s, a, cabs, menor) || !cabs.some(function (c) { return MV.naPrevenda(s, a, c); })) return '';
+    return '<span class="credito cupom" title="' + esc(MV.TEXTO_PREVENDA.dica) + '">' + esc(MV.TEXTO_PREVENDA.selo) + '</span>';
   }
 
   // MARCA DO VOYAGERS (Leonardo, 30/12/2026, tarefa 849: "Pode ser assim"): "Já viajou com a MSC? R$ 282 a menos" no lugar do selo do cupom
