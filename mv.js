@@ -1379,6 +1379,14 @@
     return idade >= 0 && idade <= DIAS_IG * 86400000;
   }
 
+  // TODA MENSAGEM DIZ QUE VEIO DO INSTAGRAM (Leonardo, 30/12/2026: "poderia ser lead Instagram orgânico até ele dar um nome"; "Sim,
+  // pode fazer"): quem entrou pelo link do Instagram leva "Vim do Instagram." numa linha própria, no fim. A Fila lê essa frase
+  // (negocio_site.do_instagram) e põe a origem; por isso o começo da mensagem não muda. Texto que já cita o Instagram ou o vídeo fica
+  // como está. ANTES: só o botão ig-whats dizia, e quem tocava em Quero esta saída chegava como "Lead Whatsapp", sem origem.
+  function marcaInstagram(texto, ig) {
+    return ig === true && !/instagram|no (?:seu )?vídeo/i.test(texto) ? texto + "\n\nVim do Instagram." : texto;
+  }
+
   // Dicas da pesquisa sem resultado (Leonardo, 18/12/2026: "dê dicas do que pode mudar... pode só ter um mini cruzeiro, ou
   // pode ter só um cruzeiro de mais noites, pode ser o tipo da cabine"): solta UMA escolha de cada vez (noites, cabine,
   // navio, companhia, datas) e só mostra a dica que faria aparecer saída. Nenhuma sozinha resolve = as dicas gerais.
@@ -1457,7 +1465,7 @@
     PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, temCupom: temCupom, codCupom: codCupom, validadeCupom: validadeCupom, cupomDoDia: cupomDoDia, faixaCupom: faixaCupom, pesquisaDaFaixa: pesquisaDaFaixa, comPacoteDaPromo: comPacoteDaPromo, trocarPacote: trocarPacote, temBebidaGratis: temBebidaGratis,
     incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, temGratis: temGratis, gratisOutras: gratisOutras, fraseGratis: fraseGratis,
     filtrar: filtrar, doCia: doCia, partesCia: partesCia, tocarCia: tocarCia, ciaMarcada: ciaMarcada, nomeCia: nomeCia, esgotadaNa: esgotadaNa, outraComPreco: outraComPreco, maisProximas: maisProximas, pesquisaDe: pesquisaDe, mesmaPesquisa: mesmaPesquisa, montarEnvio: montarEnvio,
-    linkPesquisa: linkPesquisa, resumo: resumo, resumoBarra: resumoBarra, seloCia: seloCia, conferirWhats: conferirWhats, linhaDoTempo: linhaDoTempo };
+    marcaInstagram: marcaInstagram, linkPesquisa: linkPesquisa, resumo: resumo, resumoBarra: resumoBarra, seloCia: seloCia, conferirWhats: conferirWhats, linhaDoTempo: linhaDoTempo };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else raiz.MV = api;
 })(this);

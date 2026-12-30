@@ -1499,7 +1499,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261229t"></script>
+<script src="mv.js?v=20261230a"></script>
 <script src="registro.js?v=20261229a"></script>
 <script src="quedas.js?v=20261229t"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
@@ -1530,7 +1530,7 @@
     var c = String(p.cia || '').toLowerCase().replace('á', 'a');
     return location.origin + '/' + MV.linkPesquisa(p, '') + (/^(msc|costa|tematico)$/.test(c) ? '&cia=' + c : '');
   }
-  function linkWhats(texto) { return 'https://wa.me/' + WHATS + '?text=' + encodeURIComponent(texto); }
+  function linkWhats(texto) { return 'https://wa.me/' + WHATS + '?text=' + encodeURIComponent(MV.marcaInstagram(texto, veioDoInstagram)); }
   function guardar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function ler(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
