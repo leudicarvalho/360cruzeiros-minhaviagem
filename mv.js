@@ -446,7 +446,19 @@
     dica: "Desconto de agência já aplicado no preço, só na tarifa do cruzeiro (não nas taxas). Vale enquanto o cupom estiver ativo."
   };
   var VOYAGERS = { botao: "Já viajei com a MSC",
-    pergunta: "Já viajei com a MSC. Pode conferir se eu tenho desconto de sócio do MSC Voyagers Club nesta saída?" };
+    pergunta: "Já viajei com a MSC. Pode conferir se eu tenho desconto de sócio do MSC Voyagers Club nesta saída?",
+    // MARCA DO CARD (Leonardo, 30/12/2026, tarefa 849: "Pode ser assim"): os textos inteiros. x = o que o voyagersNo devolve.
+    marca: function (x) { return "Já viajou com a MSC? " + rs(x.menos) + " a menos"; },
+    texto: function (x, cabine, pessoas) {
+      var l = ["Quem já viajou com a MSC e tem cadastro no clube dela, o MSC Voyagers Club, paga menos nesta saída: " + rs(x.menos) + " a menos no total da cabine " + cabine + " para " + pessoas + ". O preço do site ainda não tem esse desconto. Viajou e nunca se cadastrou? O cadastro é grátis e ainda dá para aproveitar. Me chama que eu confiro o seu cadastro e confirmo o valor final antes da reserva."];
+      if (x.cupom) l.push("Este valor já conta com o cupom " + x.cupom + ", que soma com o desconto do clube.");
+      if (x.ate) l.push("Este valor é para reservas feitas até " + diaMes(x.ate) + "/" + x.ate.slice(0, 4) + ".");
+      if (x.sel) l.push("Nunca viajou com a MSC? Nesta saída também tem desconto para quem faz o cadastro grátis no clube, enquanto houver vagas na promoção. Me chama que eu confiro.");
+      return l;
+    },
+    whats: function (x, cabine) { return "Já viajei com a MSC e vi " + rs(x.menos) + " a menos na cabine " + cabine + " desta saída. Pode conferir o meu desconto do MSC Voyagers Club?"; },
+    botaoNunca: "Ainda não viajei com a MSC",
+    whatsNunca: "Ainda não viajei com a MSC. Pode conferir o desconto para quem faz o cadastro grátis no clube nesta saída?" };
   // 1ª pergunta trocada em 26/12/2026 (Leonardo: "Pode trocar"): o card já mostra o 12x. ANTES: "Em quantas vezes dá para parcelar?".
   var PERGUNTAS_SAIDA = ["Como funciona o pagamento? Dá para pagar no cartão ou no boleto?",
     "Esse valor já é com tudo incluso? Não tem nenhuma taxa a mais?", "Pode me ajudar a garantir esta cabine?"];
@@ -780,6 +792,19 @@
     var pk = pacote(s, b);
     if (!pk) return undefined;
     return Math.round(v + Number(a) * pk.v);
+  }
+
+  // MARCA DO VOYAGERS (Leonardo, 30/12/2026, tarefa 849): quanto quem já viajou com a MSC paga a menos na cabine mostrada, ou null.
+  // s = a saída já preparada. ocup[N].voy vem do gerar_dados.py com o preço de hoje de cada cabine e pacote; só vale quando ele é o
+  // MESMO preço que o card mostra (cabine sem bebida, ou a tarifa que já traz o pacote): na dúvida, sem marca. hoje (dia do aparelho)
+  // depois da data limite = sem marca, até a leitura nova. O preço nunca muda. ANTES: não existia.
+  function voyagersNo(s, a, cab, b, hoje) {
+    var o = s && (s.ocup || {})[String(a)], y = o && o.voy, x = y && incluso(s, a, cab), yc = cab === "yc" || cab === "yc2";
+    if (!y || !cab || typeof total(s, a, cab, b) !== "number") return null;
+    var e = (y[x && !yc ? x.nivel : "cab"] || {})[cab], g = s.voy || {};
+    if (!e || Math.abs(Math.floor(e[0]) - o.cab[cab]) > 0.5 || !(Math.round(e[1]) >= 1)) return null;
+    if (e[2] === "e" && (!g.ate || (hoje && hoje > g.ate))) return null;
+    return { menos: Math.round(e[1]), cupom: e[2] === "c" && o.cup ? o.cup.cod : "", ate: e[2] === "e" ? g.ate : "", sel: !!g.sel };
   }
 
   // Preço que ordena a saída: o da cabine escolhida; "todas" = a cabine mais em conta disponível.
@@ -1463,7 +1488,7 @@
     lerIdades: lerIdades, codigoIdades: codigoIdades, faltaIdade: faltaIdade, textoIdades: textoIdades, lotacao: lotacao, pesquisaDaQueda: pesquisaDaQueda, textoSemCabine: textoSemCabine, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, msgQuero: msgQuero, saidaQuero: saidaQuero, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA, TEXTO_CUPOM: TEXTO_CUPOM, VOYAGERS: VOYAGERS, comCupom: comCupom,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
     PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, temCupom: temCupom, codCupom: codCupom, validadeCupom: validadeCupom, cupomDoDia: cupomDoDia, faixaCupom: faixaCupom, pesquisaDaFaixa: pesquisaDaFaixa, comPacoteDaPromo: comPacoteDaPromo, trocarPacote: trocarPacote, temBebidaGratis: temBebidaGratis,
-    incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, temGratis: temGratis, gratisOutras: gratisOutras, fraseGratis: fraseGratis,
+    incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, voyagersNo: voyagersNo, temGratis: temGratis, gratisOutras: gratisOutras, fraseGratis: fraseGratis,
     filtrar: filtrar, doCia: doCia, partesCia: partesCia, tocarCia: tocarCia, ciaMarcada: ciaMarcada, nomeCia: nomeCia, esgotadaNa: esgotadaNa, outraComPreco: outraComPreco, maisProximas: maisProximas, pesquisaDe: pesquisaDe, mesmaPesquisa: mesmaPesquisa, montarEnvio: montarEnvio,
     marcaInstagram: marcaInstagram, linkPesquisa: linkPesquisa, resumo: resumo, resumoBarra: resumoBarra, seloCia: seloCia, conferirWhats: conferirWhats, linhaDoTempo: linhaDoTempo };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
