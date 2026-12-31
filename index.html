@@ -1531,6 +1531,7 @@
   var GUARDA_SALVAR = 'https://mv-pesquisas.360cruzeiros.workers.dev/salvar';
   var CALCULADORA = 'calculadora/';   // passo 4B; recebe ?id=<código>&adultos=&cia=&noites=&saida= (calculadora/calc.js, lerLink)
   var NOME = MV.NOME_CABINE;
+  var minuscPacote = function (n) { return MV.minusc(MV.rotulo(n)).replace('all Inclusive', 'All Inclusive'); };   // All Inclusive é nome próprio (31/12/2026)
 
   function $(id) { return document.getElementById(id); }
   // PARCELA EM 12x (Leonardo, 26/12/2026: "divulgar o 12 vezes, não o preço cheio por pessoa"): valor por pessoa dividido por 12, sem
@@ -2087,7 +2088,7 @@
     cabs.forEach(function (c) { var t = MV.total(s, a, c, f.b); if (typeof t === 'number' && (menor === null || t < MV.total(s, a, menor, f.b))) menor = c; });
     // Selo "Bebida inclusa" (22/11/2026): a cabine só vende com o pacote na tarifa; o nome do pacote vai na dica e na nota.
     // Yacht Club sem o selo no card (14/12/2026): o selo passava do teto de altura; a bebida aparece na linha cinza e no histórico.
-    var selo = function (c) { var x = c !== 'yc' && c !== 'yc2' && MV.incluso(s, a, c); if (x && x.gratis) return '<em class="cab-inc gratis" title="Pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' grátis: o mesmo preço da cabine sem bebidas">Bebidas grátis</em>'; return x ? '<em class="cab-inc" title="Pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' incluso na tarifa">Bebida inclusa</em>' : ''; };
+    var selo = function (c) { var x = c !== 'yc' && c !== 'yc2' && MV.incluso(s, a, c); if (x && x.gratis) return '<em class="cab-inc gratis" title="Pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' grátis: o mesmo preço da cabine sem bebidas">Bebidas grátis</em>'; return x ? '<em class="cab-inc" title="Pacote ' + esc(minuscPacote(x.nome)) + ' incluso na tarifa">' + (s.cia === 'Costa' && x.nome === 'All Inclusive' ? 'All Inclusive' : 'Bebida inclusa') + '</em>' : ''; };
     var celulas = cabs.map(function (c) {
       var t = MV.total(s, a, c, f.b), esc1 = c === menor && cabs.length > 1 ? ' menor' : '';
       var fantasma = '<span class="cab-fantasma" aria-hidden="true">Total</span>';   // guarda a linha do Total
@@ -2137,7 +2138,7 @@
     if (s.trav) nota = '<span class="voo-parte">' + (s.trav === 's' ? 'Voo de volta' : 'Voo de ida') + ' à parte.</span> ' + nota.replace(/^(<span class="so-pc">)?Cabine para (<\/span>)?/, '').replace(/<span class="so-pc">[^<]*<\/span>/g, '');   // uma linha só: o teto de altura
     // Linha cinza sem o 12x (Leonardo, 26/12/2026: "não precisa mostrar 12 vezes, só o escrito antigo"). ANTES, por algumas horas:
     // "12x por pessoa, sem juros. Total 2 adultos, com taxas".
-    cabs.forEach(function (c) { var x = MV.incluso(s, a, c); if (x && o && (c in o.cab) && o.cab[c] !== null) nota += '<span class="so-pc">. ' + NOME[c] + ' com o pacote ' + esc(MV.minusc(MV.rotulo(x.nome))) + ' ' + (x.gratis ? 'grátis' : 'incluso na tarifa') + '</span>'; });   // no celular fica só o selo (altura do card)
+    cabs.forEach(function (c) { var x = MV.incluso(s, a, c); if (x && o && (c in o.cab) && o.cab[c] !== null) nota += '<span class="so-pc">. ' + NOME[c] + ' com o pacote ' + esc(minuscPacote(x.nome)) + ' ' + (x.gratis ? 'grátis' : 'incluso na tarifa') + '</span>'; });   // no celular fica só o selo (altura do card)
     // SEM ÁLCOOL (Leonardo, 25/12/2026, tarefa 747: "Aprovo tudo"): o preço é o do pacote sem álcool; Easy e Premium Extra aparecem só
     // quando saem mais baratos, na cabine mais em conta do card, com o link da calculadora. ANTES: o card mostrava o preço do Easy.
     var mb = f.b === 'soft' && menor && !temCrianca() ? MV.maisBaratosQueSoft(s, a, menor) : [];
