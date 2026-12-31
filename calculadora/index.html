@@ -434,7 +434,7 @@
 <script src="../mv.js?v=20261231a"></script>
 <script src="calc.js?v=20261227c"></script>
 <script src="../registro.js?v=20261229a"></script>  <!-- registro de uso por visita (18/12/2026) -->
-<script src="instagram.js?v=20261229a"></script>  <!-- versão do Instagram, só com ?o=ig (24/12/2026) -->
+<script src="instagram.js?v=20261231a"></script>  <!-- versão do Instagram, só com ?o=ig (24/12/2026) -->
 <script src="guia.js?v=20261224a"></script>  <!-- entrada do guia em PDF, só com ?o=guia (24/12/2026) -->
 <script>
 (function () {
@@ -459,6 +459,12 @@
   // vi=ig (veio da página) ou o=ig (entrou direto): a mensagem diz "Vim do Instagram." (30/12/2026, MV.marcaInstagram).
   var doInstagram = /[?&](?:vi|o)=ig(&|$)/.test(location.search);
   function linkWhats(texto) { return 'https://wa.me/' + WHATS + '?text=' + encodeURIComponent(MV.marcaInstagram(texto, doInstagram)); }
+  // Abre o WhatsApp no próprio toque (depois de uma espera o celular bloqueia; 31/12/2026).
+  function abrirWhats(href) {
+    var a = document.createElement('a');
+    a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.hidden = true;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
 
   var link = C.lerLink(location.search);
   // LINK DA 1ª MENSAGEM DO SEM ÁLCOOL (25/12/2026, tarefa 747): l = o código do link curto da página dele. A pesquisa guardada traz o
@@ -1208,20 +1214,21 @@
       var campo = el("input", { type: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "(11) 99999-9999", id: "c-whats" });
       var hp = el("input", { type: "text", tabindex: "-1", autocomplete: "off", "aria-hidden": "true", "class": "hp" });
       var erro = el("p", { "class": "erro", hidden: "hidden" });
-      var ok = el("button", { type: "button", "class": "btn", texto: "Guardar minha escolha" });
-      var pelo = el("button", { type: "button", "class": "btn-sec", texto: "Prefiro mandar pelo WhatsApp" });
+      // UM BOTÃO SÓ (Leonardo, 31/12/2026, tarefa 864): guarda a escolha E abre o WhatsApp com a mensagem escrita. ANTES: "Guardar minha
+      // escolha", que não abria o WhatsApp, e "Prefiro mandar pelo WhatsApp".
+      var ok = el("button", { type: "button", "class": "btn", texto: "Receber minha conta no WhatsApp" });
       ok.onclick = function () {
         var c = MV.conferirWhats(campo.value);
         if (!c.num) { erro.textContent = c.motivo; erro.hidden = false; return; }
         guardar("mv_whats", c.num);
         fecharJanela();
         enviar(nivel, ciaId, c.num, hp.value);
+        abrirWhats(linkWhats(msgQueroCalc(nivel, ciaId, pesquisaDoEnvio(nivel)) || "Oi, Leonardo! Usei a calculadora de bebidas: " + resumoEscolha(nivel, ciaId) + ". Pode me ajudar com o cruzeiro?"));
       };
-      pelo.onclick = function () { janelaWhats(nivel, ciaId, ""); };
       janela([
         el("h2", { texto: "Guardar sua escolha" }),
-        el("p", { texto: "Coloque seu WhatsApp para eu guardar o pacote escolhido e já saber o que você quer quando a gente conversar." }),
-        el("label", { "for": "c-whats", texto: "Seu WhatsApp, com DDD" }), campo, hp, erro, ok, pelo,
+        el("p", { texto: "Coloque seu WhatsApp e me mande a mensagem que já vai escrita." }),
+        el("label", { "for": "c-whats", texto: "Seu WhatsApp, com DDD" }), campo, hp, erro, ok,
       ]);
       setTimeout(function () { try { campo.focus(); } catch (e) {} }, 50);
     }
@@ -1232,7 +1239,7 @@
       function uma() {
         var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
         var t = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
-        return fetch(destino, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo), signal: ctl ? ctl.signal : undefined })
+        return fetch(destino, { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify(corpo), signal: ctl ? ctl.signal : undefined })
           .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error(r.status); });
       }
       return uma().catch(function () { return uma(); });
@@ -1407,7 +1414,7 @@
 
     if (IG) {
       document.getElementById("dia-inteiro").hidden = false;
-      portao = IG.portao({ el: el, estado: estado, caixa: document.getElementById("resultados"), final: document.getElementById("final"), secFinal: document.getElementById("sec-final"), cartao: cartao });
+      portao = IG.portao({ el: el, estado: estado, caixa: document.getElementById("resultados"), final: document.getElementById("final"), secFinal: document.getElementById("sec-final"), cartao: cartao, abrirWhats: function (texto) { abrirWhats(linkWhats(texto)); } });
     }
     tituloCia();
     avisoTaxa();

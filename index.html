@@ -1472,13 +1472,17 @@
          para gravar no CRM (Leonardo, 21/11/2026: "quem abrir por fora também quero que salve"; texto aprovado).
          ANTES: sem WhatsApp o Salvar só guardava no aparelho. -->
     <div id="j-pedir" hidden>
-      <h3>Salvar minha pesquisa</h3>
-      <p>Coloque seu WhatsApp para eu guardar a sua pesquisa.<span id="j-pedir-aviso"> Se o preço dela baixar, eu te aviso por lá.</span></p>
+      <!-- UM BOTÃO SÓ (Leonardo, 31/12/2026, tarefa 864: "Quem faz calculadora, vê preço de site, tem que fazer eles entrarem em contato
+           comigo"): guarda o número E abre o WhatsApp com a mensagem escrita. Sem o aviso de queda (5 adultos ou mais), o título e o
+           botão não falam dele. ANTES: "Salvar minha pesquisa", "Coloque seu WhatsApp para eu guardar a sua pesquisa. Se o preço dela
+           baixar, eu te aviso por lá." e o botão "Salvar", que não abria o WhatsApp. -->
+      <h3 id="j-pedir-titulo">Falta só um toque para ativar o aviso</h3>
+      <p>Coloque seu WhatsApp e me mande a mensagem que já vai escrita. Assim eu guardo a sua pesquisa<span id="j-pedir-aviso"> e te aviso se o preço baixar</span>.</p>
       <label for="j-whats"><b>Seu WhatsApp, com DDD</b></label>
       <input id="j-whats" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999">
       <input id="j-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <p class="erro" id="j-erro"></p>
-      <button class="btn" id="j-salvar">Salvar</button>
+      <button class="btn" id="j-salvar">Ativar pelo WhatsApp</button>
     </div>
     <!-- IDADE DAS CRIANÇAS AO SALVAR (Leonardo, 27/12/2026, tarefa 784, "Aprovo os textos"). ANTES: salvava só a quantidade. -->
     <div id="j-idade" hidden>
@@ -2986,7 +2990,7 @@
     // endereço com a pesquisa salva E o WhatsApp (&w=) ou o código do número (&n=), para o link copiado da barra continuar salvando no CRM
     try { history.replaceState(null, '', location.pathname + MV.linkPesquisa(salva, id) + (w ? '&w=' + w : n ? '&n=' + n : '')); } catch (e) {}
     if (w) {
-      try { fetch(WEBHOOK_SALVAR, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(comOrigem(MV.montarEnvio(p, id, w, hp || ''))) }).catch(function () {}); } catch (e) {}
+      try { fetch(WEBHOOK_SALVAR, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true, body: JSON.stringify(comOrigem(MV.montarEnvio(p, id, w, hp || ''))) }).catch(function () {}); } catch (e) {}
     } else if (n) {
       var corpoN = comOrigem(MV.montarEnvio(p, id, '', hp || '')); delete corpoN.telefone; corpoN.n = n;   // o número fica só no guarda-pesquisas
       salvarPeloN(corpoN);
@@ -2997,8 +3001,11 @@
     $('j-aviso').hidden = al.todas || semAviso();   // com 5+ o aviso não sai (24/12/2026; com criança sai desde 29/12)
     $('j-troca').hidden = semAviso(); $('j-troca-cri').hidden = !semAviso();
     var sq = MV.saidaQuero(listaToda, f);
-    $('j-quero').hidden = !sq;
-    if (sq) $('j-quero').href = linkWhats(MV.msgQuero({ trecho: MV.trecho(sq), navio: sq.navio, embarque: sq.embarque, noites: sq.noites,
+    // 5 ou mais: a janela manda a mesma mensagem do grupo que o Salvar (texto aprovado em 31/12/2026)
+    $('j-quero').hidden = !sq && !semAviso();
+    $('j-quero').textContent = semAviso() ? 'Salvar pelo WhatsApp' : 'Quero esta, chamar no WhatsApp';
+    if (semAviso()) $('j-quero').href = linkWhats('Oi, Leonardo! Salvei minha pesquisa: ' + MV.resumo(p) + '. Pode ver as cabines e o valor para o nosso grupo?');
+    else if (sq) $('j-quero').href = linkWhats(MV.msgQuero({ trecho: MV.trecho(sq), navio: sq.navio, embarque: sq.embarque, noites: sq.noites,
       cabine: MV.nomeCab(sq, adultos(), menorCabine(sq)), pessoas: MV.gente(p), resumo: MV.resumo(p),
       pacote: p.b === 'entender' ? '' : p.b === 'sem' ? MV.NOME_NIVEL.sem : 'com o ' + MV.NOME_NIVEL[p.b] }));   // achado 4: o pacote na lista
     $('j-pedir').hidden = $('j-idade').hidden = true; $('j-pronto').hidden = false;
@@ -3022,10 +3029,12 @@
     } catch (e) { nLink = ''; pedirWhatsSalvar(); }
   }
   function pedirWhatsSalvar() {
-    $('j-idade').hidden = true;
+    var sem = semAviso();
     $('j-erro').textContent = ''; $('j-whats').classList.remove('falta');
-    $('j-pedir-aviso').hidden = semAviso();
-    $('j-pronto').hidden = true; $('j-pedir').hidden = false;
+    $('j-pedir-titulo').textContent = sem ? 'Salvar minha pesquisa' : 'Falta só um toque para ativar o aviso';
+    $('j-pedir-aviso').hidden = sem;
+    $('j-salvar').textContent = sem ? 'Salvar pelo WhatsApp' : 'Ativar pelo WhatsApp';
+    $('j-pronto').hidden = $('j-idade').hidden = true; $('j-pedir').hidden = false;
     $('janela').hidden = false;
     try { $('j-whats').focus(); } catch (e) {}
   }
@@ -3047,17 +3056,20 @@
   };
   function salvarOuPedir() {
     if (whatsLink || nLink || ler('mv_whats')) { salvarAgora(''); return; }   // com o n do link curto não pede o WhatsApp (21/12/2026)
-    $('j-erro').textContent = ''; $('j-whats').classList.remove('falta');
-    $('j-pedir-aviso').hidden = semAviso();
-    $('j-pronto').hidden = $('j-idade').hidden = true; $('j-pedir').hidden = false;
-    $('janela').hidden = false;
-    try { $('j-whats').focus(); } catch (e) {}
+    pedirWhatsSalvar();
+  }
+  // Abre o WhatsApp no próprio toque (depois de uma espera o celular bloqueia). O link entra na página para contar em abriu_wa.
+  function abrirWhats(href) {
+    var a = document.createElement('a');
+    a.id = 'j-salvar-wa'; a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.hidden = true;
+    document.body.appendChild(a); a.click(); a.remove();
   }
   $('j-salvar').onclick = function () {
     var r = MV.conferirWhats($('j-whats').value);
     if (!r.num) { $('j-erro').textContent = r.motivo; $('j-whats').classList.add('falta'); return; }
     whatsLink = r.num; guardar('mv_whats', r.num);
     salvarAgora($('j-hp').value);
+    abrirWhats($('j-quero').hidden ? linkWhats('Oi, Leonardo! Salvei minha pesquisa: ' + MV.resumo(salva) + '. Pode me ajudar?') : $('j-quero').href);
   };
   $('j-whats').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('j-salvar').onclick(); });
   function abrirPerguntas(id, cab) {

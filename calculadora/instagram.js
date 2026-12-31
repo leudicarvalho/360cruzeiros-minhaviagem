@@ -55,6 +55,13 @@
       fora: n.fora, caso: caso, comprou: comprou, hp: String(hp || ""), ts: String(ts || "") };
   }
 
+  // A mensagem que a pessoa manda pelo WhatsApp (31/12/2026, tarefa 864). O começo é reconhecido pela Fila (coordena.SALVAR).
+  function mensagem(n) {
+    var gente = [n.adultos + (n.adultos === 1 ? " adulto" : " adultos")];
+    if (n.criancas) gente.push(n.criancas + (n.criancas === 1 ? " criança" : " crianças"));
+    return "Oi, Leonardo! Usei a calculadora de bebidas: " + (n.cia === "costa" ? "Costa" : "MSC") + ", " + n.noites + (n.noites === 1 ? " noite" : " noites") + ", " + gente.join(" e ") + ". Pode me mandar os valores?";
+  }
+
   // ---- Tela (só no navegador) ----
   // t = o que o index.html empresta: { el, estado, caixa (#resultados), final (#final), secFinal, cartao(r, textos) }; a
   // preferência é a mesma da original (t.estado.preferencia). Devolve { mostrar(r), limpar() }, chamados a cada mudança na tela.
@@ -151,7 +158,7 @@
     // true = mandou agora; false = já tinha mandado há pouco; null = não deu (a tela mostra o resultado do mesmo jeito).
     function mandar(corpo) {
       var ctl = raiz.AbortController ? new AbortController() : null, tempo = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
-      return fetch(GUARDA_IG, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(corpo), signal: ctl ? ctl.signal : undefined })
+      return fetch(GUARDA_IG, { method: "POST", headers: { "Content-Type": "text/plain" }, keepalive: true, body: JSON.stringify(corpo), signal: ctl ? ctl.signal : undefined })
         .then(function (r) { if (!r.ok) passo("servidor:" + r.status, true); return r.ok ? r.json() : null; })
         .then(function (d) { clearTimeout(tempo); if (d) passo(d.nova === true ? "servidor:ok" : "servidor:repetido", true); return d ? d.nova === true : null; })
         .catch(function () { clearTimeout(tempo); passo("servidor:sem-rede", true); return null; });
@@ -181,8 +188,16 @@
       t.caixa.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     function avisar(texto, falta) { if (g.toque === 0 || falta) passo("faltou:" + (falta === true ? "whats" : falta || "resposta")); g.aviso = texto; g.falta = falta === true ? "whats" : falta || ""; g.aguarda = false; if (ultimo) mostrar(ultimo); }
-    // Botão "Ver o resultado". Também é chamado sozinho quando a pessoa marca a caixinha.
-    function verResultado() {
+    // Abre o WhatsApp com a mensagem escrita, uma vez por número e só no toque da pessoa (o celular bloqueia depois de uma espera).
+    function chamarNoWhats() {
+      if (!t.abrirWhats || g.chamou === g.num) return;
+      g.chamou = g.num; passo("abriu_whats");
+      t.abrirWhats(mensagem(numeros(ultimo)));
+    }
+    // UM BOTÃO SÓ (Leonardo, 31/12/2026, tarefa 864: "Quem faz calculadora [...] tem que fazer eles entrarem em contato comigo"):
+    // manda a conta, abre o WhatsApp e o resultado aparece aqui. ANTES: "Ver o resultado", sem abrir o WhatsApp.
+    // Também é chamado sozinho quando a pessoa marca a caixinha (sem o toque: aí não abre o WhatsApp).
+    function verResultado(toque) {
       if (g.aguarda || !ultimo) return;
       passo("tocou");
       if (!g.comprou) return avisar("Responda se você já comprou o cruzeiro.");
@@ -193,6 +208,13 @@
       if (!TEL_WORKER.test(w.num)) return avisar("Confira o número do seu WhatsApp.", true);
       g.num = w.num; g.aviso = ""; g.falta = ""; g.aguarda = true;
       mostrar(ultimo);
+      if (prova.codigo) {   // o envio sai ANTES de abrir o WhatsApp, que põe esta página em segundo plano
+        passo("prova:ok");
+        enviar().then(abrirResultado);
+        if (toque) chamarNoWhats();
+        return;
+      }
+      if (toque) chamarNoWhats();
       esperarProva().then(function (ts) {
         if (!ultimo) { g.aguarda = false; return; }   // zerou a lista enquanto esperava: nada sai
         if (faltaPref()) return avisar("Responda como você prefere pedir a bordo.");
@@ -220,9 +242,9 @@
       campo.oninput = function () { g.telefone = campo.value; passo("whats"); limpa(); };
       var mel = el("input", { type: "text", name: "site", tabindex: "-1", autocomplete: "off" });
       mel.value = g.hp; mel.oninput = function () { g.hp = mel.value; };
-      var ver = el("button", { type: "button", "class": "btn", texto: g.aguarda ? "Aguarde..." : "Ver o resultado" });
+      var ver = el("button", { type: "button", "class": "btn", texto: g.aguarda ? "Aguarde..." : "Receber minha conta no WhatsApp" });
       ver.disabled = g.aguarda;
-      ver.onclick = verResultado;
+      ver.onclick = function () { verResultado(true); };
       t.caixa.innerHTML = "";
       t.secFinal.classList.add("oculto");
       t.caixa.appendChild(el("section", { id: "ig" }, [
@@ -230,7 +252,7 @@
         el("div", { "class": "pergunta" }, [p("Você já comprou o cruzeiro?"), opcoes([["nao", "Ainda não"], ["direto", "Sim, direto na companhia"], ["agencia", "Sim, com uma agência"]], g.comprou, function (v) { g.comprou = v; limpa(); })]),
         perguntaPref(r) ? pergunta(r, limpa) : null,
         el("div", { "class": "pergunta confirmar" }, [
-          p("Coloque seu nome e seu WhatsApp para ver o que compensa e os valores. Eu te mando a conta por lá também."),
+          p("Coloque seu nome e seu WhatsApp e me mande a mensagem que já vai escrita. O resultado abre aqui e eu te respondo com os valores."),
           el("label", { "for": "ig-nome" }, ["Seu nome", campoNome]),
           el("label", { "for": "ig-whats" }, ["Seu WhatsApp, com DDD", campo]),
           el("div", { "class": "mel", "aria-hidden": "true" }, [mel])]),
@@ -262,6 +284,6 @@
     return { mostrar: mostrar, limpar: limpar };
   }
 
-  var api = { ativo: ativo, reais: reais, numeros: numeros, casoDe: casoDe, prefDe: prefDe, perguntaPref: perguntaPref, resultado: resultado, montarCorpo: montarCorpo, limpaNome: limpaNome, portao: portao, GUARDA_IG: GUARDA_IG, NOITES: NOITES };
+  var api = { ativo: ativo, reais: reais, numeros: numeros, casoDe: casoDe, prefDe: prefDe, perguntaPref: perguntaPref, resultado: resultado, montarCorpo: montarCorpo, mensagem: mensagem, limpaNome: limpaNome, portao: portao, GUARDA_IG: GUARDA_IG, NOITES: NOITES };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.CalcInstagram = api;
 })(this);
