@@ -1518,7 +1518,7 @@
   </div>
 </div>
 
-<script src="mv.js?v=20261230d"></script>
+<script src="mv.js?v=20261231a"></script>
 <script src="registro.js?v=20261229a"></script>
 <script src="quedas.js?v=20261229t"></script>  <!-- registro de uso por visita (18/12/2026) -->  <!-- versão no endereço: o navegador não usa o mv.js antigo guardado (21/11/2026); mude a cada mudança no mv.js -->
 <script>
@@ -1766,7 +1766,13 @@
     cupomFaixa = c;
     el.hidden = !c;
     if (!c) return;
-    var ate = MV.validadeCupom(c.cod, new Date(Date.now() - 108e5).toISOString().slice(0, 10));   // até quando vale, pelo dia de Brasília (Leonardo, 29/12/2026)
+    var dia = new Date(Date.now() - 108e5).toISOString().slice(0, 10);
+    if (c.cods) {   // dois cupons no dia (31/12/2026): cada código com a sua validade
+      el.innerHTML = '<span><b>Cupons de desconto</b> · ' + c.cods.map(function (k) { var v = MV.validadeCupom(k, dia); return esc(k) + (v ? ' (<b style="white-space:nowrap">' + v + '</b>)' : ''); }).join(' e ') +
+        ' já aplicados no preço de ' + c.n + (c.n === 1 ? ' saída' : ' saídas') + ' MSC</span><span class="ver">Ver as saídas com cupom</span>';
+      return;
+    }
+    var ate = MV.validadeCupom(c.cod, dia);   // até quando vale, pelo dia de Brasília (Leonardo, 29/12/2026)
     el.innerHTML = '<span><b>' + (/^NATAL/i.test(c.cod) ? 'Promoção de Natal' : 'Cupom de desconto') + '</b> · Cupom ' + c.cod +
       ' já aplicado no preço de ' + c.n + (c.n === 1 ? ' saída' : ' saídas') + ' MSC' + (ate ? ' · <b style="white-space:nowrap">' + ate + '</b>' : '') + '</span><span class="ver">Ver as saídas com cupom</span>';
   }
@@ -2108,7 +2114,7 @@
       var pv = !dif && MV.naPrevenda(s, a, c);
       if (pv && c !== troca) cupBorda = '<i class="tag-cupom">' + esc(MV.TEXTO_PREVENDA.etiqueta) + '</i>';
       var rotulo = ycn ? '<i class="ycn"> · ' + esc(ycn) + '</i>' : '<i> · ' + (cabs.length > 1 ? 'p/pessoa' : 'por pessoa') + '</i>';
-      var dica = (ycn ? MV.nomeCab(s, a, c) + (dif ? '. ' : '') : '') + (dif ? 'De ' + reais(deP) + ' por ' + reais(t / a) + ' por pessoa, com o cupom ' + o.cupCod : '');
+      var dica = (ycn ? MV.nomeCab(s, a, c) + (dif ? '. ' : '') : '') + (dif ? 'De ' + reais(deP) + ' por ' + reais(t / a) + ' por pessoa, com o cupom ' + MV.codNaCab(o, c) : '');
       return '<div class="cab' + esc1 + (c === 'yc' || c === 'yc2' ? ' yc' : '') + (dif ? ' com-cupom' : pv ? ' com-prevenda' : '') + '"' + (dica ? ' title="' + esc(dica) + '"' : '') + '><small>' + NOME[c] + rotulo + '</small><div class="cab-v"><b' + (t / a >= 10000 || ate ? ' class="longo"' : '') + '>' + parc(t / a, ate) + '</b>' +
         // TOTAL DIZ DE QUANTAS PESSOAS É (Leonardo, 26/12/2026: "tem que deixar claro que é para todas as pessoas"): "Total 2 pessoas 4.464".
         // Com criança, e no celular estreito, sai a palavra "Total" (.tot-t) para caber. ANTES: "Total 4.464".
@@ -2185,7 +2191,7 @@
     if (!d || seloCredito(s, a, cabs, menor)) return '';
     var com = cabs.filter(function (c) { return d[c] && typeof o.cab[c] === 'number'; });
     if (!com.length) return '';
-    return '<span class="credito cupom" title="' + esc(MV.TEXTO_CUPOM.dica) + '">' + esc(MV.TEXTO_CUPOM.selo(o.cupCod)) + '</span>';
+    return '<span class="credito cupom" title="' + esc(MV.TEXTO_CUPOM.dica) + '">' + esc(MV.TEXTO_CUPOM.selo(MV.codNaCab(o, com.indexOf(menor) >= 0 ? menor : com[0]))) + '</span>';
   }
 
   // PRÉ-VENDA DA COSTA (30/12/2026, tarefa 862): "Pré-venda 27/28 aplicada" no lugar do selo do cupom, sem %; o crédito a bordo vem primeiro.
@@ -2799,7 +2805,7 @@
 
   function pedirHistorico() {
     if (histPedido) return;
-    histPedido = fetch('dados/historico.json').then(function (r) { return r.json(); }).then(function (j) { hist = j; hist.trav = histTrav; desenhar(); })
+    histPedido = fetch('dados/historico.json').then(function (r) { return r.json(); }).then(function (j) { hist = j; hist.trav = histTrav; hist.cupomFora = dados && dados.cupomFora; desenhar(); })
       .catch(function () { hist = { dias: [], saidas: {}, trav: histTrav }; desenhar(); });
   }
 
@@ -3239,7 +3245,7 @@
   var esperaTrav = [f, salva, ultFeita].some(function (x) { return x && MV.eTrav(x.t); }) ? 4000 : 1500;   // quem não pediu travessia não espera por elas
   var pedTrav = Promise.race([fetch('dados/travessias.json').then(function (r) { return r.json(); }), new Promise(function (ok) { setTimeout(ok, esperaTrav); })]).catch(function () { return null; });
   fetch('dados/precos.json').then(function (r) { return r.json(); }).then(function (j) {
-    return pedTrav.then(function (t) { histTrav = t && t.historico || null; return MV.juntarTravessias(j, t); });
+    return pedTrav.then(function (t) { histTrav = t && t.historico || null; return MV.semCupomVencido(MV.juntarTravessias(j, t)); });
   }).then(function (j) {
     dados = j;
     [salva, f, e].forEach(function (x) { ajustarTemporada(x, MV.temporadas(MV.grupo(j.saidas, x.t), j.leitura)); });   // travessia: a 1ª temporada que tem uma do sentido pedido

@@ -512,7 +512,7 @@
       l.push("💰 Cruzeiro: " + pp(v), "🥤 Pacote: " + pp(pk.v * na), "💰 Com o pacote: " + pp(v + na * pk.v));
     } else l.push("💰 " + pp(v));
     // Cupom de agência (21/12/2026): o preço acima já é com ele; a linha diz o código e o preço sem ele, para conferir.
-    if (typeof v === "number" && o && o.cupDif && o.cupDif[cab]) l.push("🏷️ " + TEXTO_CUPOM.msg(o.cupCod, rs(o.cupDif[cab])));
+    if (typeof v === "number" && o && o.cupDif && o.cupDif[cab]) l.push("🏷️ " + TEXTO_CUPOM.msg(codNaCab(o, cab), rs(o.cupDif[cab])));
     if (typeof v === "number" && naPrevenda(s, a, cab)) l.push("🏷️ " + TEXTO_PREVENDA.msg);   // pré-venda da Costa (30/12/2026)
     l.push("", "✅ Taxas portuárias e de serviço já incluídas");
     if (o && o.dia) l.push("Preço de " + diaMes(o.dia));
@@ -620,13 +620,15 @@
   // se sair mais barato (no botão "Bebidas grátis", g, fica a grátis). o.cupDif = {c: quanto o total ficou mais barato}, para o
   // "de R$ X" do card, o selo e a mensagem do WhatsApp; o.cupCod = o código. Devolve uma cópia; s não muda. Cupom fora da leitura
   // do dia = não vem no arquivo e nada muda. ANTES: o site mostrava só o preço sem o cupom.
+  function codNaCab(o, c) { return (o.cupCods || {})[c] || o.cupCod; }   // o código do cupom da cabine mostrada (31/12/2026)
   function comCupom(s, b, g) {
     if (!s || s.comCupom) return s;
     var ocup = {}, mudou = false, quer = NIVEL_ORDEM[b] || 0;
     Object.keys(s.ocup || {}).forEach(function (a) {
       var o = s.ocup[a];
       if (!o.cup || !o.cup.cab) { ocup[a] = o; return; }
-      var cab = Object.assign({}, o.cab), inc = Object.assign({}, o.inc), dif = {}, tem = false, pk = quer ? pacote(s, b) : null;
+      var cab = Object.assign({}, o.cab), inc = Object.assign({}, o.inc), dif = {}, cods = {}, tem = false, pk = quer ? pacote(s, b) : null;
+      function anota(c, nivel) { var k = codDaCab(o.cup, c, nivel); if (k !== o.cup.cod) cods[c] = k; }
       // Com o cupom valem dois caminhos, o mais barato ganha (25/12/2026): a cabine com cupom + pacote avulso (o cupom não vale no
       // pacote avulso) ou a tarifa que já traz a bebida, que também tem o cupom. ANTES: só o primeiro.
       Object.keys(cab).forEach(function (c) {
@@ -634,7 +636,7 @@
         if (typeof cab[c] !== "number") return;
         // Yacht Club (25/12/2026): o cupom da mesma categoria; a bebida já está na tarifa, o pacote não entra na conta.
         if (yc) {
-          if (typeof v === "number" && !g && v < cab[c] - 0.5) { dif[c] = Math.round(cab[c] - v); cab[c] = v; tem = true; }
+          if (typeof v === "number" && !g && v < cab[c] - 0.5) { dif[c] = Math.round(cab[c] - v); cab[c] = v; tem = true; anota(c); }
           return;
         }
         var hoje = x ? (NIVEL_ORDEM[x.nivel] >= quer ? cab[c] : Infinity) : quer && !pk ? Infinity : cab[c] + extra;
@@ -646,12 +648,12 @@
         if (por >= hoje - 0.5) return;
         if (hoje !== Infinity) dif[c] = Math.round(hoje - por);
         tem = true;
-        if (a2 <= a1) { cab[c] = t.v; inc[c] = { nivel: t.nivel, nome: NOME_PROMO[s.cia][t.nivel], promo: !so, gratis: gratis }; }
-        else { cab[c] = v; delete inc[c]; }
+        if (a2 <= a1) { cab[c] = t.v; inc[c] = { nivel: t.nivel, nome: NOME_PROMO[s.cia][t.nivel], promo: !so, gratis: gratis }; anota(c, t.nivel); }
+        else { cab[c] = v; delete inc[c]; anota(c); }
       });
       if (!tem) { ocup[a] = o; return; }
       mudou = true;
-      ocup[a] = Object.assign({}, o, { cab: cab, inc: inc, cupDif: dif, cupCod: o.cup.cod });
+      ocup[a] = Object.assign({}, o, { cab: cab, inc: inc, cupDif: dif, cupCod: o.cup.cod }, Object.keys(cods).length ? { cupCods: cods } : {});
     });
     return mudou ? Object.assign({}, s, { ocup: ocup, comCupom: true }) : s;
   }
@@ -693,18 +695,75 @@
     var d = CUPOM_ATE[String(cod || "").toUpperCase()];
     return d && !(hoje > d) ? "válido até " + d.slice(8) + "/" + d.slice(5, 7) : "";
   }
+  // CUPOM VENCIDO SAI DO PREÇO (Leonardo, 31/12/2026: "Pode fazer"): passou o último dia (CUPOM_ATE) e a leitura ainda é de quando ele
+  // valia = os preços voltam ao valor sem ele até a leitura nova. Leitura feita DEPOIS da data e ainda com o cupom = foi prorrogado, vale
+  // a leitura. Cupom sem data cadastrada não muda. ANTES: só o "válido até" sumia e o preço continuava com o desconto.
+  function cupomVencido(cod, leitura, hoje) {
+    var d = CUPOM_ATE[String(cod || "").toUpperCase()];
+    return !!(d && leitura && leitura <= d && (hoje || diaBrasilia()) > d);
+  }
+  // DOIS CUPONS NO DIA, O MELHOR POR CABINE (Leonardo, 31/12/2026: "Pode fazer todos."): ocup[N].cup.cod = o principal; cods = {cabine:
+  // código} e codT = {pacote: {cabine: código}} só do que é de outro cupom. Um cupom só = nada disso vem e tudo segue como antes.
+  function codDaCab(cup, c, nivel) { return (nivel ? ((cup.codT || {})[nivel] || {})[c] : (cup.cods || {})[c]) || cup.cod; }
+  function codsDoCup(cup) {
+    var out = {}, t = cup.codT || {};
+    out[cup.cod] = 1;
+    Object.keys(cup.cods || {}).forEach(function (c) { out[cup.cods[c]] = 1; });
+    Object.keys(t).forEach(function (n) { Object.keys(t[n]).forEach(function (c) { out[t[n][c]] = 1; }); });
+    return Object.keys(out);
+  }
+  function codsDoDia(saidas) {
+    var out = [];
+    (saidas || []).forEach(function (s) { Object.keys(s.ocup || {}).forEach(function (a) { var u = s.ocup[a].cup; if (u && u.cod) codsDoCup(u).forEach(function (c) { if (out.indexOf(c) < 0) out.push(c); }); }); });
+    return out;
+  }
+  // Um dos dois cupons venceu: só as cabines e tarifas dele voltam ao preço sem cupom (o preço com o outro cupom, que perdeu, não foi guardado).
+  function semVencidas(o, vence, marca) {
+    var cup = Object.assign({}, o.cup, { cab: {} }), tar = {};
+    Object.keys(o.cup.cab || {}).forEach(function (c) { if (vence(codDaCab(o.cup, c))) marca("|" + c); else cup.cab[c] = o.cup.cab[c]; });
+    Object.keys(o.tar || {}).forEach(function (n) {
+      tar[n] = {};
+      Object.keys(o.tar[n]).forEach(function (c) {
+        var x = o.tar[n][c], sai = x[1] != null && vence(codDaCab(o.cup, c, n));
+        if (sai) marca("|" + c + "|" + n);
+        tar[n][c] = sai ? [x[0], null] : x;
+      });
+    });
+    if (vence(cup.cod)) cup.cod = codsDoCup(o.cup).filter(function (c) { return !vence(c); })[0];
+    return Object.assign({}, o, { cup: cup }, o.tar ? { tar: tar } : {});
+  }
+  function semCupomVencido(precos, hoje) {
+    if (!precos || !precos.saidas) return precos;
+    var fora = {}, saidas = precos.saidas.map(function (s) {
+      var oc = {}, mudou = false, marcas = {}, parte = false;   // marcas: "2" = a lotação toda, "2|int" = só a cabine; parte = sobrou cupom que vale
+      Object.keys(s.ocup || {}).forEach(function (a) {
+        var o = s.ocup[a];
+        if (o && o.cup) {
+          var vence = function (c) { return cupomVencido(c, precos.leitura, hoje); }, cs = codsDoCup(o.cup);
+          if (cs.every(vence)) { o = Object.assign({}, o); delete o.cup; mudou = true; marcas[a] = 1; }
+          else {
+            parte = true;
+            if (cs.some(vence)) { o = semVencidas(o, vence, function (k) { marcas[a + k] = 1; }); mudou = true; }
+          }
+        }
+        oc[a] = o;
+      });
+      if (mudou) fora[s.id] = parte ? marcas : 1;
+      return mudou ? Object.assign({}, s, { ocup: oc }) : s;
+    });
+    return Object.keys(fora).length ? Object.assign({}, precos, { saidas: saidas, cupomFora: { dia: precos.leitura, ids: fora } }) : precos;
+  }
   // Código do cupom de agência do dia (ex. "NATAL20") ou null: vai no nome do botão Com cupom (Leonardo, 22/12/2026).
   function codCupom(saidas) {
-    var cod = null;
-    (saidas || []).some(function (s) { return Object.keys(s.ocup || {}).some(function (a) { var o = s.ocup[a]; if (o.cup && o.cup.cod) { cod = o.cup.cod; return true; } return false; }); });
-    return cod;
+    var cs = codsDoDia(saidas);
+    return cs.length === 1 ? cs[0] : null;   // dois cupons no dia: o botão volta ao nome "Com cupom" (31/12/2026)
   }
   function cupomDoDia(saidas, hoje, g) {
-    var cod = null;
-    saidas.some(function (s) { return Object.keys(s.ocup || {}).some(function (a) { var o = s.ocup[a]; if (o.cup && o.cup.cod) { cod = o.cup.cod; return true; } return false; }); });
-    if (!cod) return null;
-    var n = filtrar(saidas, g, hoje).lista.length;
-    return n ? { cod: cod, n: n } : null;
+    var cs = codsDoDia(saidas);
+    if (!cs.length) return null;
+    var n = filtrar(saidas, g, hoje).lista.length, r = { cod: cs[0], n: n };
+    if (cs.length > 1) r.cods = cs;   // dois cupons no dia (31/12/2026): a faixa diz os dois, cada um com a sua validade
+    return n ? r : null;
   }
   // FAIXA SEGUE O TOQUE (revisão de 22/12/2026, itens 1, 2, 3 e 5): a faixa conta a pesquisa que o toque vai abrir: pessoas
   // e pacote do painel (o pacote de antes de uma Bebidas grátis, que o toque devolve), MSC e Costa, qualquer cabine e navio,
@@ -839,7 +898,7 @@
     var e = (y[x && !yc ? x.nivel : "cab"] || {})[cab], g = s.voy || {};
     if (!e || Math.abs(Math.floor(e[0]) - o.cab[cab]) > 0.5 || !(Math.round(e[1]) >= 1)) return null;
     if (e[2] === "e" && (!g.ate || (hoje && hoje > g.ate))) return null;
-    return { menos: Math.round(e[1]), cupom: e[2] === "c" && o.cup ? o.cup.cod : "", ate: e[2] === "e" ? g.ate : "", sel: !!g.sel };
+    return { menos: Math.round(e[1]), cupom: e[2] === "c" && o.cup ? e[3] || o.cup.cod : "", ate: e[2] === "e" ? g.ate : "", sel: !!g.sel };
   }
 
   // Preço que ordena a saída: o da cabine escolhida; "todas" = a cabine mais em conta disponível.
@@ -1125,6 +1184,7 @@
   // Travessia tem histórico próprio (hist.trav), com os dias dele.
   function histDe(hist, id) { return hist && hist.trav && hist.trav.saidas && hist.trav.saidas[id] ? hist.trav : hist; }
   function linhaDoTempo(hist, id, a, cab, b) {
+    var foraDe = hist && hist.cupomFora && hist.cupomFora.ids[id], fora = foraDe ? hist.cupomFora.dia : "";   // cupom vencido: o último dia volta ao preço sem ele, como no card (31/12/2026)
     hist = histDe(hist, id);
     var h = hist && hist.saidas && hist.saidas[id] && hist.saidas[id][String(a)];
     if (!h || !h[cab]) return [];
@@ -1147,10 +1207,17 @@
       [b === "premium" ? 0 : u[1 + i], u[3 + i]].forEach(function (x) { if (x && (m === undefined || x < m)) m = x; });
       return m;
     }
+    function saiu(k) { return foraDe === 1 || !!foraDe[a] || !!foraDe[a + "|" + cab + (k || "")]; }   // dois cupons e só um venceu: só as cabines dele
+    function tarHoje(d) {   // o último dia, sem as tarifas do cupom vencido
+      var u = null, m;
+      tar.forEach(function (q) { if (q[0] <= d) u = q; });
+      if (u) [[b === "premium" ? 0 : u[2], "|basico"], [u[4], "|premium"]].forEach(function (x) { if (x[0] && !saiu(x[1]) && (m === undefined || x[0] < m)) m = x[0]; });
+      return m;
+    }
     function menorDe(x, y) { return typeof x !== "number" ? y : typeof y !== "number" ? x : Math.min(x, y); }
     var out = [];
     h[cab].forEach(function (p) {
-      var dia = hist.dias[p[0]], v = p[1], extra = 0, com = menorDe(pr[p[0]], tarDia(p[0], 0)), vc = cp[p[0]], tc = tarDia(p[0], 1);
+      var dia = hist.dias[p[0]], v = p[1], extra = 0, com = menorDe(pr[p[0]], tarDia(p[0], 0)), vc = dia === fora && saiu() ? undefined : cp[p[0]], tc = dia === fora ? tarHoje(p[0]) : tarDia(p[0], 1);
       if (b === "soft" && p[2] !== 2) com = tc = undefined;   // Sem álcool: cabine + o pacote dele, como no card (25/12/2026)
       // Antes da 1ª leitura das tarifas por pacote não se sabe o Premium incluso: o dia sairia mais caro do que foi e pareceria queda.
       if (b === "premium" && tar.length && tar[0][3] && hist.tarDesde && dia < hist.tarDesde && p[2] !== 2) return;
@@ -1526,7 +1593,7 @@
     nomePeriodo: nomePeriodo, janela: janela, mesesComSaida: mesesComSaida, CABINES: CABINES, NOME_CABINE: NOME_CABINE, nomeCab: nomeCab, NOME_NIVEL: NOME_NIVEL, NOME_PACOTE: NOME_PACOTE, rotulo: rotulo, minusc: minusc, rotuloOficial: rotuloOficial,
     lerIdades: lerIdades, codigoIdades: codigoIdades, faltaIdade: faltaIdade, textoIdades: textoIdades, lotacao: lotacao, pesquisaDaQueda: pesquisaDaQueda, textoSemCabine: textoSemCabine, gente: gente, msgIdades: msgIdades, msgSaida: msgSaida, msgQuero: msgQuero, saidaQuero: saidaQuero, PERGUNTAS_SAIDA: PERGUNTAS_SAIDA, TEXTO_CUPOM: TEXTO_CUPOM, TEXTO_PREVENDA: TEXTO_PREVENDA, PREVENDA: PREVENDA, prevendaVale: prevendaVale, naPrevenda: naPrevenda, temPrevenda: temPrevenda, faixaPrevenda: faixaPrevenda, VOYAGERS: VOYAGERS, comCupom: comCupom,
     lerPesquisa: lerPesquisa, volta: volta, doTipo: doTipo, noPeriodo: noPeriodo, pacote: pacote, rotaTexto: rotaTexto, paradas: paradas, paradasAlternam: paradasAlternam, nomeCurto: nomeCurto, total: total, precoOrdem: precoOrdem,
-    PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, temCupom: temCupom, codCupom: codCupom, validadeCupom: validadeCupom, cupomDoDia: cupomDoDia, faixaCupom: faixaCupom, pesquisaDaFaixa: pesquisaDaFaixa, comPacoteDaPromo: comPacoteDaPromo, trocarPacote: trocarPacote, temBebidaGratis: temBebidaGratis,
+    PROMOS: PROMOS, ORDEM_PROMO: ORDEM_PROMO, ePromo: ePromo, promosDe: promosDe, temCredito: temCredito, temCupom: temCupom, codCupom: codCupom, codNaCab: codNaCab, validadeCupom: validadeCupom, semCupomVencido: semCupomVencido, cupomDoDia: cupomDoDia, faixaCupom: faixaCupom, pesquisaDaFaixa: pesquisaDaFaixa, comPacoteDaPromo: comPacoteDaPromo, trocarPacote: trocarPacote, temBebidaGratis: temBebidaGratis,
     incluso: incluso, comExperience: comExperience, comPromo: comPromo, preparar: preparar, voyagersNo: voyagersNo, temGratis: temGratis, gratisOutras: gratisOutras, fraseGratis: fraseGratis,
     filtrar: filtrar, doCia: doCia, partesCia: partesCia, tocarCia: tocarCia, ciaMarcada: ciaMarcada, nomeCia: nomeCia, esgotadaNa: esgotadaNa, outraComPreco: outraComPreco, maisProximas: maisProximas, pesquisaDe: pesquisaDe, mesmaPesquisa: mesmaPesquisa, montarEnvio: montarEnvio,
     marcaInstagram: marcaInstagram, linkPesquisa: linkPesquisa, resumo: resumo, resumoBarra: resumoBarra, seloCia: seloCia, conferirWhats: conferirWhats, linhaDoTempo: linhaDoTempo };
